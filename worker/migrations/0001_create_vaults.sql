@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS vaults (
+  id TEXT PRIMARY KEY,
+  salt TEXT NOT NULL,
+  iterations INTEGER NOT NULL,
+  iv TEXT NOT NULL,
+  ciphertext TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);

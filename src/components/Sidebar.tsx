@@ -1,0 +1,109 @@
+import type { Course, View } from '../types';
+import Icon from './Icons';
+
+interface Props {
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+  view: View;
+  onViewChange: (view: View) => void;
+  courses: Course[];
+  courseFilter: string;
+  taskCountByCourse: Map<string, number>;
+  onCourseFilterChange: (courseId: string) => void;
+  onOpenManager: () => void;
+  onOpenSecurity: () => void;
+}
+
+export default function Sidebar({
+  collapsed,
+  onToggleCollapsed,
+  view,
+  onViewChange,
+  courses,
+  courseFilter,
+  taskCountByCourse,
+  onCourseFilterChange,
+  onOpenManager,
+  onOpenSecurity,
+}: Props) {
+  return (
+    <aside className="sidebar">
+      <div className="sidebar__head">
+        <span className="sidebar__logo">S</span>
+        <span className="sidebar__label sidebar__brand">Study Kanban</span>
+        <button
+          type="button"
+          className="sidebar__collapse"
+          onClick={onToggleCollapsed}
+          aria-label="Toggle sidebar"
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          <Icon name={collapsed ? 'chevrons-right' : 'chevrons-left'} />
+        </button>
+      </div>
+
+      <nav className="sidebar__section">
+        <p className="sidebar__label sidebar__section-title">Views</p>
+        <button
+          type="button"
+          className={`nav-item${view === 'kanban' ? ' nav-item--active' : ''}`}
+          onClick={() => onViewChange('kanban')}
+        >
+          <Icon name="kanban" size={15} />
+          <span className="sidebar__label">Kanban</span>
+        </button>
+        <button
+          type="button"
+          className={`nav-item${view === 'table' ? ' nav-item--active' : ''}`}
+          onClick={() => onViewChange('table')}
+        >
+          <Icon name="table" size={15} />
+          <span className="sidebar__label">Table</span>
+        </button>
+        <button type="button" className="nav-item" disabled title="Coming later">
+          <Icon name="calendar-view" size={15} />
+          <span className="sidebar__label">Calendar</span>
+          <span className="sidebar__label nav-item__soon">soon</span>
+        </button>
+      </nav>
+
+      <div className="sidebar__section sidebar__section--grow">
+        <p className="sidebar__label sidebar__section-title">Courses</p>
+        <button
+          type="button"
+          className={`nav-item${courseFilter === 'all' ? ' nav-item--active' : ''}`}
+          onClick={() => onCourseFilterChange('all')}
+        >
+          <span className="nav-item__dot nav-item__dot--all" />
+          <span className="sidebar__label">All courses</span>
+        </button>
+        {courses.map((c) => (
+          <button
+            type="button"
+            key={c.id}
+            className={`nav-item${courseFilter === c.id ? ' nav-item--active' : ''}`}
+            onClick={() => onCourseFilterChange(c.id)}
+          >
+            <span className="nav-item__dot" style={{ background: c.color }} />
+            <span className="sidebar__label">{c.name}</span>
+            <span className="sidebar__label nav-item__count">
+              {taskCountByCourse.get(c.id) ?? 0}
+            </span>
+          </button>
+        ))}
+        {courses.length === 0 && <p className="sidebar__label sidebar__empty">No courses yet.</p>}
+      </div>
+
+      <div className="sidebar__foot">
+        <button type="button" className="nav-item" onClick={onOpenManager}>
+          <Icon name="sliders" size={15} />
+          <span className="sidebar__label">Manage courses</span>
+        </button>
+        <button type="button" className="nav-item" onClick={onOpenSecurity}>
+          <Icon name="lock" size={15} />
+          <span className="sidebar__label">Security</span>
+        </button>
+      </div>
+    </aside>
+  );
+}

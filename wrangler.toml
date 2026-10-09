@@ -1,0 +1,12 @@
+name = "study-kanban"
+main = "worker/index.ts"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "study-kanban"
+database_id = "20333f98-485d-40c6-996f-8cf742c6db57"
+migrations_dir = "worker/migrations"
