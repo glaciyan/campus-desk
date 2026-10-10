@@ -1,25 +1,45 @@
 import type { AppData, Course, Semester, Task } from './types';
 
 export const COURSE_COLORS = [
-  '#f97316',
-  '#3b82f6',
-  '#a855f7',
-  '#10b981',
-  '#eab308',
-  '#ec4899',
-  '#06b6d4',
+  '#f97316', // orange
+  '#3b82f6', // blue
+  '#a855f7', // violet
+  '#10b981', // green
+  '#eab308', // amber
+  '#ec4899', // pink
+  '#06b6d4', // cyan
+  '#ef4444', // red
+  '#84cc16', // lime
+  '#6366f1', // indigo
+  '#14b8a6', // teal
+  '#f43f5e', // rose
+  '#d946ef', // fuchsia
+  '#0ea5e9', // sky
+  '#a16207', // brown
+  '#64748b', // slate
 ];
 
 export function uid(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36)}`;
 }
 
+/** First palette color no course uses yet; once all are taken, the least-used one. */
 export function nextCourseColor(courses: Course[]): string {
-  const used = new Set(courses.map((c) => c.color));
-  return (
-    COURSE_COLORS.find((c) => !used.has(c)) ??
-    COURSE_COLORS[courses.length % COURSE_COLORS.length]
-  );
+  const counts = new Map<string, number>();
+  for (const c of courses) {
+    const key = c.color.toLowerCase();
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  let best = COURSE_COLORS[0];
+  let bestCount = Infinity;
+  for (const color of COURSE_COLORS) {
+    const n = counts.get(color) ?? 0;
+    if (n < bestCount) {
+      best = color;
+      bestCount = n;
+    }
+  }
+  return best;
 }
 
 export function seed(): AppData {
