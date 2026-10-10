@@ -768,11 +768,81 @@ button {
   gap: 12px;
 }
 
-.field .input-title {
-  font-size: 18pt;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Task dialog: the title reads as a heading, not a form control. */
+.field--title {
+  margin-bottom: 8px;
+}
+
+.title-field {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 6px 14px 6px 10px;
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.title-field:hover {
+  border-color: var(--border-strong);
+}
+
+.title-field:focus-within {
+  background: var(--panel);
+  border-color: #ec8a3c;
+  box-shadow: 0 0 0 3px rgba(236, 138, 60, 0.22);
+}
+
+/* Course colour stripe: shows which course the task belongs to. */
+.title-field__stripe {
+  flex: none;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--stripe, var(--border-strong));
+  transition: background-color 0.15s ease;
+}
+
+.field .title-field .input-title,
+.field .title-field .input-title:focus {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  border-radius: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  padding: 6px 0;
+}
+
+.field .title-field .input-title::placeholder {
+  color: var(--faint);
+}
+
+.modal__head--task {
+  margin-bottom: 10px;
+}
+
+.modal__head--task h2 {
+  font-size: 11px;
   font-weight: 600;
-  line-height: 1.3;
-  padding: 9px 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--faint);
 }
 
 /* ---------- course manager ---------- */
@@ -2911,8 +2981,9 @@ button {
 
 .finder__bar--open,
 .finder__bar:focus-within {
-  border-color: var(--focus-border);
-  box-shadow: var(--focus-ring);
+  border-color: #ec8a3c;
+  box-shadow: 0 0 0 3px rgba(236, 138, 60, 0.22);
+  color: #e57a22;
 }
 
 .linkman__input--course:focus {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import {
   STATUSES,
   STATUS_COLORS,
@@ -63,35 +63,39 @@ export default function TaskDialog({
   return (
     <div className="modal__backdrop" onMouseDown={onClose}>
       <form className="modal" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
-        <header className="modal__head">
+        <header className="modal__head modal__head--task">
           <h2>{task ? 'Edit task' : 'New task'}</h2>
           <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
             <Icon name="x" size={18} />
           </button>
         </header>
 
-        <label className="field">
-          <span>Title</span>
-          <input
-            autoFocus
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Problem set 4"
-          />
+        <label className="field field--title">
+          <span className="sr-only">Title</span>
+          <span
+            className="title-field"
+            style={{ '--stripe': courses.find((c) => c.id === courseId)?.color } as CSSProperties}
+          >
+            <span className="title-field__stripe" />
+            <input
+              className="input-title"
+              autoFocus
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Problem set 4"
+            />
+          </span>
         </label>
 
         <label className="field">
-          <span>Description</span>
+          <span className="sr-only">Description</span>
           <textarea
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Optional details"
           />
-          <span className="field__hint">
-            Markdown: <strong>**bold**</strong>, <em>*italic*</em>, <code></code>,
-            <code>[link](https://example.com)</code>
-          </span>
+          <span className="field__hint">Markdown supported</span>
         </label>
 
         <div className="field-row">
