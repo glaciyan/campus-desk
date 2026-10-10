@@ -19,6 +19,8 @@ export interface SearchItem {
   iconClass?: string;
   title: string;
   subtitle?: string;
+  /** Rendered instead of title/subtitle when a plain text row is not enough. */
+  preview?: ReactNode;
   /** Right-aligned tags (course pill, price, semester). */
   meta?: ReactNode;
   /** Runs on click / Enter; the bar clears the query and closes afterwards. */
@@ -30,9 +32,12 @@ export interface SearchActions {
   openTask: (task: Task) => void;
   selectCourse: (courseId: string) => void;
   openMensa: (date: string) => void;
+  createTask: (task: { title: string; courseId: string; deadline: string }) => void;
 }
 
 export interface SearchContext {
+  /** The raw query, for sources with their own syntax. */
+  query: string;
   /** Lower-cased words of the query. Empty means the bar was just opened. */
   tokens: string[];
   links: Link[];

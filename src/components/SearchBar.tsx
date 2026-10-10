@@ -14,6 +14,7 @@ interface Props {
   onSelectCourse: (courseId: string) => void;
   onOpenSettings: () => void;
   onOpenMensa: (date: string) => void;
+  onCreateTask: (task: { title: string; courseId: string; deadline: string }) => void;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -36,6 +37,7 @@ export default function SearchBar({
   onSelectCourse,
   onOpenSettings,
   onOpenMensa,
+  onCreateTask,
 }: Props) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -50,7 +52,7 @@ export default function SearchBar({
       activeSemesterId,
       tasks,
       courseById,
-      actions: { openTask: onOpenTask, selectCourse: onSelectCourse, openMensa: onOpenMensa },
+      actions: { openTask: onOpenTask, selectCourse: onSelectCourse, openMensa: onOpenMensa, createTask: onCreateTask },
     },
     query,
     open
@@ -129,8 +131,12 @@ export default function SearchBar({
           >
             <span className={`finder__icon${item.iconClass ? ` ${item.iconClass}` : ''}`}>{item.icon}</span>
             <span className="finder__main">
-              <span className="finder__title">{item.title}</span>
-              {item.subtitle && <span className="finder__sub">{item.subtitle}</span>}
+              {item.preview ?? (
+                <>
+                  <span className="finder__title">{item.title}</span>
+                  {item.subtitle && <span className="finder__sub">{item.subtitle}</span>}
+                </>
+              )}
             </span>
             {item.meta && <span className="finder__meta">{item.meta}</span>}
             <Icon name="corner-down-left" size={13} />
@@ -155,7 +161,7 @@ export default function SearchBar({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search links, courses, tasks and Mensa"
+          placeholder="Search, or add a task: task Title, course, date"
           aria-label="Search"
           role="combobox"
           aria-expanded={open}

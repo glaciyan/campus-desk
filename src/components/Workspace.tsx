@@ -150,6 +150,15 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     setDialogTask('new');
   };
 
+  const createQuickTask = ({ title, courseId, deadline }: { title: string; courseId: string; deadline: string }) =>
+    update((d) => ({
+      ...d,
+      tasks: [
+        { id: uid('t'), title, description: '', deadline, status: 'todo', courseId, createdAt: Date.now() },
+        ...d.tasks,
+      ],
+    }));
+
   const importTasks = (tasks: ParsedTask[]) => {
     update((d) => {
       const semesters: Semester[] = d.semesters.map((s) => ({ ...s, courses: [...s.courses] }));
@@ -423,6 +432,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
               onOpenTask={(t) => setDialogTask(t)}
               onSelectCourse={setCourseFilter}
               onOpenSettings={() => setSettingsOpen(true)}
+              onCreateTask={createQuickTask}
               onOpenMensa={(date) => {
                 setMensaDate(date);
                 setView('mensa');

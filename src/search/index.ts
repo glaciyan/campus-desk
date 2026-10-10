@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { coursesSource } from './sources/courses';
 import { linksSource } from './sources/links';
+import { newTaskSource } from './sources/newTask';
 import { mensaSource } from './sources/mensa';
 import { tasksSource } from './sources/tasks';
 import type { SearchContext, SearchItem, SearchSource } from './types';
@@ -8,11 +9,11 @@ import type { SearchContext, SearchItem, SearchSource } from './types';
 export type { SearchActions, SearchContext, SearchItem, SearchSource } from './types';
 
 /**
- * Groups appear in this order. Links come first (top priority), then courses,
+ * Groups appear in this order. The quick-add action comes first, then links come first (top priority), then courses,
  * tasks and the Mensa.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const SOURCES: SearchSource<any>[] = [linksSource, coursesSource, tasksSource, mensaSource];
+const SOURCES: SearchSource<any>[] = [newTaskSource, linksSource, coursesSource, tasksSource, mensaSource];
 
 export interface SearchGroup {
   id: string;
@@ -28,11 +29,12 @@ export function tokenize(query: string): string[] {
  * Runs every source. `active` (panel open) lets sources load data lazily.
  * SOURCES is a constant, so the hooks inside it run in a stable order.
  */
-export function useSearch(ctx: Omit<SearchContext, 'tokens'>, query: string, active: boolean): SearchGroup[] {
+export function useSearch(ctx: Omit<SearchContext, 'tokens' | 'query'>, query: string, active: boolean): SearchGroup[] {
   const data = SOURCES.map((s) => s.useData?.(active));
   const { links, semesters, activeSemesterId, tasks, courseById, actions } = ctx;
   return useMemo(() => {
     const full: SearchContext = {
+      query,
       tokens: tokenize(query),
       links,
       semesters,
