@@ -56,8 +56,7 @@ accounts are device profiles and nothing is sent anywhere.
   courses, then tasks by title, course, status, description or deadline. Courses,
   semesters, links and Moodle ids are managed in one settings-style dialog: a
   course just gets a Moodle id (the title is the course name), plain links are
-  global or per semester, tags act as aliases, and a moodle-worker JSON list
-  can be imported. All of it lives in the encrypted vault
+  global or per semester, tags act as aliases. All of it lives in the encrypted vault
 - Task fields: title, description, deadline, status, course (optional); descriptions
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber

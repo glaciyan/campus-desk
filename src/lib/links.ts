@@ -44,41 +44,6 @@ export function openUrl(href: string): void {
   window.open(href, '_blank', 'noopener,noreferrer');
 }
 
-export interface ImportedLink {
-  title: string;
-  moodleId: string;
-  url: string;
-  tags: string;
-}
-
-/**
- * Parses the JSON served by moodle-worker:
- * `[{ name, meta: { moodleId?: number, link?: string, tags?: string[] } }]`.
- */
-export function parseLinkImport(text: string): { items: ImportedLink[]; error: string | null } {
-  if (!text.trim()) return { items: [], error: null };
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return { items: [], error: 'Not valid JSON.' };
-  }
-  if (!Array.isArray(json)) return { items: [], error: 'Expected a JSON array.' };
-  const items: ImportedLink[] = [];
-  for (const [i, entry] of json.entries()) {
-    const e = entry as { name?: unknown; meta?: { moodleId?: unknown; link?: unknown; tags?: unknown } };
-    const meta = e?.meta;
-    const moodleId = typeof meta?.moodleId === 'number' ? String(meta.moodleId) : '';
-    const url = typeof meta?.link === 'string' ? meta.link : '';
-    if (typeof e?.name !== 'string' || (!isMoodleId(moodleId) && !normalizeUrl(url))) {
-      return { items: [], error: `Entry ${i + 1} needs a name and a moodleId or link.` };
-    }
-    const tags = Array.isArray(meta?.tags) ? meta.tags.filter((t) => typeof t === 'string').join(' ') : '';
-    items.push({ title: e.name, moodleId, url: moodleId ? '' : url, tags });
-  }
-  return { items, error: null };
-}
-
 export function findCourse(semester: Semester | undefined, name: string): Course | undefined {
   const wanted = name.trim().toLowerCase();
   return semester?.courses.find((c) => c.name.toLowerCase() === wanted);

@@ -2583,6 +2583,10 @@ button {
   border-radius: 10px;
 }
 
+.linkman__list--spaced {
+  margin-top: 18px;
+}
+
 .linkman__row,
 .linkman__empty {
   padding: 9px 12px;
@@ -2648,29 +2652,6 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.linkman__textarea {
-  width: 100%;
-  resize: vertical;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
-  color: var(--text);
-}
-
-.linkman__textarea:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
-.linkman__error {
-  margin: 6px 2px 0;
-  font-size: 12.5px;
-  color: var(--red);
 }
 
 .linkman__import-foot {
@@ -2819,10 +2800,6 @@ button {
   margin: 14px 4px 0;
 }
 
-.linkman__error {
-  margin: 8px 10px 0;
-}
-
 /* Course name field wears the same tinted pill as a task card's course tag. */
 .linkman__input--course {
   flex: 1;
@@ -2956,7 +2933,6 @@ button {
 .field textarea,
 .manager__add input,
 .linkman__input,
-.linkman__textarea,
 .import-textarea,
 .finder__bar,
 .datepicker__trigger,
@@ -2969,7 +2945,6 @@ button {
 .field textarea:focus,
 .manager__add input:focus,
 .linkman__input:focus,
-.linkman__textarea:focus,
 .import-textarea:focus,
 .datepicker__trigger:focus-visible,
 .select__trigger:focus-visible {

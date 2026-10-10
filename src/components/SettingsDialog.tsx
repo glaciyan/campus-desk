@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import type { Course, Link, Semester } from '../types';
-import { isMoodleId, linkHref, normalizeUrl, parseLinkImport } from '../lib/links';
+import { isMoodleId, linkHref, normalizeUrl } from '../lib/links';
 import ColorPicker from './ColorPicker';
+import ImportDialog from './ImportDialog';
+import type { ParsedTask } from '../lib/importParse';
 import Icon, { type IconName } from './Icons';
 import Select from './Select';
 
 export type NewLink = Omit<Link, 'id'>;
 export type CoursePatch = Partial<Pick<Course, 'name' | 'color' | 'moodleId' | 'tags'>>;
-export type LinkImport = ReturnType<typeof parseLinkImport>['items'];
 
 interface Props {
   semesters: Semester[];
@@ -17,7 +18,8 @@ interface Props {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onLock: () => void;
-  onImportTasks: () => void;
+  courses: Course[];
+  onImportTasks: (tasks: ParsedTask[]) => void;
   onExport: () => void;
   onClose: () => void;
   onActivateSemester: (id: string) => void;
@@ -30,10 +32,9 @@ interface Props {
   onAddLink: (link: NewLink) => void;
   onUpdateLink: (id: string, patch: Partial<NewLink>) => void;
   onRemoveLink: (id: string) => void;
-  onImportLinks: (semesterId: string, items: LinkImport) => void;
 }
 
-/** Sidebar selection: 'general', 'global', 'import', or a semester id. */
+/** Sidebar selection: 'general', 'global', 'tasks', or a semester id. */
 type Pane = string;
 
 const NO_COURSE = '';
@@ -41,7 +42,7 @@ const NO_COURSE = '';
 const PANE_TITLES: Record<string, string> = {
   general: 'General',
   global: 'Global links',
-  import: 'Import Moodle list',
+  tasks: 'Tasks: import / export',
 };
 
 /** iOS-settings-style dialog: a sidebar of sections, grouped lists on the right. */
@@ -68,7 +69,7 @@ export default function SettingsDialog(props: Props) {
       className={`nav-item${pane === id ? ' nav-item--active' : ''}`}
       onClick={() => setPane(id)}
     >
-      <span className={`linkman__nav-icon linkman__nav-icon--${id === 'general' || id === 'global' || id === 'import' ? id : 'semester'}`}>
+      <span className={`linkman__nav-icon linkman__nav-icon--${id === 'general' || id === 'global' || id === 'tasks' ? 'import' : 'semester'}`}>
         <Icon name={icon} size={13} />
       </span>
       <span className="linkman__nav-label">{label}</span>
@@ -112,7 +113,7 @@ export default function SettingsDialog(props: Props) {
             </button>
           </form>
           <p className="linkman__group-title">Tools</p>
-          <div className="linkman__group">{navItem('import', 'plus', 'Import Moodle list')}</div>
+          <div className="linkman__group">{navItem('tasks', 'plus', 'Tasks: import / export')}</div>
         </aside>
 
         <section className="linkman__detail">
@@ -143,15 +144,8 @@ export default function SettingsDialog(props: Props) {
 
           {pane === 'general' ? (
             <GeneralPane {...props} />
-          ) : pane === 'import' ? (
-            <ImportPane
-              semesters={semesters}
-              activeSemesterId={activeSemesterId}
-              onImport={(semesterId, items) => {
-                props.onImportLinks(semesterId, items);
-                setPane(semesterId);
-              }}
-            />
+          ) : pane === 'tasks' ? (
+            <TasksPane {...props} />
           ) : pane === 'global' ? (
             <>
               <p className="linkman__hint">
@@ -439,69 +433,28 @@ function AddLink({
   );
 }
 
-const IMPORT_EXAMPLE = `[
-  { "name": "Mensa", "meta": { "link": "https://seezeit.com/…", "tags": ["essen"] } },
-  { "name": "Numerische Mathematik", "meta": { "moodleId": 794, "tags": ["num"] } }
-]`;
-
-function ImportPane({
-  semesters,
-  activeSemesterId,
-  onImport,
-}: {
-  semesters: Semester[];
-  activeSemesterId: string;
-  onImport: (semesterId: string, items: LinkImport) => void;
-}) {
-  const [text, setText] = useState('');
-  const [semesterId, setSemesterId] = useState(activeSemesterId);
-  const parsed = useMemo(() => parseLinkImport(text), [text]);
-  const moodleCount = parsed.items.filter((i) => i.moodleId).length;
-  const linkCount = parsed.items.length - moodleCount;
-
+function TasksPane(props: Props) {
   return (
     <>
-      <p className="linkman__hint">
-        Paste the JSON of your moodle-worker. Each Moodle entry sets the Moodle id on the course with that name (it is
-        created if missing); plain links become global links.
-      </p>
-      <p className="linkman__group-title">Courses go to</p>
-      <div className="linkman__add-card">
-        <Select
-          value={semesterId}
-          options={semesters.map((s) => ({ value: s.id, label: s.name }))}
-          onChange={setSemesterId}
-        />
-      </div>
-      <p className="linkman__group-title">JSON</p>
-      <textarea
-        className="linkman__textarea"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={IMPORT_EXAMPLE}
-        spellCheck={false}
-        rows={9}
-      />
-      {parsed.error && <p className="linkman__error">{parsed.error}</p>}
-      <div className="linkman__import-foot">
-        <span className="linkman__hint">
-          {parsed.items.length > 0 &&
-            `${moodleCount} Moodle course${moodleCount === 1 ? '' : 's'}, ${linkCount} link${linkCount === 1 ? '' : 's'}`}
-        </span>
-        <button
-          type="button"
-          className="btn btn--primary"
-          disabled={parsed.items.length === 0}
-          onClick={() => onImport(semesterId, parsed.items)}
-        >
-          Import
-        </button>
-      </div>
+      <p className="linkman__group-title">Import tasks</p>
+      <ImportDialog courses={props.courses} onImport={props.onImportTasks} />
+      <p className="linkman__group-title">Export tasks</p>
+      <ul className="linkman__list">
+        <li className="linkman__row linkman__row--action">
+          <span>
+            Export all tasks
+            <small>Download every task as text you can import again</small>
+          </span>
+          <button type="button" className="btn btn--medium" onClick={props.onExport}>
+            Export
+          </button>
+        </li>
+      </ul>
     </>
   );
 }
 
-function GeneralPane({ theme, onToggleTheme, onLock, onImportTasks, onExport }: Props) {
+function GeneralPane({ theme, onToggleTheme, onLock }: Props) {
   return (
     <>
       <p className="linkman__group-title">Appearance</p>
@@ -511,28 +464,6 @@ function GeneralPane({ theme, onToggleTheme, onLock, onImportTasks, onExport }: 
           <button type="button" className="btn btn--medium" onClick={onToggleTheme}>
             <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={13} />
             {theme === 'dark' ? 'Dark' : 'Light'}
-          </button>
-        </li>
-      </ul>
-
-      <p className="linkman__group-title">Tasks</p>
-      <ul className="linkman__list">
-        <li className="linkman__row linkman__row--action">
-          <span>
-            Import tasks
-            <small>Paste tasks in bulk</small>
-          </span>
-          <button type="button" className="btn btn--medium" onClick={onImportTasks}>
-            Import…
-          </button>
-        </li>
-        <li className="linkman__row linkman__row--action">
-          <span>
-            Export tasks
-            <small>Download every task as importable text</small>
-          </span>
-          <button type="button" className="btn btn--medium" onClick={onExport}>
-            Export
           </button>
         </li>
       </ul>

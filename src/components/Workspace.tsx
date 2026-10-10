@@ -12,11 +12,10 @@ import MensaView from './MensaView';
 import SecurityDialog from './SecurityDialog';
 import HistoryDialog from './HistoryDialog';
 import type { ChainHead } from '../../shared/protocol';
-import ImportDialog from './ImportDialog';
 import type { ParsedTask } from '../lib/importParse';
 import { exportTasks } from '../lib/exportTasks';
 import TaskDialog from './TaskDialog';
-import SettingsDialog, { type CoursePatch, type LinkImport, type NewLink } from './SettingsDialog';
+import SettingsDialog, { type CoursePatch, type NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
 
 const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', table: 'Table', calendar: 'Calendar', mensa: 'Mensa' };
@@ -103,7 +102,6 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
   const [newTaskDeadline, setNewTaskDeadline] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const activeSemester =
@@ -190,7 +188,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
         semesters,
       };
     });
-    setImportOpen(false);
+    setSettingsOpen(false);
   };
 
   // Exports every task (across all semesters) as import-compatible text.
@@ -316,34 +314,6 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
 
   const removeLink = (id: string) =>
     update((d) => ({ ...d, links: (d.links ?? []).filter((l) => l.id !== id) }));
-
-  // Moodle entries become the moodleId of the same-named course (created when
-  // missing); plain links become global links.
-  const importLinks = (semesterId: string, items: LinkImport) =>
-    update((d) => {
-      const semesters = d.semesters.map((s) => (s.id === semesterId ? { ...s, courses: [...s.courses] } : s));
-      const semester = semesters.find((s) => s.id === semesterId);
-      const links = [...(d.links ?? [])];
-      for (const item of items) {
-        if (item.moodleId && semester) {
-          const at = semester.courses.findIndex((c) => c.name.toLowerCase() === item.title.toLowerCase());
-          if (at >= 0) {
-            semester.courses[at] = { ...semester.courses[at], moodleId: item.moodleId, tags: item.tags };
-          } else {
-            semester.courses.push({
-              id: uid('c'),
-              name: item.title,
-              color: nextCourseColor(semester.courses),
-              moodleId: item.moodleId,
-              tags: item.tags,
-            });
-          }
-        } else if (item.url) {
-          links.push({ id: uid('l'), title: item.title, url: item.url, semesterId: '', courseId: '', tags: item.tags });
-        }
-      }
-      return { ...d, semesters, links };
-    });
 
   // --- semester / course operations ---
 
@@ -529,10 +499,8 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
           theme={theme}
           onToggleTheme={onToggleTheme}
           onLock={account.onLock}
-          onImportTasks={() => {
-            setSettingsOpen(false);
-            setImportOpen(true);
-          }}
+          courses={activeSemesterCourses}
+          onImportTasks={importTasks}
           onExport={exportAll}
           onClose={() => setSettingsOpen(false)}
           onActivateSemester={activateSemester}
@@ -545,7 +513,6 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
           onAddLink={addLink}
           onUpdateLink={updateLink}
           onRemoveLink={removeLink}
-          onImportLinks={importLinks}
         />
       )}
 
@@ -565,13 +532,6 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
       )}
 
 
-      {importOpen && (
-        <ImportDialog
-          courses={activeSemesterCourses}
-          onImport={importTasks}
-          onClose={() => setImportOpen(false)}
-        />
-      )}
     </div>
   );
 }
