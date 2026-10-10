@@ -567,12 +567,12 @@ button {
 .card__course {
   --course-color: var(--accent);
   display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  color: color-mix(in srgb, var(--course-color) 72%, var(--text));
-  background: color-mix(in srgb, var(--course-color) 14%, transparent);
-  padding: 1.5px 8px;
-  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
+  background: color-mix(in srgb, var(--course-color) 10%, transparent);
+  padding: 3px 9px;
+  border-radius: 8px;
   margin-bottom: 6px;
   overflow-wrap: anywhere;
 }
