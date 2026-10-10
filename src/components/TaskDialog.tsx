@@ -15,16 +15,25 @@ import Select from './Select';
 interface Props {
   task: Task | null;
   initialStatus: Status;
+  initialDeadline?: string;
   courses: Course[];
   onDelete: (id: string) => void;
   onClose: () => void;
   onSave: (task: Task) => void;
 }
 
-export default function TaskDialog({ task, initialStatus, courses, onDelete, onClose, onSave }: Props) {
+export default function TaskDialog({
+  task,
+  initialStatus,
+  initialDeadline = '',
+  courses,
+  onDelete,
+  onClose,
+  onSave,
+}: Props) {
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
-  const [deadline, setDeadline] = useState(task?.deadline ?? '');
+  const [deadline, setDeadline] = useState(task?.deadline ?? initialDeadline);
   const [status, setStatus] = useState<Status>(task?.status ?? initialStatus);
   const [courseId, setCourseId] = useState(task?.courseId ?? '');
 

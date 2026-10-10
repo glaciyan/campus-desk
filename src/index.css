@@ -258,16 +258,6 @@ button {
   background: linear-gradient(135deg, #f97316, #3b82f6, #a855f7);
 }
 
-.nav-item__soon {
-  margin-left: auto;
-  font-size: 10px;
-  color: var(--faint);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 1px 6px;
-  font-weight: 500;
-}
-
 .nav-item__count {
   margin-left: auto;
   font-size: 11.5px;
@@ -451,9 +441,9 @@ button {
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
 }
 
+/* Drop target / selection outline, shared with the calendar's day cells. */
 .column--over {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--faint);
 }
 
 .column__head {
@@ -1775,4 +1765,288 @@ button {
 .table__row[data-status='done'] .table__title,
 .table__row[data-status='old'] .table__title {
   color: var(--faint);
+}
+
+/* ---------- calendar view ---------- */
+
+.calendar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 14px 20px 28px;
+  min-height: 100%;
+}
+
+/* Capped so day cells stay around 120px instead of growing with the window. */
+.calendar__main {
+  flex: 0 1 1010px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.calendar__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.calendar__month {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.calendar__nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar__scroll {
+  overflow-x: auto;
+}
+
+/* Gap and cell geometry are mirrored in CalendarView.tsx (chip row fitting). */
+.calendar__grid {
+  min-width: 850px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.calendar__weekday {
+  /* Lines up with the day number: cell border + padding + number padding. */
+  padding: 0 15px 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.calendar__day {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 7px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.calendar__day:hover {
+  background: var(--panel-hover);
+  border-color: var(--border-strong);
+}
+
+.calendar__day--outside {
+  background: transparent;
+}
+
+.calendar__day--selected,
+.calendar__day--over,
+.calendar__day--selected:hover,
+.calendar__day--over:hover {
+  background: var(--hover);
+  border-color: var(--faint);
+}
+
+/* Full-cell button behind the content: selects the day on click/keyboard. */
+.calendar__day-hit {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  border-radius: inherit;
+  background: none;
+}
+
+.calendar__day-hit:focus-visible {
+  outline: 2px solid var(--faint);
+  outline-offset: -2px;
+}
+
+.calendar__num {
+  position: relative;
+  pointer-events: none;
+  align-self: flex-start;
+  flex: none;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Add-task button, top right; shown on hover, focus and the selected day. */
+.calendar__add {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.calendar__day:hover .calendar__add,
+.calendar__day--selected .calendar__add,
+.calendar__add:focus-visible {
+  opacity: 1;
+}
+
+.calendar__add:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+@media (hover: none) {
+  .calendar__add {
+    opacity: 1;
+  }
+}
+
+.calendar__day--outside .calendar__num {
+  color: var(--faint);
+}
+
+.calendar__day--today .calendar__num {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.calendar__chip-slot {
+  position: relative;
+  display: flex;
+  flex: none;
+  min-width: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.calendar__chip-slot--dragging {
+  opacity: 0.4;
+}
+
+.calendar__chip {
+  --course-color: var(--status-todo);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--course-color) 15%, var(--panel));
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: 500;
+}
+
+.calendar__chip--overlay {
+  cursor: grabbing;
+  box-shadow: var(--shadow-pop);
+}
+
+.calendar__chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--course-color);
+  flex: none;
+}
+
+.calendar__chip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar__chip[data-status='done'],
+.calendar__chip[data-status='old'] {
+  color: var(--faint);
+}
+
+.calendar__chip[data-status='done'] .calendar__chip-title,
+.calendar__chip[data-status='old'] .calendar__chip-title {
+  text-decoration: line-through;
+}
+
+.calendar__more {
+  position: relative;
+  pointer-events: none;
+  flex: none;
+  padding: 0 8px;
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.calendar__panel {
+  /* Same card width as a Kanban column: 310px column - border - padding. */
+  flex: 0 1 288px;
+  max-width: 288px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.calendar__panel-head {
+  min-height: 41px;
+  margin-bottom: 5px;
+}
+
+.calendar__panel-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.calendar__panel-head p {
+  margin: 1px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.calendar__panel .card-slot {
+  touch-action: none;
+}
+
+.calendar__empty {
+  margin: 0;
+  padding: 23px 18px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 11px;
+  font-size: 15px;
+  color: var(--faint);
+}
+
+@media (max-width: 900px) {
+  .calendar {
+    padding: 14px 12px 24px;
+  }
 }

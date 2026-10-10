@@ -7,12 +7,15 @@ import type { ColumnAction } from './Column';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import TableView from './TableView';
+import CalendarView from './CalendarView';
 import SecurityDialog from './SecurityDialog';
 import ImportDialog from './ImportDialog';
 import type { ParsedTask } from '../lib/importParse';
 import { exportTasks } from '../lib/exportTasks';
 import TaskDialog from './TaskDialog';
 import CourseManager from './CourseManager';
+
+const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', table: 'Table', calendar: 'Calendar' };
 
 const CONFETTI_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ef4444'];
 
@@ -49,6 +52,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
   const [query, setQuery] = useState('');
   const [dialogTask, setDialogTask] = useState<Task | 'new' | null>(null);
   const [newTaskStatus, setNewTaskStatus] = useState<Status>('todo');
+  const [newTaskDeadline, setNewTaskDeadline] = useState('');
   const [managerOpen, setManagerOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -95,8 +99,9 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
 
   // --- task operations ---
 
-  const openNewTask = (status: Status) => {
+  const openNewTask = (status: Status, deadline = '') => {
     setNewTaskStatus(status);
+    setNewTaskDeadline(deadline);
     setDialogTask('new');
   };
 
@@ -233,6 +238,12 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
     });
   };
 
+  const moveDeadline = (taskId: string, deadline: string) =>
+    update((d) => ({
+      ...d,
+      tasks: d.tasks.map((t) => (t.id === taskId ? { ...t, deadline } : t)),
+    }));
+
   const reorderTask = (taskId: string, overTaskId: string) => {
     update((d) => {
       const from = d.tasks.findIndex((t) => t.id === taskId);
@@ -345,7 +356,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
       />
       <div className="app__body">
         <TopBar
-          viewLabel={view === 'kanban' ? 'Kanban' : 'Table'}
+          viewLabel={VIEW_LABELS[view]}
           taskCount={visibleTasks.length}
           semesters={data.semesters}
           activeSemesterId={data.activeSemesterId}
@@ -385,11 +396,20 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
               onReorder={reorderTask}
               columnActions={columnActions}
             />
-          ) : (
+          ) : view === 'table' ? (
             <TableView
               tasks={visibleTasks}
               courseById={courseById}
               onEdit={(t) => setDialogTask(t)}
+            />
+          ) : (
+            <CalendarView
+              tasks={visibleTasks}
+              courseById={courseById}
+              onEdit={(t) => setDialogTask(t)}
+              onMoveDeadline={moveDeadline}
+              onAddTask={(deadline) => openNewTask('todo', deadline)}
+              onDraggingChange={onDraggingChange}
             />
           )}
         </main>
@@ -397,9 +417,10 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
 
       {dialogTask && (
         <TaskDialog
-          key={dialogTask === 'new' ? `new-${newTaskStatus}` : dialogTask.id}
+          key={dialogTask === 'new' ? `new-${newTaskStatus}-${newTaskDeadline}` : dialogTask.id}
           task={dialogTask === 'new' ? null : dialogTask}
           initialStatus={newTaskStatus}
+          initialDeadline={newTaskDeadline}
           courses={activeSemesterCourses}
           onDelete={deleteTask}
           onClose={() => setDialogTask(null)}

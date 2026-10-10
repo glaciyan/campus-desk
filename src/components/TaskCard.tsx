@@ -40,7 +40,7 @@ function SortableCard({ task, course, onEdit }: CardProps) {
   );
 }
 
-function CardView({ task, course, onEdit, overlay }: CardProps) {
+export function CardView({ task, course, onEdit, overlay }: CardProps) {
   const state = deadlineState(task.deadline, task.status);
 
   return (

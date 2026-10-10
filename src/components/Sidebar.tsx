@@ -60,10 +60,13 @@ export default function Sidebar({
           <Icon name="table" size={15} />
           <span className="sidebar__label">Table</span>
         </button>
-        <button type="button" className="nav-item" disabled title="Coming later">
+        <button
+          type="button"
+          className={`nav-item${view === 'calendar' ? ' nav-item--active' : ''}`}
+          onClick={() => onViewChange('calendar')}
+        >
           <Icon name="calendar-view" size={15} />
           <span className="sidebar__label">Calendar</span>
-          <span className="sidebar__label nav-item__soon">soon</span>
         </button>
       </nav>
 
