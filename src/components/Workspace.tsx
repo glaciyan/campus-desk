@@ -15,7 +15,8 @@ import ImportDialog from './ImportDialog';
 import type { ParsedTask } from '../lib/importParse';
 import { exportTasks } from '../lib/exportTasks';
 import TaskDialog from './TaskDialog';
-import CourseManager from './CourseManager';
+import SettingsDialog, { type CoursePatch, type LinkImport, type NewLink } from './SettingsDialog';
+import SearchBar from './SearchBar';
 
 const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', table: 'Table', calendar: 'Calendar' };
 
@@ -95,11 +96,10 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [view, setView] = useState<View>('kanban');
   const [courseFilter, setCourseFilter] = useState('all');
-  const [query, setQuery] = useState('');
   const [dialogTask, setDialogTask] = useState<Task | 'new' | null>(null);
   const [newTaskStatus, setNewTaskStatus] = useState<Status>('todo');
   const [newTaskDeadline, setNewTaskDeadline] = useState('');
-  const [managerOpen, setManagerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -128,14 +128,12 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     [data.tasks, activeSemester]
   );
 
-  const visibleTasks = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return semesterTasks.filter(
-      (t) =>
-        (courseFilter === 'all' || t.courseId === courseFilter) &&
-        (!q || t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q))
-    );
-  }, [semesterTasks, courseFilter, query]);
+  const visibleTasks = useMemo(
+    () => semesterTasks.filter((t) => courseFilter === 'all' || t.courseId === courseFilter),
+    [semesterTasks, courseFilter]
+  );
+
+  const links = useMemo(() => data.links ?? [], [data.links]);
 
   useEffect(() => {
     setCourseFilter('all');
@@ -303,6 +301,48 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     });
   };
 
+  // --- link operations ---
+
+  const addLink = (link: NewLink) =>
+    update((d) => ({ ...d, links: [...(d.links ?? []), { ...link, id: uid('l') }] }));
+
+  const updateLink = (id: string, patch: Partial<NewLink>) =>
+    update((d) => ({
+      ...d,
+      links: (d.links ?? []).map((l) => (l.id === id ? { ...l, ...patch } : l)),
+    }));
+
+  const removeLink = (id: string) =>
+    update((d) => ({ ...d, links: (d.links ?? []).filter((l) => l.id !== id) }));
+
+  // Moodle entries become the moodleId of the same-named course (created when
+  // missing); plain links become global links.
+  const importLinks = (semesterId: string, items: LinkImport) =>
+    update((d) => {
+      const semesters = d.semesters.map((s) => (s.id === semesterId ? { ...s, courses: [...s.courses] } : s));
+      const semester = semesters.find((s) => s.id === semesterId);
+      const links = [...(d.links ?? [])];
+      for (const item of items) {
+        if (item.moodleId && semester) {
+          const at = semester.courses.findIndex((c) => c.name.toLowerCase() === item.title.toLowerCase());
+          if (at >= 0) {
+            semester.courses[at] = { ...semester.courses[at], moodleId: item.moodleId, tags: item.tags };
+          } else {
+            semester.courses.push({
+              id: uid('c'),
+              name: item.title,
+              color: nextCourseColor(semester.courses),
+              moodleId: item.moodleId,
+              tags: item.tags,
+            });
+          }
+        } else if (item.url) {
+          links.push({ id: uid('l'), title: item.title, url: item.url, semesterId: '', courseId: '', tags: item.tags });
+        }
+      }
+      return { ...d, semesters, links };
+    });
+
   // --- semester / course operations ---
 
   const activateSemester = (id: string) => update((d) => ({ ...d, activeSemesterId: id }));
@@ -330,11 +370,12 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     update((d) => ({
       tasks: d.tasks.filter((t) => !courseIds.has(t.courseId)),
       semesters: d.semesters.filter((s) => s.id !== id),
+      ...(d.links && { links: d.links.filter((l) => l.semesterId !== id) }),
       activeSemesterId: d.activeSemesterId,
     }));
   };
 
-  const addCourse = (semesterId: string, name: string) =>
+  const addCourse = (semesterId: string, name: string, moodleId: string) =>
     update((d) => ({
       ...d,
       semesters: d.semesters.map((s) =>
@@ -344,29 +385,19 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
               ...s,
               courses: [
                 ...s.courses,
-                { id: uid('c'), name, color: nextCourseColor(s.courses) },
+                { id: uid('c'), name, color: nextCourseColor(s.courses), ...(moodleId && { moodleId }) },
               ],
             }
       ),
     }));
 
-  const renameCourse = (semesterId: string, courseId: string, name: string) =>
+  const updateCourse = (semesterId: string, courseId: string, patch: CoursePatch) =>
     update((d) => ({
       ...d,
       semesters: d.semesters.map((s) =>
         s.id !== semesterId
           ? s
-          : { ...s, courses: s.courses.map((c) => (c.id === courseId ? { ...c, name } : c)) }
-      ),
-    }));
-
-  const setCourseColor = (semesterId: string, courseId: string, color: string) =>
-    update((d) => ({
-      ...d,
-      semesters: d.semesters.map((s) =>
-        s.id !== semesterId
-          ? s
-          : { ...s, courses: s.courses.map((c) => (c.id === courseId ? { ...c, color } : c)) }
+          : { ...s, courses: s.courses.map((c) => (c.id === courseId ? { ...c, ...patch } : c)) }
       ),
     }));
 
@@ -383,6 +414,10 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
       semesters: d.semesters.map((s) =>
         s.id !== semesterId ? s : { ...s, courses: s.courses.filter((c) => c.id !== courseId) }
       ),
+      // Links survive their course; they just lose the association.
+      ...(d.links && {
+        links: d.links.map((l) => (l.courseId === courseId ? { ...l, courseId: '' } : l)),
+      }),
       activeSemesterId: d.activeSemesterId,
     }));
   };
@@ -398,25 +433,26 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
         courseFilter={courseFilter}
         taskCountByCourse={taskCountByCourse}
         onCourseFilterChange={toggleCourseFilter}
-        onOpenManager={() => setManagerOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
         onOpenSecurity={() => setSecurityOpen(true)}
         onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
       />
       <div className="app__body">
         <TopBar
           viewLabel={VIEW_LABELS[view]}
-          taskCount={visibleTasks.length}
-          semesters={data.semesters}
-          activeSemesterId={data.activeSemesterId}
-          onSelectSemester={activateSemester}
-          query={query}
-          onQueryChange={setQuery}
-          theme={theme}
-          onToggleTheme={onToggleTheme}
-          onLock={account.onLock}
-          onNewTask={() => openNewTask('todo')}
-          onOpenImport={() => setImportOpen(true)}
-          onExport={exportAll}
+          semesterName={activeSemester?.name ?? ''}
+          search={
+            <SearchBar
+              links={links}
+              semesters={data.semesters}
+              activeSemesterId={data.activeSemesterId}
+              tasks={semesterTasks}
+              courseById={courseById}
+              onOpenTask={(t) => setDialogTask(t)}
+              onSelectCourse={setCourseFilter}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          }
         />
         {conflict && (
           <div className="conflictbar" role="alert">
@@ -476,20 +512,32 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
         />
       )}
 
-      {managerOpen && (
-        <CourseManager
+      {settingsOpen && (
+        <SettingsDialog
           semesters={data.semesters}
           activeSemesterId={data.activeSemesterId}
+          links={links}
           taskCountByCourse={taskCountByCourse}
-          onClose={() => setManagerOpen(false)}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          onLock={account.onLock}
+          onImportTasks={() => {
+            setSettingsOpen(false);
+            setImportOpen(true);
+          }}
+          onExport={exportAll}
+          onClose={() => setSettingsOpen(false)}
           onActivateSemester={activateSemester}
           onAddSemester={addSemester}
           onRenameSemester={renameSemester}
           onRemoveSemester={removeSemester}
           onAddCourse={addCourse}
-          onRenameCourse={renameCourse}
+          onUpdateCourse={updateCourse}
           onRemoveCourse={removeCourse}
-          onSetCourseColor={setCourseColor}
+          onAddLink={addLink}
+          onUpdateLink={updateLink}
+          onRemoveLink={removeLink}
+          onImportLinks={importLinks}
         />
       )}
 

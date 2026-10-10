@@ -21,7 +21,11 @@ export type IconName =
   | 'trash'
   | 'archive'
   | 'history'
-  | 'user';
+  | 'user'
+  | 'link'
+  | 'book'
+  | 'globe'
+  | 'corner-down-left';
 
 interface Props {
   name: IconName;
@@ -130,4 +134,23 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M4 21a8 8 0 0 1 16 0" />
     </>
   ),
+  link: (
+    <>
+      <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" />
+      <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5Z" />
+      <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" />
+    </>
+  ),
+  'corner-down-left': <path d="M20 4v7a4 4 0 0 1-4 4H4m5-5-5 5 5 5" />,
 };

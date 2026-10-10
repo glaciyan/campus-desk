@@ -24,6 +24,9 @@
   --status-in_progress: #d97706;
   --status-done: #067647;
   --status-old: #8d857a;
+  /* Warm gray with a touch of orange; also used for column/day drop targets. */
+  --focus-border: color-mix(in srgb, #ec8a3c 38%, var(--faint));
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus-border) 24%, transparent);
   --shadow-card: 0 1px 2px rgba(20, 20, 20, 0.06);
   --shadow-card-hover: 0 5px 14px rgba(20, 20, 20, 0.13);
   --shadow-pop: 0 16px 40px rgba(20, 20, 20, 0.22);
@@ -72,7 +75,7 @@ body,
 
 body {
   margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   background: var(--bg);
   color: var(--text);
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -265,16 +268,28 @@ button {
   justify-content: space-between;
   gap: 14px;
   padding: 12px 20px;
-  border-bottom: 1px solid var(--border);
   background: var(--bg);
   flex-wrap: wrap;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
+/* Title left, finder-style search centred, actions right. */
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 580px) minmax(0, 1fr);
+  position: relative;
+  z-index: 20;
+}
+
+.topbar__actions {
+  justify-content: flex-end;
+}
+
 .topbar__title {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 }
 
 .topbar__area {
@@ -321,37 +336,9 @@ button {
   border-color: var(--border-strong);
 }
 
-.search {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0 9px;
-  color: var(--faint);
-  min-width: 230px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
 
-.search:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-  color: var(--accent);
-}
 
-.search input {
-  background: none;
-  border: none;
-  outline: none;
-  padding: 7px 0;
-  width: 100%;
-  font-size: 13px;
-}
 
-.search input::-webkit-search-cancel-button {
-  display: none;
-}
 
 .search__clear {
   background: none;
@@ -401,6 +388,12 @@ button {
   border-color: transparent;
 }
 
+.btn--medium {
+  padding: 5px 14px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+
 .btn--small {
   padding: 3px 9px;
   font-size: 12px;
@@ -445,7 +438,7 @@ button {
 
 /* Drop target / selection outline, shared with the calendar's day cells. */
 .column--over {
-  border-color: var(--faint);
+  border-color: var(--focus-border);
 }
 
 .column__head {
@@ -583,7 +576,7 @@ button {
 
 .card__desc {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 0.9rem;
   color: var(--muted);
   line-height: 1.45;
   display: -webkit-box;
@@ -598,7 +591,7 @@ button {
   gap: 6px;
   margin: 10px -12px -10px;
   padding: 6px 12px;
-  font-size: 11.5px;
+  font-size: 0.7rem;
   color: var(--muted);
   background: var(--hover);
   border-top: 1px solid var(--border);
@@ -826,16 +819,6 @@ button {
   align-items: center;
 }
 
-.badge--active {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--green);
-  border: 1px solid color-mix(in srgb, var(--green) 45%, transparent);
-  padding: 2px 6px;
-  border-radius: 999px;
-}
-
 .manager__add {
   display: flex;
   gap: 6px;
@@ -936,10 +919,6 @@ button {
 
   .sidebar__label {
     display: none;
-  }
-
-  .search {
-    min-width: 140px;
   }
 
   .board {
@@ -2008,7 +1987,7 @@ button {
 .calendar__day--selected:hover,
 .calendar__day--over:hover {
   background: var(--hover);
-  border-color: var(--faint);
+  border-color: var(--focus-border);
 }
 
 /* Full-cell button behind the content: selects the day on click/keyboard. */
@@ -2200,4 +2179,722 @@ button {
   .calendar {
     padding: 14px 12px 24px;
   }
+}
+
+/* ---------- finder search ---------- */
+
+.finder {
+  position: relative;
+}
+
+.finder__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--faint);
+  box-shadow: var(--shadow-card);
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.finder__bar:hover {
+  border-color: var(--border-strong);
+}
+
+.finder__bar--open,
+.finder__bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  color: var(--accent);
+}
+
+.finder__bar input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 14.5px;
+  color: var(--text);
+}
+
+.finder__kbd,
+.finder__hints kbd {
+  font: inherit;
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--faint);
+  background: var(--bg);
+}
+
+.finder__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: var(--sidebar-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  animation: modal-in 0.12s ease;
+}
+
+.finder__results {
+  max-height: min(460px, calc(100vh - 160px));
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.finder__group + .finder__group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.finder__group-title {
+  margin: 6px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--faint);
+}
+
+.finder__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--faint);
+  text-align: left;
+}
+
+.finder__item--active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.finder__icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--hover);
+  color: var(--muted);
+}
+
+.finder__icon--moodle {
+  background: #f98012;
+  color: #fff;
+}
+
+.finder__icon--link {
+  background: var(--accent);
+  color: #fff;
+}
+
+.finder__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.finder__title {
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.finder__sub {
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.finder__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.finder__chip,
+.finder__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--hover);
+  white-space: nowrap;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.finder__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.finder__dot--lg {
+  width: 11px;
+  height: 11px;
+}
+
+.finder__empty {
+  margin: 0;
+  padding: 22px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.finder__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.finder__hints {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+
+
+/* ---------- link manager (settings-style) ---------- */
+
+.modal.linkman {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  padding: 0;
+  width: min(880px, calc(100vw - 32px));
+  height: min(640px, calc(100vh - 48px));
+  overflow: hidden;
+}
+
+.linkman__side {
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  padding: 18px 12px;
+  overflow-y: auto;
+}
+
+.linkman__title {
+  margin: 0 8px 14px;
+  font-size: 20px;
+}
+
+.linkman__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.linkman__group-title {
+  margin: 16px 10px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+
+
+
+
+
+
+
+
+
+
+.linkman__nav-label {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+
+.linkman__detail {
+  padding: 18px 22px 22px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.linkman__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.linkman__head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.linkman__hint {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.linkman__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.linkman__row,
+.linkman__empty {
+  padding: 9px 12px;
+}
+
+.linkman__row + .linkman__row {
+  border-top: 1px solid var(--border);
+}
+
+.linkman__empty {
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.linkman__row-top,
+.linkman__row-bottom,
+.linkman__add-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.linkman__row-bottom {
+  margin-top: 6px;
+}
+
+.linkman__input {
+  min-width: 0;
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.linkman__input--title {
+  font-weight: 600;
+}
+
+.linkman__input--mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  flex: 2;
+}
+
+.linkman__input--tags {
+  flex: 1;
+}
+
+.linkman__input--invalid,
+.linkman__input--invalid:focus {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+.linkman__add-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.linkman__textarea {
+  width: 100%;
+  resize: vertical;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.linkman__textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.linkman__error {
+  margin: 6px 2px 0;
+  font-size: 12.5px;
+  color: var(--red);
+}
+
+.linkman__import-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar__actions {
+    justify-content: flex-start;
+  }
+
+  .modal.linkman {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    height: calc(100vh - 32px);
+  }
+
+  .linkman__side {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    max-height: 200px;
+  }
+}
+
+.linkman__side-add {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.linkman__semester-title {
+  margin-right: 12px;
+  font-size: 20px;
+  font-weight: 700;
+  min-width: 0;
+}
+
+
+.linkman__semester-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.linkman__add {
+  margin-top: 8px;
+}
+
+.linkman__row-top .manager__course-count {
+  white-space: nowrap;
+}
+
+.linkman__row--action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.linkman__row--action small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- settings: spacing and card-style pills ---------- */
+
+.linkman__side {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 16px;
+}
+
+.linkman__title {
+  margin: 0 8px 18px;
+}
+
+.linkman__group-title {
+  margin: 22px 10px 8px;
+}
+
+.linkman__head + .linkman__group-title,
+.linkman__head + .linkman__hint {
+  margin-top: 12px;
+}
+
+.linkman__detail {
+  padding: 22px 28px 28px;
+}
+
+.linkman__head {
+  margin-bottom: 4px;
+}
+
+.linkman__hint {
+  margin: 4px 10px 12px;
+  line-height: 1.45;
+}
+
+.linkman__group-title + .linkman__hint {
+  margin-top: -2px;
+}
+
+.linkman__semester-bar {
+  margin: 10px 10px 0;
+}
+
+.linkman__side-add {
+  margin: 10px 4px 0;
+}
+
+.linkman__row,
+.linkman__empty {
+  padding: 12px 14px;
+}
+
+.linkman__row-top,
+.linkman__row-bottom,
+.linkman__add-fields {
+  gap: 10px;
+}
+
+.linkman__row-bottom {
+  margin-top: 8px;
+}
+
+.linkman__add {
+  margin-top: 12px;
+}
+
+.linkman__add-card {
+  padding: 12px 14px;
+}
+
+.linkman__import-foot {
+  margin: 14px 4px 0;
+}
+
+.linkman__error {
+  margin: 8px 10px 0;
+}
+
+/* Course name field wears the same tinted pill as a task card's course tag. */
+.linkman__input--course {
+  flex: 1;
+  font-weight: 700;
+  color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
+  background: color-mix(in srgb, var(--course-color) 10%, transparent);
+  border-radius: 8px;
+  padding: 3px 9px;
+}
+
+.linkman__input--course:focus {
+  border-color: var(--course-color);
+}
+
+.finder__course {
+  margin: 0;
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.linkman__pill {
+  margin: 0;
+  flex: none;
+}
+
+
+.linkman__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.linkman__name .linkman__semester-title {
+  flex: 0 1 auto;
+  margin-right: 0;
+  width: auto;
+  field-sizing: content;
+  max-width: 100%;
+}
+
+/* Filled destructive button (the outlined .btn--danger is for inline actions). */
+.btn--danger-solid {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.btn--danger-solid:hover:not(:disabled) {
+  background: var(--red);
+  border-color: var(--red);
+  filter: brightness(0.92);
+}
+
+[data-theme='dark'] .btn--danger-solid {
+  color: #1c1915;
+}
+
+.linkman__delete {
+  width: 100%;
+  justify-content: center;
+  margin-top: 32px;
+  padding: 11px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.linkman__delete-hint {
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* Neutral icon button that only turns red when you reach for it. */
+.icon-btn--danger {
+  flex: none;
+  background: none;
+  border-color: transparent;
+}
+
+.icon-btn--danger:hover,
+.icon-btn--danger:focus-visible {
+  background: var(--red-soft);
+  border-color: color-mix(in srgb, var(--red) 35%, transparent);
+  color: var(--red);
+}
+
+/* Category icons keep their fill, selected or not. */
+.linkman__nav-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.linkman__nav-icon--general {
+  background: #8e8e93;
+}
+
+.linkman__nav-icon--global {
+  background: #0a84ff;
+}
+
+.linkman__nav-icon--semester {
+  background: #f98012;
+}
+
+.linkman__nav-icon--import {
+  background: #30a46c;
+}
+
+
+
+.linkman__row--action .btn {
+  min-width: 96px;
+  justify-content: center;
+}
+
+/* ---------- focus treatment for text fields ----------
+   One shared look: the field lifts to the panel colour and gets the same
+   1px neutral border as a column drop target, plus a faint halo. */
+
+.field input,
+.field select,
+.field textarea,
+.manager__add input,
+.linkman__input,
+.linkman__textarea,
+.import-textarea,
+.finder__bar,
+.datepicker__trigger,
+.select__trigger {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.manager__add input:focus,
+.linkman__input:focus,
+.linkman__textarea:focus,
+.import-textarea:focus,
+.datepicker__trigger:focus-visible,
+.select__trigger:focus-visible {
+  outline: none;
+  background: var(--panel);
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-ring);
+}
+
+.finder__bar--open,
+.finder__bar:focus-within {
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-ring);
+}
+
+.linkman__input--course:focus {
+  background: color-mix(in srgb, var(--course-color) 14%, transparent);
+  border-color: var(--course-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--course-color) 16%, transparent);
+}
+
+.linkman__input--invalid:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px var(--red-soft);
 }

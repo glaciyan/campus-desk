@@ -1,4 +1,4 @@
-import type { AppData, Semester, Task } from '../types';
+import type { AppData, Link, Semester, Task } from '../types';
 
 /**
  * Delta sync between the last-synced state (base) and the current state.
@@ -20,6 +20,8 @@ export interface VaultDelta {
   taskOrder?: string[];
   semesters?: EntityChanges<Semester>;
   semesterOrder?: string[];
+  links?: EntityChanges<Link>;
+  linkOrder?: string[];
   activeSemesterId?: string;
 }
 
@@ -70,10 +72,17 @@ export function diffAppData(base: AppData, next: AppData): VaultDelta | null {
   }
   if (semesters.orderChanged) delta.semesterOrder = next.semesters.map((s) => s.id);
 
+  const links = diffEntities(base.links ?? [], next.links ?? []);
+  if (links.changes.added || links.changes.updated || links.changes.removed) {
+    delta.links = links.changes;
+  }
+  if (links.orderChanged) delta.linkOrder = (next.links ?? []).map((l) => l.id);
+
   if (base.activeSemesterId !== next.activeSemesterId) {
     delta.activeSemesterId = next.activeSemesterId;
   }
-  return delta;
+  // `links: []` vs. absent is not a change worth a history entry.
+  return Object.keys(delta).length > 0 ? delta : null;
 }
 
 function applyEntities<T extends { id: string }>(
@@ -100,11 +109,15 @@ function applyEntities<T extends { id: string }>(
 /** Applies one delta to a state, returning the new state (input untouched). */
 export function applyDelta(data: AppData, delta: VaultDelta): AppData {
   if (delta.snapshot) return delta.snapshot;
-  return {
+  const next: AppData = {
     tasks: applyEntities(data.tasks, delta.tasks, delta.taskOrder),
     semesters: applyEntities(data.semesters, delta.semesters, delta.semesterOrder),
     activeSemesterId: delta.activeSemesterId ?? data.activeSemesterId,
   };
+  if (data.links || delta.links || delta.linkOrder) {
+    next.links = applyEntities(data.links ?? [], delta.links, delta.linkOrder);
+  }
+  return next;
 }
 
 export function applyDeltas(data: AppData, deltas: VaultDelta[]): AppData {
@@ -124,6 +137,10 @@ export function touchedKeys(delta: VaultDelta): Set<string> {
   for (const semester of delta.semesters?.added ?? []) keys.add(`semester:${semester.id}`);
   for (const semester of delta.semesters?.updated ?? []) keys.add(`semester:${semester.id}`);
   for (const id of delta.semesters?.removed ?? []) keys.add(`semester:${id}`);
+  for (const link of delta.links?.added ?? []) keys.add(`link:${link.id}`);
+  for (const link of delta.links?.updated ?? []) keys.add(`link:${link.id}`);
+  for (const id of delta.links?.removed ?? []) keys.add(`link:${id}`);
+  if (delta.linkOrder) keys.add('linkOrder');
   if (delta.taskOrder) keys.add('taskOrder');
   if (delta.semesterOrder) keys.add('semesterOrder');
   if (delta.activeSemesterId !== undefined) keys.add('activeSemesterId');
@@ -175,6 +192,7 @@ export function summarizeDelta(delta: VaultDelta): string {
     parts.push(`semesters ${bits.join(' ') || '(none)'}`);
   }
   if (delta.semesterOrder) parts.push('semesterOrder');
+  if (delta.links || delta.linkOrder) parts.push('links');
   if (delta.activeSemesterId !== undefined) parts.push(`active=${delta.activeSemesterId}`);
   return `delta{${parts.join(', ')}}`;
 }
@@ -194,6 +212,7 @@ export function describeDelta(delta: VaultDelta): string {
   if (tasks?.updated?.length) parts.push(named('Edited', tasks.updated));
   if (tasks?.removed?.length) parts.push(`Deleted ${plural(tasks.removed.length, 'task')}`);
   if (delta.semesters || delta.semesterOrder) parts.push('Changed semesters or courses');
+  if (delta.links || delta.linkOrder) parts.push('Changed links');
   if (delta.activeSemesterId !== undefined) parts.push('Switched semester');
   if (parts.length === 0 && delta.taskOrder) parts.push('Reordered tasks');
   return parts.join(' · ') || 'No visible changes';

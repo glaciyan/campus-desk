@@ -4,6 +4,10 @@ export type Course = {
   id: string;
   name: string;
   color: string;
+  /** Moodle course id; the course page URL is derived from it (lib/links.ts). */
+  moodleId?: string;
+  /** Extra search aliases, separated by spaces or commas. */
+  tags?: string;
 };
 
 export type Semester = {
@@ -22,9 +26,27 @@ export type Task = {
   createdAt: number;
 };
 
+/**
+ * A quick-launch URL for the search bar. `semesterId === ''` makes it a global
+ * link (e.g. the canteen); otherwise it belongs to one semester and may point
+ * at one of its courses. Moodle courses are not links: they are a `moodleId`
+ * on the course itself.
+ */
+export type Link = {
+  id: string;
+  title: string;
+  url: string;
+  semesterId: string;
+  courseId: string;
+  /** Extra search aliases, separated by spaces or commas. */
+  tags: string;
+};
+
 export type AppData = {
   tasks: Task[];
   semesters: Semester[];
+  /** Absent in vaults saved before the link manager existed. */
+  links?: Link[];
   activeSemesterId: string;
 };
 

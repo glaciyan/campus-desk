@@ -50,7 +50,14 @@ accounts are device profiles and nothing is sent anywhere.
 
 - Kanban and table views with drag & drop, animated card movement, resizable
   table columns (persisted)
-- Airtable-style layout: collapsible sidebar, search, dark/light theme
+- Airtable-style layout: collapsible sidebar, dark/light theme
+- Finder-style search bar (top centre, `/` or Ctrl/Cmd+K): quick links first
+  (courses with a Moodle id, plain links, global links like the canteen), then
+  courses, then tasks by title, course, status, description or deadline. Courses,
+  semesters, links and Moodle ids are managed in one settings-style dialog: a
+  course just gets a Moodle id (the title is the course name), plain links are
+  global or per semester, tags act as aliases, and a moodle-worker JSON list
+  can be imported. All of it lives in the encrypted vault
 - Task fields: title, description, deadline, status, course (optional); descriptions
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber

@@ -11,7 +11,7 @@ interface Props {
   courseFilter: string;
   taskCountByCourse: Map<string, number>;
   onCourseFilterChange: (courseId: string) => void;
-  onOpenManager: () => void;
+  onOpenSettings: () => void;
   onOpenSecurity: () => void;
   onOpenHistory?: () => void;
 }
@@ -25,7 +25,7 @@ export default function Sidebar({
   courseFilter,
   taskCountByCourse,
   onCourseFilterChange,
-  onOpenManager,
+  onOpenSettings,
   onOpenSecurity,
   onOpenHistory,
 }: Props) {
@@ -101,9 +101,9 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar__foot">
-        <button type="button" className="nav-item" onClick={onOpenManager}>
+        <button type="button" className="nav-item" onClick={onOpenSettings}>
           <Icon name="sliders" size={15} />
-          <span className="sidebar__label">Manage courses</span>
+          <span className="sidebar__label">Settings</span>
         </button>
         {onOpenHistory && (
           <button type="button" className="nav-item" onClick={onOpenHistory}>
