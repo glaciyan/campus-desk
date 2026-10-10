@@ -12,7 +12,7 @@ import type { InlinePin } from './types';
  *     task <title>, <course and/or date>
  *
  * The last comma ends the title (so titles may contain commas); after it come any of: a date (`today`,
- * `tomorrow`, a weekday, `in 3 days`, `YYYY-MM-DD`, `24.10.`, `16 oct`, `oct 16th`) and a course
+ * `tomorrow`, a weekday, `in 3 days`, `YYYY-MM-DD`, `24.10.`, `16 oct`, `oct 16th`, a lone day number `16`) and a course
  * name, fuzzy-matched (`db` -> Databases, `tcs` -> Theoretical CS).
  */
 
@@ -74,7 +74,7 @@ export function parseQuickTask(
   const dateWords: string[] = [];
   const courseWords: string[] = [];
   for (let i = 0; i < words.length; ) {
-    const hit = deadline ? null : parseDateAt(words, i);
+    const hit = deadline ? null : parseDateAt(words, i, true);
     const typedStatus = status ? undefined : STATUS_ALIASES[words[i].toLowerCase()];
     if (hit) {
       deadline = hit.date;

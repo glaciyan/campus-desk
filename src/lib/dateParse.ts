@@ -3,7 +3,8 @@
  * bar's quick-add. English and German; always local time, `yyyy-mm-dd` out.
  *
  * Accepted: today/tomorrow, weekday names (next occurrence, never today),
- * `in 3 days`, `2026-10-20`, `24.10.`, `16 oct`, `16th oct`, `oct 16`.
+ * `in 3 days`, `2026-10-20`, `24.10.`, `16 oct`, `16th oct`, `oct 16`; with `bareDay` also a lone
+ * day number (`16`, `16th`).
  */
 
 const WEEKDAYS = [
@@ -52,6 +53,16 @@ function nextOccurrence(day: number, month: number): string | null {
   return d.getMonth() === month ? toLocalISO(d) : null;
 }
 
+/** The next date on or after today with this day of the month (this month if it has not passed, else the next that has it). */
+function nextDayOfMonth(day: number): string | null {
+  const now = new Date();
+  for (let k = 0; k < 14; k++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + k, day);
+    if (d.getDate() === day && d >= new Date(now.getFullYear(), now.getMonth(), now.getDate())) return toLocalISO(d);
+  }
+  return null;
+}
+
 const monthIndex = (w: string) => MONTHS.findIndex((names) => names.includes(w));
 const dayNumber = (w: string) => {
   const m = /^(\d{1,2})(?:st|nd|rd|th|\.)?$/.exec(w);
@@ -59,7 +70,7 @@ const dayNumber = (w: string) => {
 };
 
 /** Parses a date starting at `words[i]`; returns it and how many words it used. */
-export function parseDateAt(words: string[], i: number): { date: string; used: number } | null {
+export function parseDateAt(words: string[], i: number, bareDay = false): { date: string; used: number } | null {
   const w = words[i].toLowerCase().replace(/,$/, '');
   if (w === 'today' || w === 'heute') return { date: inDays(0), used: 1 };
   if (w === 'tomorrow' || w === 'morgen') return { date: inDays(1), used: 1 };
@@ -88,6 +99,11 @@ export function parseDateAt(words: string[], i: number): { date: string; used: n
   if (dayThenMonth || monthThenDay) {
     const date = nextOccurrence(dayNumber(dayThenMonth ? w : next), monthIndex(dayThenMonth ? next : w));
     if (date) return { date, used: 2 };
+  }
+  // A lone day number ("16"): this month's 16th, or next month's once it has passed.
+  if (bareDay && dayNumber(w) > 0 && dayNumber(w) <= 31) {
+    const date = nextDayOfMonth(dayNumber(w));
+    if (date) return { date, used: 1 };
   }
   return null;
 }
