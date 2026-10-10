@@ -39,4 +39,7 @@ export const tasksSource: SearchSource = {
       .sort((a, b) => b.score - a.score)
       .slice(0, 8);
   },
+  ghosts({ tasks }) {
+    return tasks.map((t) => ({ text: t.title }));
+  },
 };

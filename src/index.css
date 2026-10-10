@@ -2324,8 +2324,59 @@ button {
   white-space: nowrap;
 }
 
+.finder__field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+/* Gray completion / inline answer drawn behind the (transparent) input,
+   after an invisible copy of the typed text so it lines up exactly. */
+.finder__ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  font: inherit;
+  font-size: 14.5px;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--text) 32%, transparent);
+}
+
+.finder__ghost-rest {
+  font-style: italic;
+}
+
+.finder__ghost-tab {
+  margin-left: 10px;
+  align-self: center;
+  font-size: 10.5px;
+  line-height: 1.5;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--faint);
+  font-style: normal;
+}
+
+.finder__ghost-typed {
+  visibility: hidden;
+}
+
+.finder__answer {
+  margin-left: 10px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .finder__bar input {
   flex: 1;
+  width: 100%;
+  font-family: inherit;
   min-width: 0;
   background: none;
   border: none;

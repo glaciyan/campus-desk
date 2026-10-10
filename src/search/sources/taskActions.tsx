@@ -86,8 +86,21 @@ function row(ctx: SearchContext, task: Task, score: number, key: string, title: 
   };
 }
 
+const VERBS = [...Object.keys(STATUS_VERBS), ...MOVE_VERBS];
+
 export const taskActionsSource: SearchSource = {
   id: 'task-actions',
+  ghosts(ctx) {
+    const m = /^(\w+)(?:\s+(.*))?$/.exec(ctx.query.trimStart());
+    if (!m || ctx.pinnedTaskId) return [];
+    // Still typing the verb: "mo" -> "move ".
+    if (m[2] === undefined && !/\s$/.test(ctx.query)) return VERBS.map((v) => ({ text: `${v} `, rank: 2 }));
+    // Verb typed: complete the task name, keeping the verb as written.
+    const verb = m[1].toLowerCase();
+    if (!(verb in STATUS_VERBS) && !MOVE_VERBS.has(verb)) return [];
+    const prefix = ctx.query.slice(0, ctx.query.length - (m[2] ?? '').length);
+    return ctx.tasks.map((t) => ({ text: `${prefix}${t.title}` }));
+  },
   title: () => 'Update task',
   search(ctx) {
     const m = /^(\w+)(?:\s+(.*))?$/.exec(ctx.query.trim());

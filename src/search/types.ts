@@ -67,6 +67,13 @@ export interface SearchContext {
   app: SearchAppState;
 }
 
+/** Text the whole query could be completed to (shown as gray ghost text, Tab accepts). */
+export interface Ghost {
+  text: string;
+  /** Lower wins; verbs use 2 so names and titles are suggested first. Default 1. */
+  rank?: number;
+}
+
 export interface SearchSource<Data = undefined> {
   id: string;
   /** Group heading. */
@@ -78,4 +85,8 @@ export interface SearchSource<Data = undefined> {
   useData?: (active: boolean) => Data;
   /** Returns this source's items, sorted and already limited. */
   search: (ctx: SearchContext, data: Data) => SearchItem[];
+  /** Completions of the query, each the full replacement text (must start with the query). */
+  ghosts?: (ctx: SearchContext) => Ghost[];
+  /** A quick answer shown inline after the query (e.g. a calculation result). */
+  answer?: (ctx: SearchContext) => string | null;
 }

@@ -42,7 +42,7 @@ export default function SearchBar({
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const groups = useSearch(
+  const { groups, ghost, answer } = useSearch(
     {
       links,
       semesters,
@@ -99,7 +99,15 @@ export default function SearchBar({
     close();
   };
 
+  const ghostRest = ghost.slice(query.length);
+
   const onKeyDown = (e: React.KeyboardEvent) => {
+    const atEnd = inputRef.current?.selectionStart === query.length;
+    if (ghost && (e.key === 'Tab' || (e.key === 'ArrowRight' && atEnd))) {
+      e.preventDefault();
+      setQuery(ghost);
+      return;
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       setOpen(true);
@@ -163,22 +171,37 @@ export default function SearchBar({
       <label className={`finder__bar${open ? ' finder__bar--open' : ''}`}>
         <Icon name="search" size={17} />
         {pin && <span className="finder__pin">{pin.title}</span>}
-        <input
-          ref={inputRef}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={onKeyDown}
-          placeholder={pin ? 'to friday, by 2 days…' : 'Search, or add a task: task Title, course, date'}
-          aria-label="Search"
-          role="combobox"
-          aria-expanded={open}
-          autoComplete="off"
-          spellCheck={false}
-        />
+        <span className="finder__field">
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={onKeyDown}
+            placeholder={pin ? 'to friday, by 2 days…' : 'Search, or add a task: task Title, course, date'}
+            aria-label="Search"
+            role="combobox"
+            aria-expanded={open}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {(answer || ghostRest) && (
+            <span className="finder__ghost" aria-hidden>
+              <span className="finder__ghost-typed">{query}</span>
+              {answer ? (
+                <span className="finder__answer">= {answer}</span>
+              ) : (
+                <>
+                  <span className="finder__ghost-rest">{ghostRest}</span>
+                  <kbd className="finder__ghost-tab">tab</kbd>
+                </>
+              )}
+            </span>
+          )}
+        </span>
         {query || pin ? (
           <button
             type="button"
@@ -214,7 +237,7 @@ export default function SearchBar({
           <div className="finder__foot">
             <span className="finder__hints">
               <kbd>↑</kbd>
-              <kbd>↓</kbd> navigate <kbd>↵</kbd> open <kbd>esc</kbd> close
+              <kbd>↓</kbd> navigate <kbd>↵</kbd> open {ghost && <><kbd>tab</kbd> complete </>}<kbd>esc</kbd> close
             </span>
             <button
               type="button"

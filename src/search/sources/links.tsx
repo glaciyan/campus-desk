@@ -91,4 +91,7 @@ export const linksSource: SearchSource = {
     const items = [...moodle, ...other];
     return launcher ? items.slice(0, 12) : items.sort((a, b) => b.score - a.score).slice(0, 8);
   },
+  ghosts({ links }) {
+    return links.filter((l) => l.title.trim()).map((l) => ({ text: l.title.trim() }));
+  },
 };

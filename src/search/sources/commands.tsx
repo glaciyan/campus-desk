@@ -79,4 +79,7 @@ export const commandsSource: SearchSource = {
         onSelect: () => c.run(ctx),
       }));
   },
+  ghosts(ctx) {
+    return COMMANDS.filter((c) => !c.hidden?.(ctx)).map((c) => ({ text: c.words.split(' ')[0], rank: 2 }));
+  },
 };

@@ -26,7 +26,8 @@ export type IconName =
   | 'link'
   | 'book'
   | 'globe'
-  | 'corner-down-left';
+  | 'corner-down-left'
+  | 'calculator';
 
 interface Props {
   name: IconName;
@@ -155,4 +156,10 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   'corner-down-left': <path d="M20 4v7a4 4 0 0 1-4 4H4m5-5-5 5 5 5" />,
+  calculator: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" />
+    </>
+  ),
 };

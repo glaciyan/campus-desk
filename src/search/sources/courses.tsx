@@ -24,5 +24,8 @@ export const coursesSource: SearchSource = {
       .sort((a, b) => b.score - a.score)
       .slice(0, 4);
   },
+  ghosts({ semesters, activeSemesterId }) {
+    const active = semesters.find((s) => s.id === activeSemesterId);
+    return (active?.courses ?? []).map((c) => ({ text: c.name }));
+  },
 };
-
