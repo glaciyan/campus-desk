@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Course, Link, Semester, Task } from '../types';
 import { linkHref } from '../lib/links';
-import { useSearch, type SearchActions, type SearchItem } from '../search';
+import { useSearch, type SearchActions, type SearchAppState, type SearchItem } from '../search';
 import Icon from './Icons';
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
   tasks: Task[];
   courseById: Map<string, Course>;
   actions: SearchActions;
+  app: SearchAppState;
   onOpenSettings: () => void;
 }
 
@@ -31,11 +32,13 @@ export default function SearchBar({
   tasks,
   courseById,
   actions,
+  app,
   onOpenSettings,
 }: Props) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
+  const [pin, setPin] = useState<{ id: string; title: string } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -47,6 +50,8 @@ export default function SearchBar({
       tasks,
       courseById,
       actions,
+      app,
+      pinnedTaskId: pin?.id ?? null,
     },
     query,
     open
@@ -82,8 +87,15 @@ export default function SearchBar({
 
   const run = (item: SearchItem | undefined) => {
     if (!item) return;
+    if (item.complete !== undefined) {
+      setQuery(item.complete);
+      if (item.pinTask) setPin(item.pinTask);
+      inputRef.current?.focus();
+      return;
+    }
     item.onSelect();
     setQuery('');
+    setPin(null);
     close();
   };
 
@@ -99,7 +111,11 @@ export default function SearchBar({
     } else if (e.key === 'Escape') {
       e.stopPropagation();
       if (query) setQuery('');
+      else if (pin) setPin(null);
       else close();
+    } else if (e.key === 'Backspace' && !query && pin) {
+      e.preventDefault();
+      setPin(null);
     }
   };
 
@@ -146,6 +162,7 @@ export default function SearchBar({
     <div className="finder" ref={rootRef}>
       <label className={`finder__bar${open ? ' finder__bar--open' : ''}`}>
         <Icon name="search" size={17} />
+        {pin && <span className="finder__pin">{pin.title}</span>}
         <input
           ref={inputRef}
           value={query}
@@ -155,19 +172,20 @@ export default function SearchBar({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search, or add a task: task Title, course, date"
+          placeholder={pin ? 'to friday, by 2 days…' : 'Search, or add a task: task Title, course, date'}
           aria-label="Search"
           role="combobox"
           aria-expanded={open}
           autoComplete="off"
           spellCheck={false}
         />
-        {query ? (
+        {query || pin ? (
           <button
             type="button"
             className="search__clear"
             onClick={() => {
               setQuery('');
+              setPin(null);
               inputRef.current?.focus();
             }}
             aria-label="Clear search"

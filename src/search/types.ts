@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Course, Link, Semester, Task } from '../types';
+import type { Course, Link, Semester, Task, View } from '../types';
 
 /**
  * Search is a list of sources (see ./index.ts). Each source turns the query
@@ -25,6 +25,10 @@ export interface SearchItem {
   meta?: ReactNode;
   /** Runs on click / Enter; the bar clears the query and closes afterwards. */
   onSelect: () => void;
+  /** Autocomplete: instead of running, Enter replaces the query with this text and keeps the bar open. */
+  complete?: string;
+  /** With `complete`: also pins this task, so the rest of the command applies to exactly it. */
+  pinTask?: { id: string; title: string };
 }
 
 /** What the app lets a search result do. */
@@ -33,11 +37,24 @@ export interface SearchActions {
   selectCourse: (courseId: string) => void;
   openMensa: (date: string) => void;
   createTask: (task: Pick<Task, 'title' | 'courseId' | 'deadline'>) => void;
+  /** Patches one task (status, deadline, …); celebrates when it becomes done. */
+  updateTask: (id: string, patch: Partial<Omit<Task, 'id'>>) => void;
+  setView: (view: View) => void;
+  toggleTheme: () => void;
+  lock: () => void;
+}
+
+/** App state the command sources need to decide what to offer. */
+export interface SearchAppState {
+  view: View;
+  theme: 'light' | 'dark';
 }
 
 export interface SearchContext {
   /** The raw query, for sources with their own syntax. */
   query: string;
+  /** Task chosen from a suggestion (shown as a chip in the bar); null if none. */
+  pinnedTaskId: string | null;
   /** Lower-cased words of the query. Empty means the bar was just opened. */
   tokens: string[];
   links: Link[];
@@ -47,6 +64,7 @@ export interface SearchContext {
   tasks: Task[];
   courseById: Map<string, Course>;
   actions: SearchActions;
+  app: SearchAppState;
 }
 
 export interface SearchSource<Data = undefined> {

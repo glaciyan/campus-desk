@@ -163,6 +163,13 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     openTask: (t) => setDialogTask(t),
     selectCourse: setCourseFilter,
     createTask: createQuickTask,
+    updateTask: (id, patch) => {
+      const task = data.tasks.find((t) => t.id === id);
+      if (task) saveTask({ ...task, ...patch });
+    },
+    setView,
+    toggleTheme: onToggleTheme,
+    lock: account.onLock,
     openMensa: (date) => {
       setMensaDate(date);
       setView('mensa');
@@ -441,6 +448,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
               tasks={semesterTasks}
               courseById={courseById}
               actions={searchActions}
+              app={{ view, theme }}
               onOpenSettings={() => setSettingsOpen(true)}
             />
           }

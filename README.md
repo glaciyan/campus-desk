@@ -57,6 +57,10 @@ accounts are device profiles and nothing is sent anywhere.
   semesters, links and Moodle ids are managed in one settings-style dialog: a
   course just gets a Moodle id (the title is the course name), plain links are
   global or per semester, tags act as aliases. All of it lives in the encrypted vault
+- Search-bar actions: `task Title, course, date` creates a task (course is
+  fuzzy-matched, dates like `fri`, `16 oct`, `in 3 days`); `done|doing|reopen <task>`
+  changes a status; `move <task> to <date>` reschedules (`postpone <task> by 2 days` shifts it); `table`, `calendar`,
+  `dark`, `lock`, … run app commands
 - Task fields: title, description, deadline, status, course (optional); descriptions
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber
