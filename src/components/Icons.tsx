@@ -18,7 +18,8 @@ export type IconName =
   | 'calendar-view'
   | 'sliders'
   | 'lock'
-  | 'trash';
+  | 'trash'
+  | 'archive';
 
 interface Props {
   name: IconName;
@@ -69,6 +70,12 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
       <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6" />
+    </>
+  ),
+  archive: (
+    <>
+      <rect x="2" y="3" width="20" height="5" rx="1" />
+      <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4" />
     </>
   ),
   calendar: (

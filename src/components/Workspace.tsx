@@ -188,7 +188,13 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
 
   const columnActions: Partial<Record<Status, ColumnAction[]>> = {
     old: [
-      { id: 'archive-done', label: 'Move all Done here', icon: 'chevrons-right', onRun: archiveDone },
+      {
+        id: 'archive-done',
+        label: 'Move all Done here',
+        icon: 'archive',
+        showCollapsed: true,
+        onRun: archiveDone,
+      },
       { id: 'delete-old', label: 'Delete all archived', icon: 'trash', danger: true, onRun: deleteOldTasks },
     ],
   };

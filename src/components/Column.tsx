@@ -5,11 +5,13 @@ import TaskCard from './TaskCard';
 import Icon, { type IconName } from './Icons';
 
 // A column-level bulk action, rendered as an icon button in the column header.
+// Actions with showCollapsed also appear in the collapsed column rail.
 export interface ColumnAction {
   id: string;
   label: string;
   icon: IconName;
   danger?: boolean;
+  showCollapsed?: boolean;
   onRun: () => void;
 }
 
@@ -55,6 +57,22 @@ export default function Column({
           <span className="column__count">{tasks.length}</span>
           <span className="column__collapsed-label">{STATUS_LABELS[status]}</span>
         </button>
+        {actions
+          ?.filter((action) => action.showCollapsed)
+          .map((action) => (
+            <button
+              key={action.id}
+              type="button"
+              className={`column__collapsed-action${
+                action.danger ? ' column__action--danger' : ''
+              }`}
+              onClick={action.onRun}
+              aria-label={action.label}
+              title={action.label}
+            >
+              <Icon name={action.icon} size={14} />
+            </button>
+          ))}
       </section>
     );
   }
