@@ -1,7 +1,7 @@
 import type { DietKey, MensaDay, MensaDish } from '../../shared/mensa';
 import { DIET_LABELS } from '../components/DietIcon';
-import { berlinToday } from './mensa';
-import { scoreFields } from './searchScore';
+import { berlinToday } from '../lib/mensa';
+import { scoreFields } from './score';
 
 /**
  * Mensa part of the search bar. A query that contains "mensa" (or "canteen")
