@@ -12,7 +12,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { STATUSES, type Course, type Status, type Task } from '../types';
-import Column from './Column';
+import Column, { type ColumnAction } from './Column';
 import TaskCard from './TaskCard';
 
 const CONFETTI_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ef4444'];
@@ -24,7 +24,7 @@ interface Props {
   onAddTask: (status: Status) => void;
   onMove: (taskId: string, target: Status, overTaskId?: string, insertAfter?: boolean) => void;
   onReorder: (taskId: string, overTaskId: string) => void;
-  onArchiveDone: () => void;
+  columnActions: Partial<Record<Status, ColumnAction[]>>;
   onDraggingChange?: (dragging: boolean) => void;
 }
 
@@ -35,7 +35,7 @@ export default function Board({
   onAddTask,
   onMove,
   onReorder,
-  onArchiveDone,
+  columnActions,
   onDraggingChange = () => {},
 }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -165,7 +165,7 @@ export default function Board({
             }
             onEdit={onEdit}
             onAddTask={onAddTask}
-            onArchiveDone={status === 'old' ? onArchiveDone : undefined}
+            actions={columnActions[status]}
           />
         ))}
       </div>

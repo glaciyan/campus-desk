@@ -1718,7 +1718,8 @@ button {
   white-space: nowrap;
 }
 
-.column__collapse {
+.column__collapse,
+.column__action {
   background: none;
   border: none;
   color: var(--faint);
@@ -1731,6 +1732,15 @@ button {
 .column__collapse:hover {
   background: var(--hover);
   color: var(--text);
+}
+
+.column__action:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.column__action--danger:hover {
+  color: var(--red);
 }
 
 .column[data-status='old'] .column__dot,

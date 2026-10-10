@@ -2,7 +2,16 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { STATUS_LABELS, type Course, type Status, type Task } from '../types';
 import TaskCard from './TaskCard';
-import Icon from './Icons';
+import Icon, { type IconName } from './Icons';
+
+// A column-level bulk action, rendered as an icon button in the column header.
+export interface ColumnAction {
+  id: string;
+  label: string;
+  icon: IconName;
+  danger?: boolean;
+  onRun: () => void;
+}
 
 interface Props {
   status: Status;
@@ -13,7 +22,7 @@ interface Props {
   onToggleCollapsed: () => void;
   onEdit: (task: Task) => void;
   onAddTask: (status: Status) => void;
-  onArchiveDone?: () => void;
+  actions?: ColumnAction[];
 }
 
 export default function Column({
@@ -25,7 +34,7 @@ export default function Column({
   onToggleCollapsed,
   onEdit,
   onAddTask,
-  onArchiveDone,
+  actions,
 }: Props) {
   const { setNodeRef } = useDroppable({ id: status });
 
@@ -60,6 +69,18 @@ export default function Column({
         <span className="column__dot" />
         <h2 className="column__name">{STATUS_LABELS[status]}</h2>
         <span className="column__count">{tasks.length}</span>
+        {actions?.map((action) => (
+          <button
+            key={action.id}
+            type="button"
+            className={`column__action${action.danger ? ' column__action--danger' : ''}`}
+            onClick={action.onRun}
+            aria-label={action.label}
+            title={action.label}
+          >
+            <Icon name={action.icon} size={14} />
+          </button>
+        ))}
         <button
           type="button"
           className="column__collapse"
@@ -85,12 +106,6 @@ export default function Column({
             <Icon name="plus" size={14} />
             Add task
           </button>
-          {onArchiveDone && (
-            <button type="button" className="column__add-card" onClick={onArchiveDone}>
-              <Icon name="chevrons-right" size={14} />
-              Move all Done here
-            </button>
-          )}
         </div>
       </SortableContext>
     </section>

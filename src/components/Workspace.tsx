@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import type { AppData, Course, Semester, Status, Task, View } from '../types';
 import { nextCourseColor, uid } from '../seed';
 import Board from './Board';
+import type { ColumnAction } from './Column';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import TableView from './TableView';
@@ -172,6 +173,24 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
         ),
       };
     });
+  };
+
+  // Deletes every archived (Old) task of the active semester.
+  const deleteOldTasks = () => {
+    const oldIds = new Set(
+      semesterTasks.filter((t) => t.status === 'old').map((t) => t.id)
+    );
+    if (oldIds.size === 0) return;
+    if (!window.confirm(`Delete all ${oldIds.size} archived task${oldIds.size === 1 ? '' : 's'}?`))
+      return;
+    update((d) => ({ ...d, tasks: d.tasks.filter((t) => !oldIds.has(t.id)) }));
+  };
+
+  const columnActions: Partial<Record<Status, ColumnAction[]>> = {
+    old: [
+      { id: 'archive-done', label: 'Move all Done here', icon: 'chevrons-right', onRun: archiveDone },
+      { id: 'delete-old', label: 'Delete all archived', icon: 'trash', danger: true, onRun: deleteOldTasks },
+    ],
   };
 
   const saveTask = (task: Task) => {
@@ -358,7 +377,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
               onDraggingChange={onDraggingChange}
               onMove={moveTask}
               onReorder={reorderTask}
-              onArchiveDone={archiveDone}
+              columnActions={columnActions}
             />
           ) : (
             <TableView
