@@ -3,6 +3,9 @@ import type { Course, Link, Semester, Task } from '../types';
 import { STATUS_LABELS } from '../types';
 import { linkHref, openUrl } from '../lib/links';
 import { search, type SearchResult } from '../lib/search';
+import { useMensa } from '../lib/mensa';
+import { isRemoteConfigured } from '../lib/remote';
+import { DIET_EMOJI } from './DietIcon';
 import Icon from './Icons';
 
 interface Props {
@@ -14,9 +17,10 @@ interface Props {
   onOpenTask: (task: Task) => void;
   onSelectCourse: (courseId: string) => void;
   onOpenSettings: () => void;
+  onOpenMensa: (date: string) => void;
 }
 
-const GROUP_TITLES = { links: 'Links', courses: 'Courses', tasks: 'Tasks' } as const;
+const GROUP_TITLES = { links: 'Links', courses: 'Courses', tasks: 'Tasks', mensa: 'Mensa' } as const;
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -36,6 +40,7 @@ export default function SearchBar({
   onOpenTask,
   onSelectCourse,
   onOpenSettings,
+  onOpenMensa,
 }: Props) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -43,11 +48,18 @@ export default function SearchBar({
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // The menu loads the first time the bar is used, not on every page load.
+  const { result: mensa } = useMensa(open && isRemoteConfigured());
+  const mensaDays = mensa.state === 'ready' ? mensa.menu.days : undefined;
+
   const groups = useMemo(
-    () => search({ query, links, semesters, activeSemesterId, tasks, courseById }),
-    [query, links, semesters, activeSemesterId, tasks, courseById]
+    () => search({ query, links, semesters, activeSemesterId, tasks, courseById, mensaDays }),
+    [query, links, semesters, activeSemesterId, tasks, courseById, mensaDays]
   );
-  const flat = useMemo(() => [...groups.links, ...groups.courses, ...groups.tasks], [groups]);
+  const flat = useMemo(
+    () => [...groups.links, ...groups.courses, ...groups.tasks, ...groups.mensa],
+    [groups]
+  );
 
   useEffect(() => setCursor(0), [query]);
 
@@ -84,6 +96,8 @@ export default function SearchBar({
       openUrl(href);
     } else if (result.kind === 'moodle') {
       openUrl(result.href);
+    } else if (result.kind === 'mensa') {
+      onOpenMensa(result.date);
     } else if (result.kind === 'course') {
       onSelectCourse(result.course.id);
     } else {
@@ -126,7 +140,15 @@ export default function SearchBar({
           return (
             <button
               type="button"
-              key={r.kind === 'task' ? r.task.id : r.kind === 'link' ? r.link.id : `${r.kind}-${r.course.id}`}
+              key={
+                r.kind === 'task'
+                  ? r.task.id
+                  : r.kind === 'link'
+                    ? r.link.id
+                    : r.kind === 'mensa'
+                      ? `mensa-${r.key}`
+                      : `${r.kind}-${r.course.id}`
+              }
               data-active={i === cursor}
               className={`finder__item${i === cursor ? ' finder__item--active' : ''}`}
               onMouseMove={() => setCursor(i)}
@@ -155,7 +177,7 @@ export default function SearchBar({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search links, courses and tasks"
+          placeholder="Search links, courses, tasks and Mensa"
           aria-label="Search"
           role="combobox"
           aria-expanded={open}
@@ -185,6 +207,7 @@ export default function SearchBar({
             {renderGroup('links')}
             {renderGroup('courses')}
             {renderGroup('tasks')}
+            {renderGroup('mensa')}
             {flat.length === 0 && (
               <p className="finder__empty">
                 {query
@@ -261,6 +284,35 @@ function ResultRow({ result }: { result: SearchResult }) {
           {semester && <span className="finder__tag">{semester.name}</span>}
           {!link.semesterId && <span className="finder__tag">Global</span>}
         </span>
+        <Icon name="corner-down-left" size={13} />
+      </>
+    );
+  }
+  if (result.kind === 'mensa') {
+    const { dish, date } = result;
+    const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
+      timeZone: 'UTC',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+    const price = dish.prices[0];
+    return (
+      <>
+        <span className="finder__icon">
+          {dish.diet.length > 0 ? DIET_EMOJI[dish.diet[0]] : <Icon name="mensa" size={15} />}
+        </span>
+        <span className="finder__main">
+          <span className="finder__title">{dish.title}</span>
+          <span className="finder__sub">
+            {dish.category} · {day}
+          </span>
+        </span>
+        {price !== null && (
+          <span className="finder__meta">
+            <span className="finder__tag">{(price / 100).toFixed(2).replace('.', ',')} €</span>
+          </span>
+        )}
         <Icon name="corner-down-left" size={13} />
       </>
     );

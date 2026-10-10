@@ -8,6 +8,7 @@ import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import TableView from './TableView';
 import CalendarView from './CalendarView';
+import MensaView from './MensaView';
 import SecurityDialog from './SecurityDialog';
 import HistoryDialog from './HistoryDialog';
 import type { ChainHead } from '../../shared/protocol';
@@ -18,7 +19,7 @@ import TaskDialog from './TaskDialog';
 import SettingsDialog, { type CoursePatch, type LinkImport, type NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
 
-const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', table: 'Table', calendar: 'Calendar' };
+const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', table: 'Table', calendar: 'Calendar', mensa: 'Mensa' };
 
 const CONFETTI_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ef4444'];
 
@@ -95,6 +96,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [view, setView] = useState<View>('kanban');
+  const [mensaDate, setMensaDate] = useState<string | null>(null);
   const [courseFilter, setCourseFilter] = useState('all');
   const [dialogTask, setDialogTask] = useState<Task | 'new' | null>(null);
   const [newTaskStatus, setNewTaskStatus] = useState<Status>('todo');
@@ -451,6 +453,10 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
               onOpenTask={(t) => setDialogTask(t)}
               onSelectCourse={setCourseFilter}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenMensa={(date) => {
+                setMensaDate(date);
+                setView('mensa');
+              }}
             />
           }
         />
@@ -486,6 +492,8 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
               courseById={courseById}
               onEdit={(t) => setDialogTask(t)}
             />
+          ) : view === 'mensa' ? (
+            <MensaView selected={mensaDate} onSelect={setMensaDate} />
           ) : (
             <CalendarView
               tasks={visibleTasks}

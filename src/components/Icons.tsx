@@ -16,6 +16,7 @@ export type IconName =
   | 'kanban'
   | 'table'
   | 'calendar-view'
+  | 'mensa'
   | 'sliders'
   | 'lock'
   | 'trash'
@@ -103,6 +104,7 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" />
     </>
   ),
+  mensa: <path d="M6 3v6a3 3 0 0 0 6 0V3M9 3v18M17 21V3c-2 1.5-3 4-3 7v3h3" />,
   lock: (
     <>
       <rect x="5" y="11" width="14" height="10" rx="2" />

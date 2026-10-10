@@ -1,48 +1,16 @@
+import type { MensaDay, MensaDish } from '../../shared/mensa';
 import type { Course, Link, Semester, Task } from '../types';
 import { STATUS_LABELS } from '../types';
 import { linkHref, linkTitle, moodleHref } from './links';
+import { searchMensa } from './mensaSearch';
+import { scoreFields } from './searchScore';
 
 export type SearchResult =
   | { kind: 'link'; link: Link; title: string; course?: Course; semester?: Semester; score: number }
   | { kind: 'moodle'; course: Course; semester: Semester; href: string; score: number }
   | { kind: 'course'; course: Course; score: number }
-  | { kind: 'task'; task: Task; course?: Course; score: number };
-
-interface Field {
-  text: string;
-  weight: number;
-}
-
-/** 0 = no match. Exact > prefix > word start > substring > loose subsequence. */
-function scoreText(text: string, token: string): number {
-  if (!text) return 0;
-  const t = text.toLowerCase();
-  if (t === token) return 100;
-  if (t.startsWith(token)) return 80;
-  const at = t.indexOf(token);
-  if (at > 0) return /[^a-z0-9]/.test(t[at - 1]) ? 60 : 40;
-  if (token.length >= 3) {
-    let from = 0;
-    for (const ch of token) {
-      from = t.indexOf(ch, from) + 1;
-      if (from === 0) return 0;
-    }
-    return 12;
-  }
-  return 0;
-}
-
-/** Every token must hit some field; the best field per token counts. */
-function scoreFields(tokens: string[], fields: Field[]): number | null {
-  let total = 0;
-  for (const token of tokens) {
-    let best = 0;
-    for (const f of fields) best = Math.max(best, scoreText(f.text, token) * f.weight);
-    if (best === 0) return null;
-    total += best;
-  }
-  return total;
-}
+  | { kind: 'task'; task: Task; course?: Course; score: number }
+  | { kind: 'mensa'; dish: MensaDish; date: string; key: string; score: number };
 
 export interface SearchInput {
   query: string;
@@ -52,15 +20,18 @@ export interface SearchInput {
   /** Tasks of the active semester (plus course-less ones). */
   tasks: Task[];
   courseById: Map<string, Course>;
+  /** All Mensa days in the feed; omitted until the menu has been loaded. */
+  mensaDays?: MensaDay[];
 }
 
 export interface SearchGroups {
   links: SearchResult[];
   courses: SearchResult[];
   tasks: SearchResult[];
+  mensa: SearchResult[];
 }
 
-const LIMITS = { links: 8, courses: 4, tasks: 8 };
+const LIMITS = { links: 8, courses: 4, tasks: 8, mensa: 5, mensaDay: 12 };
 
 /**
  * Links come first (top priority), then courses, then tasks. Links of the
@@ -120,7 +91,7 @@ export function search(input: SearchInput): SearchGroups {
   const quickLinks = [...moodleResults, ...linkResults];
 
   if (tokens.length === 0) {
-    return { links: quickLinks.slice(0, 12), courses: [], tasks: [] };
+    return { links: quickLinks.slice(0, 12), courses: [], tasks: [], mensa: [] };
   }
 
   const courseResults: SearchResult[] = [];
@@ -142,10 +113,16 @@ export function search(input: SearchInput): SearchGroups {
     if (score !== null) taskResults.push({ kind: 'task', task, course, score });
   }
 
+  const mensa = searchMensa(tokens, input.mensaDays ?? []);
+
   const byScore = (a: SearchResult, b: SearchResult) => b.score - a.score;
   return {
     links: quickLinks.sort(byScore).slice(0, LIMITS.links),
     courses: courseResults.sort(byScore).slice(0, LIMITS.courses),
     tasks: taskResults.sort(byScore).slice(0, LIMITS.tasks),
+    mensa: mensa.hits.slice(0, mensa.listing ? LIMITS.mensaDay : LIMITS.mensa).map((hit) => ({
+      kind: 'mensa' as const,
+      ...hit,
+    })),
   };
 }

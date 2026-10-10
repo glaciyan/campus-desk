@@ -2925,3 +2925,346 @@ button {
   border-color: var(--red);
   box-shadow: 0 0 0 3px var(--red-soft);
 }
+
+/* ---------- mensa ---------- */
+
+:root {
+  --diet-vegan-bg: #dcf3e5;
+  --diet-vegetarian-bg: #eaf2c6;
+  --diet-pork-bg: #fbe3ec;
+  --diet-beef-bg: #fbe4de;
+  --diet-veal-bg: #fbe9d4;
+  --diet-poultry-bg: #f6edbd;
+  --diet-fish-bg: #dfeafb;
+}
+
+[data-theme='dark'] {
+  --diet-vegan-bg: #17351f;
+  --diet-vegetarian-bg: #2f3414;
+  --diet-pork-bg: #45202f;
+  --diet-beef-bg: #4a231b;
+  --diet-veal-bg: #44301f;
+  --diet-poultry-bg: #3b3516;
+  --diet-fish-bg: #1f3152;
+}
+
+.diet-bg--vegan { background: var(--diet-vegan-bg); }
+.diet-bg--vegetarian { background: var(--diet-vegetarian-bg); }
+.diet-bg--pork { background: var(--diet-pork-bg); }
+.diet-bg--beef { background: var(--diet-beef-bg); }
+.diet-bg--veal { background: var(--diet-veal-bg); }
+.diet-bg--poultry { background: var(--diet-poultry-bg); }
+.diet-bg--fish { background: var(--diet-fish-bg); }
+
+.mensa {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 1010px;
+  padding: 14px 20px 28px;
+}
+
+.mensa__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.mensa__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mensa__kicker,
+.mensa__label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mensa__weeknav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mensa__legend {
+  margin-right: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mensa__note {
+  margin: 0;
+  padding: 24px 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.mensa__stale {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 13px;
+}
+
+.mensa__days {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mensa__day {
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.mensa__day:hover:not(:disabled) {
+  background: var(--panel-hover);
+}
+
+.mensa__day:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.mensa__day--active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.mensa__day-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.mensa__day-num {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.mensa__day-name {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.mensa__day--today {
+  border-color: var(--text);
+}
+
+.mensa__day--today .mensa__day-num {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.mensa__day--today.mensa__day--active {
+  border-color: var(--accent);
+}
+
+.mensa__day--today.mensa__day--active .mensa__day-num {
+  background: var(--accent);
+  color: #fff;
+}
+
+.mensa__day--active .mensa__day-name {
+  color: inherit;
+}
+
+.mensa__koeri {
+  margin: 0 0 0 auto;
+}
+
+.mensa__day-diet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.mensa__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mensa__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.mensa__dish {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 18px;
+}
+
+.mensa__dish + .mensa__dish {
+  border-top: 1px solid var(--border);
+}
+
+.mensa__cat {
+  flex: none;
+  width: 112px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.mensa__dish-diet {
+  flex: none;
+  width: 92px;
+  display: flex;
+  gap: 4px;
+}
+
+.mensa__badge {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.mensa__dish-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mensa__dish-title {
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mensa__codes {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.mensa__price {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.mensa__price-main {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.mensa__price-rest {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mensa__sides-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mensa__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px;
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.mensa__side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mensa__side {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.mensa__side .diet {
+  flex: none;
+  margin-top: 1px;
+}
+
+.mensa__disclaimer {
+  margin: 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+@media (max-width: 720px) {
+  .mensa__days {
+    grid-template-columns: repeat(5, minmax(88px, 1fr));
+    overflow-x: auto;
+  }
+
+  .mensa__dish {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+
+  .mensa__cat {
+    width: 100%;
+  }
+
+  .mensa__dish-diet {
+    width: auto;
+  }
+}
+
+.diet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 1;
+}

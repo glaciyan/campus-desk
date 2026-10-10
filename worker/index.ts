@@ -18,12 +18,15 @@
  *   PUT  /api/vault          SignedEntry -> { head } | 409 { head }
  *   GET  /api/vault/history?before=N&limit=50
  *   GET  /api/vault/at?seq=N
+ * Campus:
+ *   GET  /api/mensa          cached HTWG Mensa menu (worker/mensa.ts)
  *
  * Every non-GET request must carry `X-Requested-With: study-kanban`. No CORS
  * headers are sent, so browsers only allow that from the app's own origin.
  */
 import * as auth from './auth';
 import { HttpError, json, type Env } from './http';
+import { getMensa } from './mensa';
 import { getHistory, getVault, getVaultAt, putVault } from './vault';
 
 type Handler = (request: Request, env: Env) => Promise<Response>;
@@ -40,6 +43,7 @@ const ROUTES: Record<string, Partial<Record<string, Handler>>> = {
   '/api/vault': { GET: getVault, PUT: putVault },
   '/api/vault/history': { GET: getHistory },
   '/api/vault/at': { GET: getVaultAt },
+  '/api/mensa': { GET: getMensa },
 };
 
 export default {

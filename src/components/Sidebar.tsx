@@ -1,6 +1,7 @@
 import type { Course, View } from '../types';
 import Icon from './Icons';
 import Logo from './Logo';
+import { isRemoteConfigured } from '../lib/remote';
 
 interface Props {
   collapsed: boolean;
@@ -72,6 +73,20 @@ export default function Sidebar({
           <span className="sidebar__label">Calendar</span>
         </button>
       </nav>
+
+      {isRemoteConfigured() && (
+        <nav className="sidebar__section">
+          <p className="sidebar__label sidebar__section-title">Campus</p>
+          <button
+            type="button"
+            className={`nav-item${view === 'mensa' ? ' nav-item--active' : ''}`}
+            onClick={() => onViewChange('mensa')}
+          >
+            <Icon name="mensa" size={15} />
+            <span className="sidebar__label">Mensa</span>
+          </button>
+        </nav>
+      )}
 
       <div className="sidebar__section sidebar__section--grow">
         <p className="sidebar__label sidebar__section-title">Courses</p>
