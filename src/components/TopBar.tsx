@@ -37,6 +37,7 @@ export default function TopBar({
     <header className="topbar">
       <div className="topbar__title">
         <div>
+          <span className="topbar__area">Tasks</span>
           <h1>{viewLabel}</h1>
           <p>
             {taskCount} task{taskCount === 1 ? '' : 's'}

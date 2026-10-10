@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import Icon from './Icons';
+import Logo from './Logo';
 
 export type GateMode = 'signin' | 'signup';
 
@@ -77,8 +78,8 @@ export default function VaultGate({
       </button>
 
       <form className="gate__card" onSubmit={submit}>
-        <span className="sidebar__logo gate__logo">S</span>
-        <h1>{signup ? 'Create an account' : 'Study Kanban'}</h1>
+        <Logo size={44} className="gate__logo" />
+        <h1>{signup ? 'Create an account' : 'Campus Desk'}</h1>
         <p className="gate__hint">
           {signup
             ? remoteEnabled

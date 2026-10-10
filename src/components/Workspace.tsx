@@ -200,7 +200,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `study-kanban-${new Date().toISOString().slice(0, 10)}.txt`;
+    link.download = `campus-desk-${new Date().toISOString().slice(0, 10)}.txt`;
     link.click();
     URL.revokeObjectURL(url);
   };

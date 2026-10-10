@@ -1,4 +1,4 @@
-# Study Kanban
+# Campus Desk
 
 University todo app with an Airtable-inspired Kanban board (To do / Doing Today /
 Done), drag & drop, semester-based course management, deadline highlighting, a

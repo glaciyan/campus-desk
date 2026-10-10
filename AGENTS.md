@@ -1,4 +1,4 @@
-# Working on Study Kanban
+# Working on Campus Desk
 
 University Kanban todo app (React SPA) with multi-user accounts. Each account
 owns an end-to-end encrypted vault, stored as a signed hash chain in a

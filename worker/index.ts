@@ -1,5 +1,5 @@
 /**
- * Study Kanban API. Every account owns an end-to-end encrypted vault; the
+ * Campus Desk API. Every account owns an end-to-end encrypted vault; the
  * server only stores ciphertext, password-derived verifiers and public
  * signing keys. Static assets in ./dist are served by the platform before
  * this Worker runs, so it only sees /api/* (and unknown paths).

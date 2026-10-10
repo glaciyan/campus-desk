@@ -1,5 +1,6 @@
 import type { Course, View } from '../types';
 import Icon from './Icons';
+import Logo from './Logo';
 
 interface Props {
   collapsed: boolean;
@@ -31,8 +32,8 @@ export default function Sidebar({
   return (
     <aside className="sidebar">
       <div className="sidebar__head">
-        <span className="sidebar__logo">S</span>
-        <span className="sidebar__label sidebar__brand">Study Kanban</span>
+        <Logo className="sidebar__logo" />
+        <span className="sidebar__label sidebar__brand">Campus Desk</span>
         <button
           type="button"
           className="sidebar__collapse"
@@ -45,7 +46,7 @@ export default function Sidebar({
       </div>
 
       <nav className="sidebar__section">
-        <p className="sidebar__label sidebar__section-title">Views</p>
+        <p className="sidebar__label sidebar__section-title">Tasks</p>
         <button
           type="button"
           className={`nav-item${view === 'kanban' ? ' nav-item--active' : ''}`}

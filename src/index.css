@@ -153,13 +153,6 @@ button {
   width: 26px;
   height: 26px;
   flex: none;
-  border-radius: 7px;
-  background: var(--accent);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 14px;
 }
 
 .sidebar__brand {
@@ -282,6 +275,15 @@ button {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+.topbar__area {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--faint);
 }
 
 .topbar__title h1 {
@@ -1509,10 +1511,7 @@ button {
 }
 
 .gate__logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  font-size: 22px;
+  flex: none;
 }
 
 .gate__card h1 {
