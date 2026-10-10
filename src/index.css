@@ -1734,6 +1734,10 @@ button {
   color: var(--text);
 }
 
+.column__collapse svg {
+  transform: rotate(180deg);
+}
+
 .column__action:hover {
   background: var(--hover);
   color: var(--text);
