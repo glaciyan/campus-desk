@@ -10,6 +10,7 @@ function result(ctx: SearchContext): string | null {
 /** Quick answer: `1+1` shows `= 2` inline in the bar; Enter copies the result. */
 export const calculatorSource: SearchSource = {
   id: 'calculator',
+  chip: 'copy',
   title: () => 'Calculator',
   answer: result,
   search(ctx) {
@@ -21,7 +22,12 @@ export const calculatorSource: SearchSource = {
         score: 1,
         icon: <Icon name="calculator" size={15} />,
         title: answer,
-        subtitle: `${ctx.query.trim()} · Enter copies the result`,
+        preview: (
+          <span className="finder__result">
+            <span className="card__course finder__editor-chip finder__chip--gray">{answer}</span>
+            <span className="finder__sub">{ctx.query.trim()} · Enter copies the result</span>
+          </span>
+        ),
         onSelect: () => {
           void navigator.clipboard?.writeText(answer).catch(() => {});
         },

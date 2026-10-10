@@ -19,6 +19,8 @@ const dayLabel = (date: string) =>
 /** Dishes from the cached Mensa menu; see mensaQuery.ts for the query syntax. */
 export const mensaSource: SearchSource<MensaDay[] | undefined> = {
   id: 'mensa',
+  chip: 'open',
+  hideWhenScoped: true,
   title: () => 'Mensa',
   // The menu loads the first time the panel opens, not on every page load.
   useData(active) {

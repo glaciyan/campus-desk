@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Course, Link, Semester, Task } from '../types';
 import { linkHref } from '../lib/links';
-import { useSearch, type SearchActions, type SearchAppState, type SearchItem } from '../search';
+import { useSearch, type CoursePin, type InlinePin, type SearchActions, type SearchAppState, type SearchItem } from '../search';
 import Icon from './Icons';
+import RichInput, { type RichInputHandle } from './RichInput';
 
 interface Props {
   links: Link[];
@@ -38,11 +39,19 @@ export default function SearchBar({
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
-  const [pin, setPin] = useState<{ id: string; title: string } | null>(null);
+  const [coursePin, setCoursePin] = useState<CoursePin | null>(null);
+  /** Course or task chosen from a suggestion; shown as a chip while its text is still in the query. */
+  const [inline, setInline] = useState<InlinePin | null>(null);
+  const chipAt = inline ? query.lastIndexOf(inline.title) : -1;
+  const activeInline = chipAt >= 0 ? inline : null;
+  // The chip lives only as long as its name stays in the text.
+  useEffect(() => {
+    if (inline && chipAt < 0) setInline(null);
+  }, [inline, chipAt]);
   const rootRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<RichInputHandle>(null);
 
-  const { groups, ghost, answer } = useSearch(
+  const { groups, ghost, ghostInline, answer } = useSearch(
     {
       links,
       semesters,
@@ -51,7 +60,8 @@ export default function SearchBar({
       courseById,
       actions,
       app,
-      pinnedTaskId: pin?.id ?? null,
+      pinnedCourseId: coursePin?.id ?? null,
+      inline: activeInline ? { kind: activeInline.kind, id: activeInline.id } : null,
     },
     query,
     open
@@ -89,23 +99,33 @@ export default function SearchBar({
     if (!item) return;
     if (item.complete !== undefined) {
       setQuery(item.complete);
-      if (item.pinTask) setPin(item.pinTask);
+      if (item.pinCourse) setCoursePin(item.pinCourse);
+      if (item.inline) setInline(item.inline);
       inputRef.current?.focus();
       return;
     }
     item.onSelect();
     setQuery('');
-    setPin(null);
+    setCoursePin(null);
+    setInline(null);
     close();
   };
 
   const ghostRest = ghost.slice(query.length);
+  // What Enter would do, as a gray chip after the text (a calculation result takes precedence).
+  const outcome = !answer && !ghostRest && query.trim() ? flat[cursor]?.chip : undefined;
+  const tag = answer ? `= ${answer}` : outcome ? `— ${outcome}` : null;
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    const atEnd = inputRef.current?.selectionStart === query.length;
+    const atEnd = inputRef.current?.caretAtEnd() ?? false;
     if (ghost && (e.key === 'Tab' || (e.key === 'ArrowRight' && atEnd))) {
       e.preventDefault();
       setQuery(ghost);
+      if (ghostInline) {
+        setInline(ghostInline);
+        // Room after the chip for the next word (a date).
+        setQuery(`${ghost} `);
+      }
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -119,11 +139,11 @@ export default function SearchBar({
     } else if (e.key === 'Escape') {
       e.stopPropagation();
       if (query) setQuery('');
-      else if (pin) setPin(null);
+      else if (coursePin) setCoursePin(null);
       else close();
-    } else if (e.key === 'Backspace' && !query && pin) {
+    } else if (e.key === 'Backspace' && !query && coursePin) {
       e.preventDefault();
-      setPin(null);
+      setCoursePin(null);
     }
   };
 
@@ -168,47 +188,40 @@ export default function SearchBar({
 
   return (
     <div className="finder" ref={rootRef}>
-      <label className={`finder__bar${open ? ' finder__bar--open' : ''}`}>
+      <div className={`finder__bar${open ? ' finder__bar--open' : ''}`} onClick={() => inputRef.current?.focus()}>
         <Icon name="search" size={17} />
-        {pin && <span className="finder__pin">{pin.title}</span>}
-        <span className="finder__field">
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setOpen(true);
-            }}
-            onFocus={() => setOpen(true)}
-            onKeyDown={onKeyDown}
-            placeholder={pin ? 'to friday, by 2 days…' : 'Search, or add a task: task Title, course, date'}
-            aria-label="Search"
-            role="combobox"
-            aria-expanded={open}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          {(answer || ghostRest) && (
-            <span className="finder__ghost" aria-hidden>
-              <span className="finder__ghost-typed">{query}</span>
-              {answer ? (
-                <span className="finder__answer">= {answer}</span>
-              ) : (
-                <>
-                  <span className="finder__ghost-rest">{ghostRest}</span>
-                  <kbd className="finder__ghost-tab">tab</kbd>
-                </>
-              )}
-            </span>
-          )}
-        </span>
-        {query || pin ? (
+        {coursePin && (
+          <span className="finder__pin finder__pin--course" style={{ '--course-color': coursePin.color } as CSSProperties}>
+            {coursePin.title}
+          </span>
+        )}
+        <RichInput
+          ref={inputRef}
+          value={query}
+          chip={activeInline}
+          chipAt={chipAt}
+          placeholder={
+            coursePin ? 'Search this course, or task Title, date' : 'Search · @course to scope · task Title, course, date'
+          }
+          ghostRest={ghostRest}
+          answer={tag}
+          expanded={open}
+          onChange={(value, chipIntact) => {
+            setQuery(value);
+            if (!chipIntact) setInline(null);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+        />
+        {query || coursePin ? (
           <button
             type="button"
             className="search__clear"
             onClick={() => {
               setQuery('');
-              setPin(null);
+                        setCoursePin(null);
+              setInline(null);
               inputRef.current?.focus();
             }}
             aria-label="Clear search"
@@ -218,7 +231,7 @@ export default function SearchBar({
         ) : (
           <kbd className="finder__kbd">/</kbd>
         )}
-      </label>
+      </div>
 
       {open && (
         <div className="finder__panel" onMouseDown={(e) => e.preventDefault()}>

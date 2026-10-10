@@ -10,6 +10,7 @@ import type { SearchItem, SearchSource } from '../types';
  */
 export const linksSource: SearchSource = {
   id: 'links',
+  chip: 'open',
   title: ({ tokens }) => (tokens.length ? 'Links' : 'Quick links'),
   search({ tokens, links, semesters, activeSemesterId, courseById }) {
     const semesterById = new Map(semesters.map((s) => [s.id, s]));

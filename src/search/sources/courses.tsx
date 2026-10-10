@@ -4,6 +4,7 @@ import type { SearchSource } from '../types';
 /** Filters the board by a course of the active semester. */
 export const coursesSource: SearchSource = {
   id: 'courses',
+  chip: 'filter',
   title: () => 'Courses',
   search({ tokens, semesters, activeSemesterId, actions }) {
     if (tokens.length === 0) return [];

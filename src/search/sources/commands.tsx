@@ -12,6 +12,8 @@ interface Command {
   /** Words that find this command; each query word must start one of them. */
   words: string;
   run: (ctx: SearchContext) => void;
+  /** Outcome chip shown while selected. */
+  chip: string;
   /** Hide when it would do nothing (already in that view / theme). */
   hidden?: (ctx: SearchContext) => boolean;
 }
@@ -20,6 +22,7 @@ const view = (id: View, title: string, icon: IconName, words: string): Command =
   key: `view-${id}`,
   title: `Show ${title}`,
   subtitle: 'Switch view',
+  chip: 'open',
   icon,
   words: `${words} view show open`,
   run: (ctx) => ctx.actions.setView(id),
@@ -35,6 +38,7 @@ const COMMANDS: Command[] = [
     key: 'theme-dark',
     title: 'Switch to dark theme',
     subtitle: 'Appearance',
+    chip: 'switch',
     icon: 'moon',
     words: 'dark night theme appearance',
     run: (ctx) => ctx.actions.toggleTheme(),
@@ -44,6 +48,7 @@ const COMMANDS: Command[] = [
     key: 'theme-light',
     title: 'Switch to light theme',
     subtitle: 'Appearance',
+    chip: 'switch',
     icon: 'sun',
     words: 'light day theme appearance',
     run: (ctx) => ctx.actions.toggleTheme(),
@@ -53,6 +58,7 @@ const COMMANDS: Command[] = [
     key: 'lock',
     title: 'Lock',
     subtitle: 'Clear the vault key from this device',
+    chip: 'lock',
     icon: 'lock',
     words: 'lock vault logout security',
     run: (ctx) => ctx.actions.lock(),
@@ -61,6 +67,7 @@ const COMMANDS: Command[] = [
 
 export const commandsSource: SearchSource = {
   id: 'commands',
+  hideWhenScoped: true,
   title: () => 'Commands',
   search(ctx) {
     const { tokens } = ctx;
@@ -76,6 +83,7 @@ export const commandsSource: SearchSource = {
         icon: <Icon name={c.icon} size={15} />,
         title: c.title,
         subtitle: c.subtitle,
+        chip: c.chip,
         onSelect: () => c.run(ctx),
       }));
   },

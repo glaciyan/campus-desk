@@ -5,6 +5,7 @@ import type { SearchSource } from '../types';
 
 export const tasksSource: SearchSource = {
   id: 'tasks',
+  chip: 'edit',
   title: () => 'Tasks',
   search({ tokens, tasks, courseById, actions }) {
     if (tokens.length === 0) return [];

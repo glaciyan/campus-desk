@@ -66,16 +66,15 @@ export function scoreCourseName(name: string, query: string): number {
   return 0;
 }
 
+/** Courses scoring at least `minScore` for `query`, best first. */
+export function rankCourses(courses: Course[], query: string, minScore = 1): { course: Course; score: number }[] {
+  return courses
+    .map((course) => ({ course, score: scoreCourseName(course.name, query) }))
+    .filter((r) => r.score >= minScore)
+    .sort((a, b) => b.score - a.score);
+}
+
 /** Best course for an abbreviation, or null if none scores at least `minScore`. */
 export function bestCourse(courses: Course[], query: string, minScore = 1): Course | null {
-  let best: Course | null = null;
-  let bestScore = minScore - 1;
-  for (const c of courses) {
-    const s = scoreCourseName(c.name, query);
-    if (s > bestScore) {
-      best = c;
-      bestScore = s;
-    }
-  }
-  return best;
+  return rankCourses(courses, query, minScore)[0]?.course ?? null;
 }

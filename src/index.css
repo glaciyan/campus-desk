@@ -2347,8 +2347,9 @@ button {
   color: color-mix(in srgb, var(--text) 32%, transparent);
 }
 
+/* 1px clear of the caret. */
 .finder__ghost-rest {
-  font-style: italic;
+  margin-left: 1px;
 }
 
 .finder__ghost-tab {
@@ -2367,10 +2368,53 @@ button {
   visibility: hidden;
 }
 
-.finder__answer {
-  margin-left: 10px;
-  font-weight: 600;
-  color: var(--accent);
+/* Quick answers: a card-style tag in neutral gray. */
+.finder__chip--gray {
+  --course-color: var(--faint);
+}
+
+.finder__ghost .card__course.finder__answer {
+  margin-left: 6px;
+}
+
+.finder__result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.finder__pin--course {
+  background: color-mix(in srgb, var(--course-color) 16%, transparent);
+  color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
+}
+
+.finder__editor {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  font-size: 14.5px;
+  line-height: 24px;
+  color: var(--text);
+  white-space: pre;
+  overflow: hidden;
+  cursor: text;
+}
+
+.finder__editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--faint);
+  pointer-events: none;
+}
+
+/* Same look as a task card's course tag (.card__course), sized to sit in a line of text. */
+.finder__editor-chip,
+.card__course.finder__editor-chip {
+  margin: 0 1px;
+  padding: 1px 8px;
+  line-height: 20px;
+  vertical-align: baseline;
+  user-select: all;
 }
 
 .finder__bar input {

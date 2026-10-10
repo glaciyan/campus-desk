@@ -23,12 +23,36 @@ export interface SearchItem {
   preview?: ReactNode;
   /** Right-aligned tags (course pill, price, semester). */
   meta?: ReactNode;
+  /** Short outcome label ("open", "create") shown as a gray chip in the bar while this row is selected. */
+  chip?: string;
   /** Runs on click / Enter; the bar clears the query and closes afterwards. */
   onSelect: () => void;
   /** Autocomplete: instead of running, Enter replaces the query with this text and keeps the bar open. */
   complete?: string;
-  /** With `complete`: also pins this task, so the rest of the command applies to exactly it. */
-  pinTask?: { id: string; title: string };
+  /** With `complete`: pins a course as a scope chip (see SearchContext.pinnedCourse). */
+  pinCourse?: CoursePin;
+  /** With `complete`: the completed text spells out this entity; it becomes an inline chip. */
+  inline?: InlinePin;
+}
+
+/**
+ * An entity argument inside the query (`task abc, [Databases] tomorrow`,
+ * `done [Prepare tutorial]`). Arguments of these kinds only count once they
+ * are chips, so a typed name never silently resolves to the wrong course/task.
+ */
+export interface InlinePin {
+  kind: 'course' | 'task';
+  id: string;
+  /** The text the chip stands for (its course name / task title). */
+  title: string;
+  color: string;
+}
+
+/** A course chosen as a chip: everything else in the query is scoped to it. */
+export interface CoursePin {
+  id: string;
+  title: string;
+  color: string;
 }
 
 /** What the app lets a search result do. */
@@ -53,8 +77,15 @@ export interface SearchAppState {
 export interface SearchContext {
   /** The raw query, for sources with their own syntax. */
   query: string;
-  /** Task chosen from a suggestion (shown as a chip in the bar); null if none. */
-  pinnedTaskId: string | null;
+  /**
+   * Course chip, or null. While set, useSearch already narrows `tasks`, `links`
+   * and `semesters` to this course, so sources need no scope logic of their own;
+   * only sources that create things (quick-add) use it as the default course.
+   */
+  pinnedCourse: Course | null;
+  /** Chips inside the query text, resolved to the real objects (null if absent). */
+  inlineCourse: Course | null;
+  inlineTask: Task | null;
   /** Lower-cased words of the query. Empty means the bar was just opened. */
   tokens: string[];
   links: Link[];
@@ -70,12 +101,16 @@ export interface SearchContext {
 /** Text the whole query could be completed to (shown as gray ghost text, Tab accepts). */
 export interface Ghost {
   text: string;
+  /** The completion spells out this entity; accepting it turns the name into an inline chip. */
+  inline?: InlinePin;
   /** Lower wins; verbs use 2 so names and titles are suggested first. Default 1. */
   rank?: number;
 }
 
 export interface SearchSource<Data = undefined> {
   id: string;
+  /** Default `chip` for this source's items. */
+  chip?: string;
   /** Group heading. */
   title: (ctx: SearchContext) => string;
   /**
@@ -87,6 +122,8 @@ export interface SearchSource<Data = undefined> {
   search: (ctx: SearchContext, data: Data) => SearchItem[];
   /** Completions of the query, each the full replacement text (must start with the query). */
   ghosts?: (ctx: SearchContext) => Ghost[];
+  /** Hide this source while a course chip is set (it has nothing course-specific to offer). */
+  hideWhenScoped?: boolean;
   /** A quick answer shown inline after the query (e.g. a calculation result). */
   answer?: (ctx: SearchContext) => string | null;
 }
