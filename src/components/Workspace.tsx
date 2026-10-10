@@ -188,7 +188,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
     update((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) }));
   };
 
-  const moveTask = (taskId: string, target: Status, overTaskId?: string) => {
+  const moveTask = (taskId: string, target: Status, overTaskId?: string, insertAfter = false) => {
     update((d) => {
       const tasks = [...d.tasks];
       const from = tasks.findIndex((t) => t.id === taskId);
@@ -197,7 +197,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
       let at = tasks.length;
       if (overTaskId) {
         const i = tasks.findIndex((t) => t.id === overTaskId);
-        if (i >= 0) at = i;
+        if (i >= 0) at = insertAfter ? i + 1 : i;
       } else {
         for (let i = 0; i < tasks.length; i++) {
           if (tasks[i].status === target) at = i + 1;

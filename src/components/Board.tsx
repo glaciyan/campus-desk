@@ -22,7 +22,7 @@ interface Props {
   courseById: Map<string, Course>;
   onEdit: (task: Task) => void;
   onAddTask: (status: Status) => void;
-  onMove: (taskId: string, target: Status, overTaskId?: string) => void;
+  onMove: (taskId: string, target: Status, overTaskId?: string, insertAfter?: boolean) => void;
   onReorder: (taskId: string, overTaskId: string) => void;
   onArchiveDone: () => void;
   onDraggingChange?: (dragging: boolean) => void;
@@ -45,7 +45,6 @@ export default function Board({
     old: true,
   });
   const startStatusRef = useRef<Status | null>(null);
-  const movedRef = useRef(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
@@ -65,9 +64,19 @@ export default function Board({
 
   const onDragStart = (event: DragStartEvent) => {
     onDraggingChange(true);
-    movedRef.current = false;
     startStatusRef.current = byId.get(String(event.active.id))?.status ?? null;
     setActiveId(String(event.active.id));
+  };
+
+  // True when the dragged card's center is below the hovered card's center,
+  // i.e. it should be inserted after rather than before the hovered card.
+  const isBelowOverItem = (active: DragOverEvent['active'], over: DragOverEvent['over']) => {
+    const activeRect = active.rect.current.translated;
+    return Boolean(
+      activeRect &&
+        over &&
+        activeRect.top + activeRect.height / 2 > over.rect.top + over.rect.height / 2
+    );
   };
 
   const onDragOver = (event: DragOverEvent) => {
@@ -80,8 +89,12 @@ export default function Board({
     setOverColumn(overContainer ?? null);
     if (!activeContainer || !overContainer || activeContainer === overContainer) return;
     // Live cross-column move while dragging.
-    movedRef.current = true;
-    onMove(activeTaskId, overContainer, overId === overContainer ? undefined : overId);
+    onMove(
+      activeTaskId,
+      overContainer,
+      overId === overContainer ? undefined : overId,
+      isBelowOverItem(active, over)
+    );
   };
 
   const onDragEnd = (event: DragEndEvent) => {
@@ -109,7 +122,7 @@ export default function Board({
         });
       }
 
-      if (!movedRef.current && overId !== activeTaskId) {
+      if (overId !== activeTaskId && byId.has(overId)) {
         const activeContainer = findContainer(activeTaskId);
         if (activeContainer && activeContainer === overContainer) {
           onReorder(activeTaskId, overId);
@@ -124,7 +137,6 @@ export default function Board({
     setActiveId(null);
     setOverColumn(null);
     startStatusRef.current = null;
-    movedRef.current = false;
     onDraggingChange(false);
   };
 
