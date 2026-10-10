@@ -1,8 +1,12 @@
 import { useMemo } from 'react';
 import { commandsSource } from './sources/commands';
+import { dateMathSource } from './sources/dateMath';
+import { findChip } from './chips';
 import { calculatorSource } from './sources/calculator';
+import { countsSource } from './sources/counts';
 import { coursePinSource } from './sources/coursePin';
 import { coursesSource } from './sources/courses';
+import { helpSource, HELP_QUERY } from './sources/help';
 import { linksSource } from './sources/links';
 import { newTaskSource } from './sources/newTask';
 import { mensaSource } from './sources/mensa';
@@ -18,7 +22,10 @@ export type { CoursePin, Ghost, InlinePin, SearchActions, SearchAppState, Search
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const SOURCES: SearchSource<any>[] = [
+  helpSource,
   calculatorSource,
+  dateMathSource,
+  countsSource,
   coursePinSource,
   newTaskSource,
   taskActionsSource,
@@ -41,6 +48,8 @@ export interface SearchResult {
   ghost: string;
   /** Set when accepting the ghost should turn a name into an inline chip. */
   ghostInline: InlinePin | null;
+  /** Query text after accepting the ghost (differs from `ghost` for date chips). */
+  ghostInsert: string;
   /** Inline quick answer, or null. */
   answer: string | null;
 }
@@ -66,12 +75,11 @@ export function tokenize(query: string): string[] {
  */
 export type SearchInput = Omit<SearchContext, 'tokens' | 'query' | 'pinnedCourse' | 'inlineCourse' | 'inlineTask'> & {
   pinnedCourseId: string | null;
-  inline: { kind: 'course' | 'task'; id: string } | null;
 };
 
 export function useSearch(ctx: SearchInput, query: string, active: boolean): SearchResult {
   const data = SOURCES.map((s) => s.useData?.(active));
-  const { links, semesters, activeSemesterId, tasks, courseById, actions, app, pinnedCourseId, inline } = ctx;
+  const { links, semesters, activeSemesterId, tasks, courseById, actions, app, pinnedCourseId, chips } = ctx;
   return useMemo(() => {
     const pinnedCourse = (pinnedCourseId && courseById.get(pinnedCourseId)) || null;
     // A course chip narrows what every source sees to that course.
@@ -88,10 +96,13 @@ export function useSearch(ctx: SearchInput, query: string, active: boolean): Sea
       actions,
       app,
       pinnedCourse,
-      inlineCourse: (inline?.kind === 'course' && courseById.get(inline.id)) || null,
-      inlineTask: (inline?.kind === 'task' && tasks.find((t) => t.id === inline.id)) || null,
+      chips,
+      inlineCourse: courseById.get(findChip(chips, 'course')?.id ?? '') ?? null,
+      inlineTask: tasks.find((t) => t.id === findChip(chips, 'task')?.id) ?? null,
     };
-    const active = SOURCES.map((source) => !(pinnedCourse && source.hideWhenScoped));
+    // `?` shows only the help topics; otherwise a course chip hides sources with nothing course-specific.
+    const helping = HELP_QUERY.test(query);
+    const active = SOURCES.map((source) => (helping ? source === helpSource : !(pinnedCourse && source.hideWhenScoped)));
     const groups = SOURCES.flatMap((source, i) =>
       active[i]
         ? [
@@ -110,7 +121,7 @@ export function useSearch(ctx: SearchInput, query: string, active: boolean): Sea
       answer || !query.trim()
         ? null
         : pickGhost(SOURCES.flatMap((source, i) => (active[i] ? source.ghosts?.(full) ?? [] : [])), query);
-    return { groups, ghost: picked?.text ?? '', ghostInline: picked?.inline ?? null, answer };
+    return { groups, ghost: picked?.text ?? '', ghostInline: picked?.inline ?? null, ghostInsert: picked?.insert ?? picked?.text ?? '', answer };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, links, semesters, activeSemesterId, tasks, courseById, actions, app, pinnedCourseId, inline, ...data]);
+  }, [query, links, semesters, activeSemesterId, tasks, courseById, actions, app, pinnedCourseId, chips, ...data]);
 }

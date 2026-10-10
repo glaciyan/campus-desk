@@ -5,6 +5,7 @@ import { parseDateText, toLocalISO } from '../../lib/dateParse';
 import { formatDeadline } from '../../lib/dates';
 import { STATUS_LABELS, type Status, type Task } from '../../types';
 import { scoreFields } from '../score';
+import { dateGhosts, findChip } from '../chips';
 import type { InlinePin, SearchContext, SearchItem, SearchSource } from '../types';
 
 /**
@@ -106,7 +107,9 @@ export const taskActionsSource: SearchSource = {
   id: 'task-actions',
   ghosts(ctx) {
     const m = /^(\w+)(?:\s+(.*))?$/.exec(ctx.query.trimStart());
-    if (!m || ctx.inlineTask) return [];
+    if (!m) return [];
+    // After `move [task] to `: complete the date being typed (as a date chip).
+    if (ctx.inlineTask) return MOVE_VERBS.has(m[1].toLowerCase()) ? dateGhosts(ctx.query) : [];
     // Still typing the verb: "mo" -> "move ".
     if (m[2] === undefined && !/\s$/.test(ctx.query)) return VERBS.map((v) => ({ text: `${v} `, rank: 2 }));
     // Verb typed: complete the task name (as a chip), keeping the verb as written.
@@ -127,7 +130,10 @@ export const taskActionsSource: SearchSource = {
     const at = chip ? rest.indexOf(chip.title) : -1;
     if (chip && at >= 0) {
       if (status) return statusRows(ctx, [{ task: chip, score: 1 }], status);
-      const when = rest.slice(at + chip.title.length).trim().replace(LEADING_LINK_WORD, '');
+      const after = rest.slice(at + chip.title.length).trim().replace(LEADING_LINK_WORD, '');
+      const dateChipHere = findChip(ctx.chips, 'date');
+      // A date chip is exact; typed text is parsed.
+      const when = dateChipHere && after.includes(dateChipHere.title) ? dateChipHere.id : after;
       return moveRows(ctx, [{ task: chip, score: 1 }], when);
     }
 

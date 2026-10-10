@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Course, Link, Semester, Task } from '../types';
 import { linkHref } from '../lib/links';
+import { validChips } from '../search/chips';
 import { useSearch, type CoursePin, type InlinePin, type SearchActions, type SearchAppState, type SearchItem } from '../search';
 import Icon from './Icons';
 import RichInput, { type RichInputHandle } from './RichInput';
@@ -40,18 +41,18 @@ export default function SearchBar({
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
   const [coursePin, setCoursePin] = useState<CoursePin | null>(null);
-  /** Course or task chosen from a suggestion; shown as a chip while its text is still in the query. */
-  const [inline, setInline] = useState<InlinePin | null>(null);
-  const chipAt = inline ? query.lastIndexOf(inline.title) : -1;
-  const activeInline = chipAt >= 0 ? inline : null;
-  // The chip lives only as long as its name stays in the text.
+  /** Objects chosen from suggestions, shown as chips while their text is still in the query. */
+  const [chips, setChips] = useState<InlinePin[]>([]);
+  const activeChips = useMemo(() => validChips(query, chips), [query, chips]);
   useEffect(() => {
-    if (inline && chipAt < 0) setInline(null);
-  }, [inline, chipAt]);
+    if (activeChips.length !== chips.length) setChips(activeChips);
+  }, [activeChips, chips]);
+  /** One chip per kind: a new date replaces the old one. */
+  const addChip = (pin: InlinePin) => setChips((prev) => [...prev.filter((c) => c.kind !== pin.kind), pin]);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<RichInputHandle>(null);
 
-  const { groups, ghost, ghostInline, answer } = useSearch(
+  const { groups, ghost, ghostInline, ghostInsert, answer } = useSearch(
     {
       links,
       semesters,
@@ -61,7 +62,7 @@ export default function SearchBar({
       actions,
       app,
       pinnedCourseId: coursePin?.id ?? null,
-      inline: activeInline ? { kind: activeInline.kind, id: activeInline.id } : null,
+      chips: activeChips,
     },
     query,
     open
@@ -100,14 +101,14 @@ export default function SearchBar({
     if (item.complete !== undefined) {
       setQuery(item.complete);
       if (item.pinCourse) setCoursePin(item.pinCourse);
-      if (item.inline) setInline(item.inline);
+      if (item.inline) addChip(item.inline);
       inputRef.current?.focus();
       return;
     }
     item.onSelect();
     setQuery('');
     setCoursePin(null);
-    setInline(null);
+    setChips([]);
     close();
   };
 
@@ -120,11 +121,12 @@ export default function SearchBar({
     const atEnd = inputRef.current?.caretAtEnd() ?? false;
     if (ghost && (e.key === 'Tab' || (e.key === 'ArrowRight' && atEnd))) {
       e.preventDefault();
-      setQuery(ghost);
       if (ghostInline) {
-        setInline(ghostInline);
-        // Room after the chip for the next word (a date).
-        setQuery(`${ghost} `);
+        addChip(ghostInline);
+        // Room after the chip for the next word.
+        setQuery(`${ghostInsert} `);
+      } else {
+        setQuery(ghost);
       }
       return;
     }
@@ -198,17 +200,16 @@ export default function SearchBar({
         <RichInput
           ref={inputRef}
           value={query}
-          chip={activeInline}
-          chipAt={chipAt}
+          chips={activeChips}
           placeholder={
             coursePin ? 'Search this course, or task Title, date' : 'Search · @course to scope · task Title, course, date'
           }
           ghostRest={ghostRest}
           answer={tag}
           expanded={open}
-          onChange={(value, chipIntact) => {
+          onChange={(value, domChips) => {
             setQuery(value);
-            if (!chipIntact) setInline(null);
+            setChips(domChips);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
@@ -221,7 +222,7 @@ export default function SearchBar({
             onClick={() => {
               setQuery('');
                         setCoursePin(null);
-              setInline(null);
+              setChips([]);
               inputRef.current?.focus();
             }}
             aria-label="Clear search"
@@ -243,7 +244,7 @@ export default function SearchBar({
                   ? `Nothing matches “${query.trim()}”.`
                   : hasLinks
                     ? 'No links for this semester.'
-                    : 'No links yet. Add Moodle ids and other pages in Settings.'}
+                    : 'No links yet. Add Moodle ids and other pages in Settings, or type ? for help.'}
               </p>
             )}
           </div>
@@ -252,17 +253,31 @@ export default function SearchBar({
               <kbd>↑</kbd>
               <kbd>↓</kbd> navigate <kbd>↵</kbd> open {ghost && <><kbd>tab</kbd> complete </>}<kbd>esc</kbd> close
             </span>
-            <button
-              type="button"
-              className="btn btn--medium"
-              onClick={() => {
-                setOpen(false);
-                onOpenSettings();
-              }}
-            >
-              <Icon name="sliders" size={13} />
-              Settings
-            </button>
+            <span className="finder__foot-actions">
+              <button
+                type="button"
+                className="btn btn--medium"
+                onClick={() => {
+                  setQuery('?');
+                  setChips([]);
+                  inputRef.current?.focus();
+                }}
+              >
+                <Icon name="help" size={13} />
+                Help
+              </button>
+              <button
+                type="button"
+                className="btn btn--medium"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenSettings();
+                }}
+              >
+                <Icon name="sliders" size={13} />
+                Settings
+              </button>
+            </span>
           </div>
         </div>
       )}

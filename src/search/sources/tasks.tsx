@@ -1,14 +1,16 @@
 import type { CSSProperties } from 'react';
 import { STATUS_LABELS } from '../../types';
 import { scoreFields } from '../score';
+import { isCountQuery } from './counts';
 import type { SearchSource } from '../types';
 
 export const tasksSource: SearchSource = {
   id: 'tasks',
   chip: 'edit',
   title: () => 'Tasks',
-  search({ tokens, tasks, courseById, actions }) {
-    if (tokens.length === 0) return [];
+  search(ctx) {
+    const { tokens, tasks, courseById, actions } = ctx;
+    if (tokens.length === 0 || isCountQuery(ctx)) return [];
     return tasks
       .flatMap((task) => {
         const course = courseById.get(task.courseId);

@@ -57,11 +57,17 @@ accounts are device profiles and nothing is sent anywhere.
   semesters, links and Moodle ids are managed in one settings-style dialog: a
   course just gets a Moodle id (the title is the course name), plain links are
   global or per semester, tags act as aliases. All of it lives in the encrypted vault
+- Search help: type `?` (or press the Help button in the panel) for a clickable
+  cheat sheet, and open the full Search guide (every command, chip and syntax,
+  `components/SearchGuide.tsx`) from there; keep the guide in sync when adding search features
 - Search-bar actions: `task Title, course, date` creates a task (dates like `fri`,
   `16 oct`, `in 3 days`; a course or task argument must be picked as a chip,
   via Tab or the suggestion rows); `done|doing|reopen <task>`
   changes a status; `move <task> to <date>` reschedules (`postpone <task> by 2 days` shifts it); `table`, `calendar`,
-  `dark`, `lock`, … run app commands
+  `dark`, `lock`, … run app commands; quick answers appear as a gray tag:
+  `1+1`, `days until 24 dec`, `friday + 2 weeks`, and task counts (`overdue`,
+  `today`, `this week`, `todo`, `done`). Dates and statuses can be chips too
+  (`task abc, [Fri 16 Oct] [Doing Today]`)
 - Task fields: title, description, deadline, status, course (optional); descriptions
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber

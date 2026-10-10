@@ -41,7 +41,7 @@ export interface SearchItem {
  * are chips, so a typed name never silently resolves to the wrong course/task.
  */
 export interface InlinePin {
-  kind: 'course' | 'task';
+  kind: 'course' | 'task' | 'date' | 'status';
   id: string;
   /** The text the chip stands for (its course name / task title). */
   title: string;
@@ -60,11 +60,12 @@ export interface SearchActions {
   openTask: (task: Task) => void;
   selectCourse: (courseId: string) => void;
   openMensa: (date: string) => void;
-  createTask: (task: Pick<Task, 'title' | 'courseId' | 'deadline'>) => void;
+  createTask: (task: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) => void;
   /** Patches one task (status, deadline, …); celebrates when it becomes done. */
   updateTask: (id: string, patch: Partial<Omit<Task, 'id'>>) => void;
   setView: (view: View) => void;
   toggleTheme: () => void;
+  openGuide: () => void;
   lock: () => void;
 }
 
@@ -84,6 +85,7 @@ export interface SearchContext {
    */
   pinnedCourse: Course | null;
   /** Chips inside the query text, resolved to the real objects (null if absent). */
+  chips: InlinePin[];
   inlineCourse: Course | null;
   inlineTask: Task | null;
   /** Lower-cased words of the query. Empty means the bar was just opened. */
@@ -101,6 +103,8 @@ export interface SearchContext {
 /** Text the whole query could be completed to (shown as gray ghost text, Tab accepts). */
 export interface Ghost {
   text: string;
+  /** What the query becomes when accepted, if not `text` (a date chip shows "Fri 16 Oct" for the typed "friday"). */
+  insert?: string;
   /** The completion spells out this entity; accepting it turns the name into an inline chip. */
   inline?: InlinePin;
   /** Lower wins; verbs use 2 so names and titles are suggested first. Default 1. */

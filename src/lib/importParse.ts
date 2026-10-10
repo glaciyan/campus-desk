@@ -37,7 +37,7 @@ export interface ParseResult {
   errors: ParseError[];
 }
 
-const STATUS_ALIASES: Record<string, Status> = {
+export const STATUS_ALIASES: Record<string, Status> = {
   todo: 'todo',
   'to do': 'todo',
   open: 'todo',

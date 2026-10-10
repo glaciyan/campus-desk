@@ -17,6 +17,7 @@ import { exportTasks } from '../lib/exportTasks';
 import TaskDialog from './TaskDialog';
 import SettingsDialog, { type CoursePatch, type NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
+import SearchGuide from './SearchGuide';
 import { createTask } from '../lib/tasks';
 import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
@@ -107,6 +108,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
   const [newTaskStatus, setNewTaskStatus] = useState<Status>('todo');
   const [newTaskDeadline, setNewTaskDeadline] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -156,7 +158,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     setDialogTask('new');
   };
 
-  const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'>) =>
+  const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) =>
     update((d) => ({ ...d, tasks: [createTask(fields), ...d.tasks] }));
 
   const searchActions: SearchActions = {
@@ -169,6 +171,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     },
     setView,
     toggleTheme: onToggleTheme,
+    openGuide: () => setGuideOpen(true),
     lock: account.onLock,
     openMensa: (date) => {
       setMensaDate(date);
@@ -512,6 +515,8 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
           onSave={saveTask}
         />
       )}
+
+      {guideOpen && <SearchGuide onClose={() => setGuideOpen(false)} />}
 
       {settingsOpen && (
         <SettingsDialog
