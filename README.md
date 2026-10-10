@@ -94,10 +94,12 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
 - **Title** (required): everything before the first `|`.
 - `semester:` semester name, matched case-insensitively; created if missing.
   Defaults to the active semester.
-- `course:` course name, matched case-insensitively against the active
+- `course:` course name, matched case-insensitively (or by the start of a word or
+  the initials, e.g. `Data` for Databases, `tcs` for Theoretical CS) against the active
   semester's courses. Unknown courses are created automatically with the next
   free color. If omitted, the task has no course.
-- `due:` deadline as `YYYY-MM-DD`, or the keywords `today` / `tomorrow`.
+- `due:` deadline as `YYYY-MM-DD`, `today` / `tomorrow`, a weekday, `in 3 days`,
+  `24.10.` or `16 oct`.
 - `status:` one of `todo` (default), `doing` / `in progress`, `done`, or `old`.
 - `desc:` description (aliases: `description:`, `notes:`). Supports inline
   markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs.

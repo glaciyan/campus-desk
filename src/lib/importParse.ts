@@ -1,4 +1,5 @@
 import type { Status } from '../types';
+import { parseDateText } from './dateParse';
 
 /**
  * Import format: one task per line.
@@ -10,7 +11,8 @@ import type { Status } from '../types';
  *   missing. Defaults to the active semester.
  * - `course:` matched case-insensitively against the task's semester's
  *   courses; unknown courses are created automatically.
- * - `due:` `YYYY-MM-DD`, `today`, or `tomorrow`.
+ * - `due:` `YYYY-MM-DD`, `today`, `tomorrow`, a weekday, `in 3 days`,
+ *   `16 oct`, `24.10.` (see dateParse.ts).
  * - `status:` todo / doing / in-progress / done (default todo).
  * - `desc:` description (aliases: `description:`, `notes:`).
  * - Blank lines and lines starting with `#` are ignored.
@@ -33,25 +35,6 @@ export interface ParseError {
 export interface ParseResult {
   tasks: ParsedTask[];
   errors: ParseError[];
-}
-
-function toLocalISO(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-function parseDue(value: string): string | null {
-  const lower = value.toLowerCase();
-  if (lower === 'today' || lower === 'tomorrow') {
-    const d = new Date();
-    if (lower === 'tomorrow') d.setDate(d.getDate() + 1);
-    return toLocalISO(d);
-  }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const d = new Date(`${value}T00:00:00`);
-    if (!Number.isNaN(d.getTime()) && toLocalISO(d) === value) return value;
-  }
-  return null;
 }
 
 const STATUS_ALIASES: Record<string, Status> = {
@@ -122,7 +105,7 @@ export function parseImport(text: string): ParseResult {
         }
         course = value;
       } else if (key === 'due' || key === 'deadline') {
-        const due = parseDue(value);
+        const due = parseDateText(value);
         if (!due) {
           errors.push({ line: lineNumber, reason: `invalid date "${value}"` });
           invalid = true;

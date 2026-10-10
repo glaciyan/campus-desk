@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Course, Link, Semester, Task } from '../types';
 import { linkHref } from '../lib/links';
-import { useSearch, type SearchItem } from '../search';
+import { useSearch, type SearchActions, type SearchItem } from '../search';
 import Icon from './Icons';
 
 interface Props {
@@ -10,11 +10,8 @@ interface Props {
   activeSemesterId: string;
   tasks: Task[];
   courseById: Map<string, Course>;
-  onOpenTask: (task: Task) => void;
-  onSelectCourse: (courseId: string) => void;
+  actions: SearchActions;
   onOpenSettings: () => void;
-  onOpenMensa: (date: string) => void;
-  onCreateTask: (task: { title: string; courseId: string; deadline: string }) => void;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -33,11 +30,8 @@ export default function SearchBar({
   activeSemesterId,
   tasks,
   courseById,
-  onOpenTask,
-  onSelectCourse,
+  actions,
   onOpenSettings,
-  onOpenMensa,
-  onCreateTask,
 }: Props) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -52,7 +46,7 @@ export default function SearchBar({
       activeSemesterId,
       tasks,
       courseById,
-      actions: { openTask: onOpenTask, selectCourse: onSelectCourse, openMensa: onOpenMensa, createTask: onCreateTask },
+      actions,
     },
     query,
     open

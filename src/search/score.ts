@@ -1,4 +1,6 @@
-/** Fuzzy scoring shared by every search source (see search.ts, mensaSearch.ts). */
+/** Fuzzy scoring shared by the search sources, quick-add and task import. */
+
+import type { Course } from '../types';
 
 export interface Field {
   text: string;
@@ -34,4 +36,46 @@ export function scoreFields(tokens: string[], fields: Field[]): number | null {
     total += best;
   }
   return total;
+}
+
+/**
+ * How well `query` abbreviates a course name; 0 = no match. Exact 100 >
+ * prefix 80 > word start 70 > initials 65 > substring 50 > loose subsequence 30
+ * ("db" -> "DataBases").
+ */
+export function scoreCourseName(name: string, query: string): number {
+  const n = name.toLowerCase();
+  const raw = query.toLowerCase().trim();
+  const q = raw.replace(/\s+/g, '');
+  if (!q) return 0;
+  const compact = n.replace(/\s+/g, '');
+  if (compact === q) return 100;
+  if (compact.startsWith(q)) return 80;
+  const words = n.split(/[^a-z0-9äöüß]+/).filter(Boolean);
+  if (words.some((w) => w.startsWith(raw))) return 70;
+  if (words.map((w) => w[0]).join('').startsWith(q)) return 65;
+  if (compact.includes(q)) return 50;
+  if (q.length >= 2 && compact[0] === q[0]) {
+    let from = 0;
+    for (const ch of q) {
+      from = compact.indexOf(ch, from) + 1;
+      if (from === 0) return 0;
+    }
+    return 30;
+  }
+  return 0;
+}
+
+/** Best course for an abbreviation, or null if none scores at least `minScore`. */
+export function bestCourse(courses: Course[], query: string, minScore = 1): Course | null {
+  let best: Course | null = null;
+  let bestScore = minScore - 1;
+  for (const c of courses) {
+    const s = scoreCourseName(c.name, query);
+    if (s > bestScore) {
+      best = c;
+      bestScore = s;
+    }
+  }
+  return best;
 }

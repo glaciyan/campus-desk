@@ -1,5 +1,6 @@
 import { CardView } from '../../components/TaskCard';
 import Icon from '../../components/Icons';
+import { createTask } from '../../lib/tasks';
 import { parseQuickTask } from '../quickTask';
 import type { SearchSource } from '../types';
 
@@ -25,15 +26,12 @@ export const newTaskSource: SearchSource = {
             </span>
             <CardView
               course={task.course ?? undefined}
-              task={{
+              task={createTask({
                 id: 'preview',
                 title: task.title,
-                description: '',
                 deadline: task.deadline,
-                status: 'todo',
                 courseId: task.course?.id ?? '',
-                createdAt: 0,
-              }}
+              })}
             />
           </span>
         ),

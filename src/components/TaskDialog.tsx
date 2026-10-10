@@ -7,7 +7,7 @@ import {
   type Status,
   type Task,
 } from '../types';
-import { uid } from '../seed';
+import { createTask } from '../lib/tasks';
 import Icon from './Icons';
 import DatePicker from './DatePicker';
 import Select from './Select';
@@ -48,15 +48,16 @@ export default function TaskDialog({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    onSave({
-      id: task?.id ?? uid('t'),
-      title: title.trim(),
-      description: description.trim(),
-      deadline,
-      status,
-      courseId,
-      createdAt: task?.createdAt ?? Date.now(),
-    });
+    onSave(
+      createTask({
+        ...(task && { id: task.id, createdAt: task.createdAt }),
+        title: title.trim(),
+        description: description.trim(),
+        deadline,
+        status,
+        courseId,
+      })
+    );
     onClose();
   };
 

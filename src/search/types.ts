@@ -32,7 +32,7 @@ export interface SearchActions {
   openTask: (task: Task) => void;
   selectCourse: (courseId: string) => void;
   openMensa: (date: string) => void;
-  createTask: (task: { title: string; courseId: string; deadline: string }) => void;
+  createTask: (task: Pick<Task, 'title' | 'courseId' | 'deadline'>) => void;
 }
 
 export interface SearchContext {

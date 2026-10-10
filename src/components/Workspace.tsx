@@ -17,6 +17,12 @@ import { exportTasks } from '../lib/exportTasks';
 import TaskDialog from './TaskDialog';
 import SettingsDialog, { type CoursePatch, type NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
+import { createTask } from '../lib/tasks';
+import { bestCourse } from '../search/score';
+import type { SearchActions } from '../search';
+
+/** Import maps `course: db` onto an existing course from word starts and initials, not looser guesses. */
+const FUZZY_COURSE_MIN_SCORE = 65;
 
 const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', table: 'Table', calendar: 'Calendar', mensa: 'Mensa' };
 
@@ -150,14 +156,18 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     setDialogTask('new');
   };
 
-  const createQuickTask = ({ title, courseId, deadline }: { title: string; courseId: string; deadline: string }) =>
-    update((d) => ({
-      ...d,
-      tasks: [
-        { id: uid('t'), title, description: '', deadline, status: 'todo', courseId, createdAt: Date.now() },
-        ...d.tasks,
-      ],
-    }));
+  const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'>) =>
+    update((d) => ({ ...d, tasks: [createTask(fields), ...d.tasks] }));
+
+  const searchActions: SearchActions = {
+    openTask: (t) => setDialogTask(t),
+    selectCourse: setCourseFilter,
+    createTask: createQuickTask,
+    openMensa: (date) => {
+      setMensaDate(date);
+      setView('mensa');
+    },
+  };
 
   const importTasks = (tasks: ParsedTask[]) => {
     update((d) => {
@@ -171,7 +181,9 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
       };
       const active = semesters.find((s) => s.id === d.activeSemesterId) ?? semesters[0];
       const ensureCourse = (semester: Semester, name: string): Course => {
-        const found = semester.courses.find((c) => c.name.toLowerCase() === name.toLowerCase());
+        const found =
+          semester.courses.find((c) => c.name.toLowerCase() === name.toLowerCase()) ??
+          bestCourse(semester.courses, name, FUZZY_COURSE_MIN_SCORE);
         if (found) return found;
         const created: Course = { id: uid('c'), name, color: nextCourseColor(semester.courses) };
         semester.courses.push(created);
@@ -181,15 +193,14 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
       const newTasks = tasks.map((t, i) => {
         const semester = t.semester ? ensureSemester(t.semester) : active;
         const courseId = t.course ? ensureCourse(semester, t.course).id : '';
-        return {
-          id: uid('t'),
+        return createTask({
           title: t.title,
           description: t.description,
           deadline: t.deadline,
           status: t.status,
           courseId,
           createdAt: created + i,
-        };
+        });
       });
       return {
         ...d,
@@ -429,14 +440,8 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
               activeSemesterId={data.activeSemesterId}
               tasks={semesterTasks}
               courseById={courseById}
-              onOpenTask={(t) => setDialogTask(t)}
-              onSelectCourse={setCourseFilter}
+              actions={searchActions}
               onOpenSettings={() => setSettingsOpen(true)}
-              onCreateTask={createQuickTask}
-              onOpenMensa={(date) => {
-                setMensaDate(date);
-                setView('mensa');
-              }}
             />
           }
         />
