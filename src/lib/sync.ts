@@ -1,0 +1,180 @@
+import type { AppData, Semester, Task } from '../types';
+
+/**
+ * Delta sync between the last-synced state (base) and the current state.
+ * Deltas are id-keyed per entity so two devices can merge automatically
+ * whenever their edits touch different tasks/semesters.
+ */
+
+export interface EntityChanges<T> {
+  added?: T[];
+  updated?: T[];
+  removed?: string[];
+}
+
+export interface VaultDelta {
+  /** Full replacement; when present all other fields are ignored. */
+  snapshot?: AppData;
+  tasks?: EntityChanges<Task>;
+  /** New task order (ids) whenever the sequence changed. */
+  taskOrder?: string[];
+  semesters?: EntityChanges<Semester>;
+  semesterOrder?: string[];
+  activeSemesterId?: string;
+}
+
+function equalJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function diffEntities<T extends { id: string }>(
+  base: T[],
+  next: T[]
+): { changes: EntityChanges<T>; orderChanged: boolean } {
+  const changes: EntityChanges<T> = {};
+  const baseById = new Map(base.map((item) => [item.id, item]));
+
+  const added: T[] = [];
+  const updated: T[] = [];
+  for (const item of next) {
+    const old = baseById.get(item.id);
+    if (!old) added.push(item);
+    else if (!equalJson(old, item)) updated.push(item);
+  }
+  const nextIds = new Set(next.map((item) => item.id));
+  const removed = base.filter((item) => !nextIds.has(item.id)).map((item) => item.id);
+
+  if (added.length) changes.added = added;
+  if (updated.length) changes.updated = updated;
+  if (removed.length) changes.removed = removed;
+
+  const orderChanged =
+    base.length !== next.length || base.some((item, i) => next[i].id !== item.id);
+  return { changes, orderChanged };
+}
+
+/** Computes what changed between two states, or null when identical. */
+export function diffAppData(base: AppData, next: AppData): VaultDelta | null {
+  if (equalJson(base, next)) return null;
+
+  const delta: VaultDelta = {};
+  const tasks = diffEntities(base.tasks, next.tasks);
+  if (tasks.changes.added || tasks.changes.updated || tasks.changes.removed) {
+    delta.tasks = tasks.changes;
+  }
+  if (tasks.orderChanged) delta.taskOrder = next.tasks.map((t) => t.id);
+
+  const semesters = diffEntities(base.semesters, next.semesters);
+  if (semesters.changes.added || semesters.changes.updated || semesters.changes.removed) {
+    delta.semesters = semesters.changes;
+  }
+  if (semesters.orderChanged) delta.semesterOrder = next.semesters.map((s) => s.id);
+
+  if (base.activeSemesterId !== next.activeSemesterId) {
+    delta.activeSemesterId = next.activeSemesterId;
+  }
+  return delta;
+}
+
+function applyEntities<T extends { id: string }>(
+  list: T[],
+  changes: EntityChanges<T> | undefined,
+  order: string[] | undefined
+): T[] {
+  if (!changes && !order) return list;
+  const byId = new Map(list.map((item) => [item.id, item]));
+  for (const id of changes?.removed ?? []) byId.delete(id);
+  for (const item of changes?.updated ?? []) byId.set(item.id, item);
+  for (const item of changes?.added ?? []) byId.set(item.id, item);
+
+  let out = [...byId.values()];
+  if (order) {
+    const position = new Map(order.map((id, i) => [id, i]));
+    out = [...out].sort(
+      (a, b) => (position.get(a.id) ?? order.length) - (position.get(b.id) ?? order.length)
+    );
+  }
+  return out;
+}
+
+/** Applies one delta to a state, returning the new state (input untouched). */
+export function applyDelta(data: AppData, delta: VaultDelta): AppData {
+  if (delta.snapshot) return delta.snapshot;
+  return {
+    tasks: applyEntities(data.tasks, delta.tasks, delta.taskOrder),
+    semesters: applyEntities(data.semesters, delta.semesters, delta.semesterOrder),
+    activeSemesterId: delta.activeSemesterId ?? data.activeSemesterId,
+  };
+}
+
+export function applyDeltas(data: AppData, deltas: VaultDelta[]): AppData {
+  return deltas.reduce(applyDelta, data);
+}
+
+/** Entity ids and structural fields a delta touches, for overlap detection. */
+export function touchedKeys(delta: VaultDelta): Set<string> {
+  const keys = new Set<string>();
+  if (delta.snapshot) {
+    keys.add('snapshot');
+    return keys;
+  }
+  for (const task of delta.tasks?.added ?? []) keys.add(`task:${task.id}`);
+  for (const task of delta.tasks?.updated ?? []) keys.add(`task:${task.id}`);
+  for (const id of delta.tasks?.removed ?? []) keys.add(`task:${id}`);
+  for (const semester of delta.semesters?.added ?? []) keys.add(`semester:${semester.id}`);
+  for (const semester of delta.semesters?.updated ?? []) keys.add(`semester:${semester.id}`);
+  for (const id of delta.semesters?.removed ?? []) keys.add(`semester:${id}`);
+  if (delta.taskOrder) keys.add('taskOrder');
+  if (delta.semesterOrder) keys.add('semesterOrder');
+  if (delta.activeSemesterId !== undefined) keys.add('activeSemesterId');
+  return keys;
+}
+
+/** True when two deltas cannot be merged without losing an edit. */
+export function overlaps(a: VaultDelta | null, b: VaultDelta[]): boolean {
+  if (!a) return false;
+  // A snapshot replaces everything: assume it conflicts with any local edit.
+  if (a.snapshot || b.some((delta) => delta.snapshot)) return true;
+  const mine = touchedKeys(a);
+  for (const delta of b) {
+    for (const key of touchedKeys(delta)) {
+      if (mine.has(key)) return true;
+    }
+  }
+  return false;
+}
+
+/** Short human-readable summary of a delta, for debug logging. */
+export function summarizeDelta(delta: VaultDelta): string {
+  if (delta.snapshot) {
+    const s = delta.snapshot;
+    return `snapshot(${s.tasks.length} tasks, ${s.semesters.length} semesters)`;
+  }
+  const parts: string[] = [];
+  if (delta.tasks) {
+    const bits: string[] = [];
+    if (delta.tasks.added?.length) {
+      bits.push(`+(${delta.tasks.added.map((t) => t.id).join(' ')})`);
+    }
+    if (delta.tasks.updated?.length) {
+      bits.push(`~(${delta.tasks.updated.map((t) => t.id).join(' ')})`);
+    }
+    if (delta.tasks.removed?.length) bits.push(`-(${delta.tasks.removed.join(' ')})`);
+    parts.push(`tasks ${bits.join(' ') || '(none)'}`);
+  }
+  if (delta.taskOrder) parts.push('taskOrder');
+  if (delta.semesters) {
+    const bits: string[] = [];
+    if (delta.semesters.added?.length) {
+      bits.push(`+(${delta.semesters.added.map((s) => s.id).join(' ')})`);
+    }
+    if (delta.semesters.updated?.length) {
+      bits.push(`~(${delta.semesters.updated.map((s) => s.id).join(' ')})`);
+    }
+    if (delta.semesters.removed?.length) bits.push(`-(${delta.semesters.removed.join(' ')})`);
+    parts.push(`semesters ${bits.join(' ') || '(none)'}`);
+  }
+  if (delta.semesterOrder) parts.push('semesterOrder');
+  if (delta.activeSemesterId !== undefined) parts.push(`active=${delta.activeSemesterId}`);
+  return `delta{${parts.join(', ')}}`;
+}

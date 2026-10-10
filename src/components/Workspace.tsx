@@ -337,7 +337,8 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
         {conflictActive && (
           <div className="conflictbar">
             <span className="conflictbar__text">
-              This board was changed on another device. Your local edits are kept.
+              Some of your changes clash with changes made on another device. Your local edits
+              are kept until you choose.
             </span>
             <button type="button" className="btn btn--small" onClick={onConflictTakeTheirs}>
               Load their version

@@ -58,31 +58,41 @@ src/
     vault.ts            encrypted vault persistence in localStorage
     keycache.ts         derived key cached in sessionStorage (not the password)
     remote.ts           fetch/push of the vault; 409 -> SyncConflictError
+    sync.ts              id-keyed diff/apply/overlap for encrypted delta sync
     importParse.ts      parser for the line-based import format
     exportTasks.ts      serializer producing import-compatible text
     sort.ts             table ordering (open -> done -> old, by deadline)
     dates.ts            overdue/due-soon logic
     usePopover.ts       popover anchor hook shared by all custom controls
 worker/
-  index.ts              GET/PUT /vault, token guard, optimistic concurrency
+  index.ts              GET/PUT /vault (snapshot + delta log), token guard,
+                       optimistic concurrency on revisions
   migrations/           D1 SQL migrations
 ```
 
 ## Architecture rules to preserve
 
-- **Single encrypted vault.** The whole `AppData` (tasks + semesters + courses)
-  is one JSON blob encrypted client-side. Never send plaintext or field-level
-  data to the server. All crypto goes through `src/lib/crypto.ts`.
+- **Single encrypted vault, granular transfer.** The whole `AppData` (tasks +
+  semesters + courses) stays one logical vault encrypted client-side; the
+  server only ever stores ciphertext. It holds the latest encrypted snapshot
+  plus an append-only log of individually encrypted deltas. Deltas are
+  computed id-keyed (`src/lib/sync.ts`) and encrypted in the browser — the
+  server can never inspect or merge them, only store and replay. Never send
+  plaintext to the server. All crypto goes through `src/lib/crypto.ts`.
 - **All task mutations** happen inside `Workspace.tsx` via the `update()`
   helper (wraps `setData`); App detects dirtiness there and the debounced
-  autosave in `App.tsx` encrypts + pushes. Don't mutate `data` directly.
+  autosave in `App.tsx` diffs against the last-synced base (`baseRef`),
+  encrypts only what changed, and pushes. Don't mutate `data` directly.
 - **Autosave** is debounced (600 ms) and paused during card drags
   (`onDraggingChange` from Board). Keep it that way — one network request per
   settled change, not per dragover.
-- **Optimistic concurrency:** `versionRef` holds the server `updatedAt` the
-  local state is based on. `pushRemoteVault` sends it as `X-Vault-Version`;
-  409 raises the conflict banner (keep mine / load theirs) — never silently
-  overwrite either side.
+- **Optimistic concurrency:** `versionRef` holds the server `revision` the
+  local state is based on. `pushRemoteDelta`/`pushRemoteSnapshot` send it as
+  `X-Vault-Revision`; 409 -> fetch deltas since our revision and auto-merge
+  when the edits touch disjoint entities; only overlapping edits raise the
+  conflict banner (keep mine / load theirs) — never silently overwrite either
+  side. Snapshot pushes (first save, compaction, password change, keep-mine)
+  replace the snapshot and clear the delta log.
 - **Passwords:** derived key may be cached (sessionStorage), the master
   password is never persisted or sent. Password change re-encrypts with a new
   salt and updates the session cache.
@@ -122,8 +132,9 @@ worker/
   complains after changing package.json, use `pnpm install --no-frozen-lockfile`.
 - Adding a D1 schema change: create `worker/migrations/NNNN_*.sql`, then run
   both `pnpm db:migrate:local` and `pnpm db:migrate:remote` before deploying.
-- The vault is one row keyed `id='default'`. There is no delete endpoint; to
-  reset production data, delete the row via the D1 console.
+- The vault is one row keyed `id='default'` plus the `vault_deltas` log.
+  There is no delete endpoint; to reset production data, delete both via the
+  D1 console. A snapshot push clears the delta log automatically.
 - Wrong-password detection relies on AES-GCM auth failure (throws
   `WrongPasswordError`). If a remote vault cannot be decrypted with the local
   key (password changed elsewhere), the app keeps local state instead of

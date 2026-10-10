@@ -62,7 +62,7 @@ async function deriveKey(
   );
 }
 
-async function encryptJson(
+async function encryptJsonPayload(
   key: CryptoKey,
   json: string
 ): Promise<{ iv: string; ciphertext: string }> {
@@ -82,7 +82,7 @@ export async function createVault(
 ): Promise<{ vault: EncryptedVault; key: CryptoKey }> {
   const salt = randomBytes(16);
   const key = await deriveKey(password, salt, KDF_ITERATIONS);
-  const { iv, ciphertext } = await encryptJson(key, JSON.stringify(data));
+  const { iv, ciphertext } = await encryptJsonPayload(key, JSON.stringify(data));
   return {
     vault: {
       version: 1,
@@ -103,8 +103,37 @@ export async function encryptData(
   salt: string,
   iterations: number
 ): Promise<EncryptedVault> {
-  const { iv, ciphertext } = await encryptJson(key, JSON.stringify(data));
+  const { iv, ciphertext } = await encryptJsonPayload(key, JSON.stringify(data));
   return { version: 1, kdf: 'PBKDF2-SHA256', salt, iterations, iv, ciphertext };
+}
+
+/** An encrypted incremental change, separate from the full vault blob. */
+export interface EncryptedDelta {
+  iv: string; // base64
+  ciphertext: string; // base64
+}
+
+/** Encrypts an arbitrary JSON-serializable value with an already-derived key. */
+export async function encryptJson(
+  key: CryptoKey,
+  value: unknown
+): Promise<EncryptedDelta> {
+  const { iv, ciphertext } = await encryptJsonPayload(key, JSON.stringify(value));
+  return { iv, ciphertext };
+}
+
+/** Decrypts a JSON payload. Throws WrongPasswordError on auth failure. */
+export async function decryptJson(payload: EncryptedDelta, key: CryptoKey): Promise<string> {
+  try {
+    const plaintext = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: fromBase64(payload.iv) },
+      key,
+      fromBase64(payload.ciphertext)
+    );
+    return new TextDecoder().decode(plaintext);
+  } catch {
+    throw new WrongPasswordError();
+  }
 }
 
 /** Decrypts the vault with an existing key. Throws WrongPasswordError on failure. */

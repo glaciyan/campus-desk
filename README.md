@@ -106,14 +106,26 @@ Buy lab notebook
 
 ## API
 
-| Route        | Method | Description                                              |
-| ------------ | ------ | -------------------------------------------------------- |
-| `/health`    | GET    | Liveness probe                                           |
-| `/vault`     | GET    | `{ vault, updatedAt }` or 404 if no vault was created yet |
-| `/vault`     | PUT    | Create/update the vault, headers `X-Auth-Token`, `X-Vault-Version` |
+| Route        | Method | Description                                                       |
+| ------------ | ------ | ----------------------------------------------------------------- |
+| `/health`    | GET    | Liveness probe                                                    |
+| `/vault`     | GET    | `?since=N`: what changed since revision N, or 404 if no vault yet |
+| `/vault`     | PUT    | Append a delta or replace the snapshot, headers `X-Auth-Token`, `X-Vault-Revision` |
 
-`X-Vault-Version` must contain the `updatedAt` the write is based on
-(0 to create); a mismatch returns 409 with the server's current `updatedAt`.
+The server stores the latest encrypted snapshot plus an append-only log of
+individually encrypted deltas. `GET ?since=N` returns the snapshot only when
+the client is behind it, plus every delta with `seq > N` — a client that is up
+to date downloads nothing but the new edits. A PUT body is either
+`{ kind: 'delta', iv, ciphertext }` (appends, increments the revision) or
+`{ kind: 'snapshot', salt, iterations, iv, ciphertext }` (replaces the snapshot
+and clears the log; used for the first write, compaction, and password
+changes). `X-Vault-Revision` must contain the revision the write is based on
+(0 to create); a mismatch returns 409 with the server's current revision.
+
+The server only ever sees ciphertext — deltas are computed and encrypted in
+the browser, so the server can never inspect or merge them. Clients apply
+deltas locally; edits on different devices merge automatically unless they
+touch the same task/semester, which surfaces the conflict banner.
 
 ## Deploy
 

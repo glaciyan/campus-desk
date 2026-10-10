@@ -4,10 +4,10 @@ import type { EncryptedVault } from './crypto';
 const VAULT_KEY = 'study-kanban.vault';
 const LEGACY_KEY = 'study-kanban.v1';
 
-/** The encrypted vault plus the version it was last stored/pushed at. */
+/** The encrypted vault plus the server revision it was last synced at. */
 export interface StoredVault {
   vault: EncryptedVault;
-  updatedAt: number;
+  revision: number;
 }
 
 function isEncryptedVault(value: unknown): value is EncryptedVault {
@@ -25,19 +25,24 @@ export function loadVault(): StoredVault | null {
     const raw = localStorage.getItem(VAULT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
-    // Current shape: { vault, updatedAt }
+    // Current shape: { vault, revision }
     if (
       typeof parsed === 'object' &&
       parsed !== null &&
       'vault' in parsed &&
-      'updatedAt' in parsed &&
       isEncryptedVault((parsed as StoredVault).vault)
     ) {
-      return parsed as StoredVault;
+      const revision = (parsed as { revision?: unknown }).revision;
+      // A numeric revision is the current shape; anything else (the old
+      // `updatedAt` timestamp) maps to 0, forcing a full fetch on next boot.
+      if (typeof revision === 'number' && Number.isFinite(revision) && revision >= 0) {
+        return parsed as StoredVault;
+      }
+      return { vault: (parsed as StoredVault).vault, revision: 0 };
     }
     // Old shape: the vault itself, before server sync added versions.
     if (isEncryptedVault(parsed)) {
-      return { vault: parsed, updatedAt: 0 };
+      return { vault: parsed, revision: 0 };
     }
   } catch {
     // corrupted entry, treat as absent
@@ -45,9 +50,9 @@ export function loadVault(): StoredVault | null {
   return null;
 }
 
-export function saveVault(vault: EncryptedVault, updatedAt: number): void {
+export function saveVault(vault: EncryptedVault, revision: number): void {
   try {
-    localStorage.setItem(VAULT_KEY, JSON.stringify({ vault, updatedAt }));
+    localStorage.setItem(VAULT_KEY, JSON.stringify({ vault, revision }));
   } catch {
     // storage unavailable, ignore
   }
