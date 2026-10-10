@@ -13,8 +13,9 @@ interface Props {
   initialUsername: string;
   /** False for local-only builds: accounts are device profiles. */
   remoteEnabled: boolean;
-  onSignIn: (username: string, password: string) => void;
-  onSignUp: (username: string, password: string, inviteCode: string) => void;
+  initialKeepSignedIn: boolean;
+  onSignIn: (username: string, password: string, keepSignedIn: boolean) => void;
+  onSignUp: (username: string, password: string, inviteCode: string, keepSignedIn: boolean) => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
 }
@@ -29,6 +30,7 @@ export default function VaultGate({
   notice,
   initialUsername,
   remoteEnabled,
+  initialKeepSignedIn,
   onSignIn,
   onSignUp,
   theme,
@@ -38,6 +40,7 @@ export default function VaultGate({
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [invite, setInvite] = useState('');
+  const [keepSignedIn, setKeepSignedIn] = useState(initialKeepSignedIn);
 
   const signup = mode === 'signup';
   const tooShort = signup && password.length > 0 && password.length < MIN_PASSWORD;
@@ -55,8 +58,8 @@ export default function VaultGate({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
-    if (signup) onSignUp(username, password, invite);
-    else onSignIn(username, password);
+    if (signup) onSignUp(username, password, invite, keepSignedIn);
+    else onSignIn(username, password, keepSignedIn);
   };
 
   const switchMode = () => {
@@ -136,6 +139,20 @@ export default function VaultGate({
               onChange={(e) => setInvite(e.target.value)}
             />
           </label>
+        )}
+
+        <label className="gate__keep">
+          <input
+            type="checkbox"
+            checked={keepSignedIn}
+            onChange={(e) => setKeepSignedIn(e.target.checked)}
+          />
+          <span>Keep me signed in on this device</span>
+        </label>
+        {keepSignedIn && (
+          <p className="gate__keep-hint">
+            Anyone using this browser can open your tasks. Don't use it on shared computers.
+          </p>
         )}
 
         {tooShort && <p className="gate__error">Use at least {MIN_PASSWORD} characters.</p>}

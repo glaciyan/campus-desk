@@ -9,6 +9,11 @@
  * Vault entries are encrypted with the DEK (header as additional data) and
  * signed with the Ed25519 key, see shared/protocol.ts. A password change only
  * re-wraps the bundle; the data keys and every stored entry stay valid.
+ *
+ * "Keep me signed in" stores the vault keys on the device, sealed with
+ *   HKDF(device key, salt = server share) ──► AES-256-GCM
+ * where the device key is a non-extractable CryptoKey kept in IndexedDB and
+ * the share is released by the server only to a live session.
  */
 import {
   entryHash,
@@ -193,6 +198,48 @@ export async function exportVaultKeys(keys: VaultKeys): Promise<string> {
 
 export async function importVaultKeys(raw: string): Promise<VaultKeys> {
   return keysFromPlain(JSON.parse(raw) as KeyBundlePlain);
+}
+
+// ---------- device-held vault keys ----------
+
+/** Random, non-extractable HKDF key that stays in this browser's IndexedDB. */
+export async function newDeviceKey(): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', randomBytes(32), 'HKDF', false, ['deriveKey']);
+}
+
+const deviceAad = (userId: string) => `${PROTOCOL} device-keys\n${userId}`;
+
+async function deviceWrappingKey(deviceKey: CryptoKey, share: string, userId: string) {
+  return crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: fromBase64(share), info: utf8(deviceAad(userId)) },
+    deviceKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+/** `share` comes from the server session ('' for local-only builds). */
+export async function sealDeviceKeys(
+  deviceKey: CryptoKey,
+  share: string,
+  userId: string,
+  keys: VaultKeys
+): Promise<Sealed> {
+  const key = await deviceWrappingKey(deviceKey, share, userId);
+  return seal(key, utf8(JSON.stringify(await keysToPlain(keys))), deviceAad(userId));
+}
+
+/** Throws when the share or device key does not match (e.g. a new session). */
+export async function openDeviceKeys(
+  deviceKey: CryptoKey,
+  share: string,
+  userId: string,
+  sealed: Sealed
+): Promise<VaultKeys> {
+  const key = await deviceWrappingKey(deviceKey, share, userId);
+  const plain = await open(key, sealed, deviceAad(userId));
+  return keysFromPlain(JSON.parse(new TextDecoder().decode(plain)) as KeyBundlePlain);
 }
 
 // ---------- vault entries ----------

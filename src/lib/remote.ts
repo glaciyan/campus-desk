@@ -105,6 +105,11 @@ export function login(username: string, authKey: string) {
   return api<LocalAccount>('POST', '/auth/login', { username, authKey });
 }
 
+/** Renews the session cookie and returns the share that opens device-held keys. */
+export function resumeSession() {
+  return api<{ share: string }>('POST', '/auth/resume', {});
+}
+
 export function logout() {
   return api<{ ok: true }>('POST', '/auth/logout', {});
 }

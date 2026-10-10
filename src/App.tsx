@@ -14,9 +14,12 @@ import {
   importVaultKeys,
   IntegrityError,
   KDF_ITERATIONS,
+  newDeviceKey,
   newSalt,
+  openDeviceKeys,
   openEntry,
   openLocal,
+  sealDeviceKeys,
   sealEntry,
   sealLocal,
   unwrapVaultKeys,
@@ -35,7 +38,16 @@ import {
   saveState,
   type LocalAccount,
 } from './lib/vault';
-import { clearCachedKeys, loadCachedKeys, saveCachedKeys } from './lib/keycache';
+import {
+  clearCachedKeys,
+  clearRememberedDevice,
+  loadCachedKeys,
+  loadKeepSignedIn,
+  loadRememberedDevice,
+  saveCachedKeys,
+  saveKeepSignedIn,
+  saveRememberedDevice,
+} from './lib/keycache';
 import {
   ApiError,
   changePassword,
@@ -49,6 +61,7 @@ import {
   logout,
   OfflineError,
   pushEntry,
+  resumeSession,
   SessionExpiredError,
   signup,
   SyncConflictError,
@@ -188,7 +201,8 @@ export default function App() {
     });
   }, []);
 
-  const lock = useCallback(() => {
+  /** Closes the vault in this tab. */
+  const reset = useCallback(() => {
     sessionRef.current = null;
     baseRef.current = null;
     headRef.current = EMPTY_HEAD;
@@ -198,6 +212,12 @@ export default function App() {
     setConflict(null);
     setError(null);
   }, [showState, setConflict]);
+
+  /** Closes the vault and forgets "keep me signed in": the password is needed next time. */
+  const lock = useCallback(() => {
+    reset();
+    void clearRememberedDevice();
+  }, [reset]);
 
   const expireSession = useCallback(() => {
     syncDebug('session expired; locking');
@@ -570,7 +590,39 @@ export default function App() {
     [remoteEnabled, showState, persistLocal, loadFullRemote, setConflict, resolveConflict]
   );
 
-  // Boot: silently reopen the vault from the per-tab key cache when possible.
+  /** Vault keys this device kept ("keep me signed in"), or null. */
+  const resumeRemembered = useCallback(async (): Promise<Session | null> => {
+    const remembered = await loadRememberedDevice();
+    if (!remembered) return null;
+    const account = loadAccount(remembered.username);
+    if (!account || account.userId !== remembered.userId) {
+      await clearRememberedDevice();
+      return null;
+    }
+    try {
+      const share = remoteEnabled ? (await resumeSession()).share : '';
+      const keys = await openDeviceKeys(remembered.deviceKey, share, account.userId, remembered.sealed);
+      saveCachedKeys({
+        userId: account.userId,
+        username: account.username,
+        keys: await exportVaultKeys(keys),
+      });
+      return { account, keys };
+    } catch (err) {
+      // Offline: the share is unavailable, but the stored keys stay valid.
+      if (err instanceof OfflineError) {
+        setNotice("Can't reach the server to keep you signed in. Enter your password to open your tasks.");
+        return null;
+      }
+      syncDebug(`kept keys unusable (${String(err)}); forgetting them`);
+      await clearRememberedDevice();
+      if (err instanceof SessionExpiredError) expireSession();
+      return null;
+    }
+  }, [remoteEnabled, expireSession]);
+
+  // Boot: silently reopen the vault from the per-tab key cache, or from the
+  // keys this device kept, when possible.
   const bootedRef = useRef(false);
   useEffect(() => {
     if (bootedRef.current) return;
@@ -578,10 +630,16 @@ export default function App() {
     purgeObsoleteStorage();
     (async () => {
       const cached = loadCachedKeys();
-      const account = cached ? loadAccount(cached.username) : null;
-      if (cached && account && account.userId === cached.userId) {
+      const cachedAccount = cached ? loadAccount(cached.username) : null;
+      let session: Session | null = null;
+      if (cached && cachedAccount && cachedAccount.userId === cached.userId) {
+        const keys = await importVaultKeys(cached.keys).catch(() => null);
+        if (keys) session = { account: cachedAccount, keys };
+      }
+      session ??= await resumeRemembered();
+      if (session) {
         try {
-          await enterVault(account, await importVaultKeys(cached.keys));
+          await enterVault(session.account, session.keys);
         } catch (err) {
           lock();
           if (err instanceof SessionExpiredError) expireSession();
@@ -590,19 +648,42 @@ export default function App() {
       }
       setBooting(false);
     })();
-  }, [enterVault, lock, expireSession]);
+  }, [enterVault, lock, expireSession, resumeRemembered]);
 
-  const remember = useCallback(async (account: LocalAccount, keys: VaultKeys) => {
-    saveAccount(account);
-    saveCachedKeys({
-      userId: account.userId,
-      username: account.username,
-      keys: await exportVaultKeys(keys),
-    });
-  }, []);
+  const remember = useCallback(
+    async (account: LocalAccount, keys: VaultKeys, keepSignedIn: boolean) => {
+      saveAccount(account);
+      saveCachedKeys({
+        userId: account.userId,
+        username: account.username,
+        keys: await exportVaultKeys(keys),
+      });
+      saveKeepSignedIn(keepSignedIn);
+      if (!keepSignedIn) {
+        await clearRememberedDevice();
+        return;
+      }
+      try {
+        // Ties the kept keys to the session that was just opened.
+        const share = remoteEnabled ? (await resumeSession()).share : '';
+        const deviceKey = await newDeviceKey();
+        await saveRememberedDevice({
+          userId: account.userId,
+          username: account.username,
+          deviceKey,
+          sealed: await sealDeviceKeys(deviceKey, share, account.userId, keys),
+        });
+      } catch (err) {
+        // E.g. an offline sign-in: no session, so nothing to tie the keys to.
+        syncDebug(`could not keep this device signed in: ${String(err)}`);
+        await clearRememberedDevice();
+      }
+    },
+    [remoteEnabled]
+  );
 
   const handleSignIn = useCallback(
-    async (rawUsername: string, password: string) => {
+    async (rawUsername: string, password: string, keepSignedIn: boolean) => {
       const name = normalizeUsername(rawUsername);
       setBusy(true);
       setError(null);
@@ -631,20 +712,20 @@ export default function App() {
         } else {
           await unlockLocally();
         }
-        await remember(account!, keys!);
+        await remember(account!, keys!, keepSignedIn);
         await enterVault(account!, keys!);
       } catch (err) {
-        lock();
+        reset();
         setError(authErrorMessage(err));
       } finally {
         setBusy(false);
       }
     },
-    [remoteEnabled, remember, enterVault, lock]
+    [remoteEnabled, remember, enterVault, reset]
   );
 
   const handleSignUp = useCallback(
-    async (rawUsername: string, password: string, inviteCode: string) => {
+    async (rawUsername: string, password: string, inviteCode: string, keepSignedIn: boolean) => {
       const name = normalizeUsername(rawUsername);
       setError(null);
       setNotice(null);
@@ -683,16 +764,16 @@ export default function App() {
           keyBundle,
           signPublicKey: keys.signPublicKey,
         };
-        await remember(account, keys);
+        await remember(account, keys, keepSignedIn);
         await enterVault(account, keys, seed());
       } catch (err) {
-        lock();
+        reset();
         setError(authErrorMessage(err));
       } finally {
         setBusy(false);
       }
     },
-    [remoteEnabled, remember, enterVault, lock]
+    [remoteEnabled, remember, enterVault, reset]
   );
 
   /** Checks a password against the account and returns its auth key. */
@@ -841,8 +922,9 @@ export default function App() {
         notice={notice}
         initialUsername={lastUsername()}
         remoteEnabled={remoteEnabled}
-        onSignIn={(u, p) => void handleSignIn(u, p)}
-        onSignUp={(u, p, invite) => void handleSignUp(u, p, invite)}
+        initialKeepSignedIn={loadKeepSignedIn()}
+        onSignIn={(u, p, keep) => void handleSignIn(u, p, keep)}
+        onSignUp={(u, p, invite, keep) => void handleSignUp(u, p, invite, keep)}
         theme={theme}
         onToggleTheme={toggleTheme}
       />

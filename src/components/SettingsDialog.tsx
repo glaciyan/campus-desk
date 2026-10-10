@@ -542,7 +542,7 @@ function GeneralPane({ theme, onToggleTheme, onLock, onImportTasks, onExport }: 
         <li className="linkman__row linkman__row--action">
           <span>
             Lock
-            <small>Clear the vault key from memory</small>
+            <small>Clear the vault key from this device; your password is needed next time</small>
           </span>
           <button type="button" className="btn btn--medium" onClick={onLock}>
             <Icon name="lock" size={13} />

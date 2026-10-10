@@ -9,6 +9,7 @@
  *   POST /api/auth/signup    { username, inviteCode, salt, iterations, authKey,
  *                              keyBundle, signPublicKey } -> { userId }
  *   POST /api/auth/login     { username, authKey } -> account
+ *   POST /api/auth/resume    -> { share }  (renews the session)
  *   POST /api/auth/logout
  *   POST /api/auth/password  { authKey, newAuthKey, salt, iterations, keyBundle }
  *   POST /api/auth/delete    { authKey }
@@ -32,6 +33,7 @@ const ROUTES: Record<string, Partial<Record<string, Handler>>> = {
   '/api/auth/params': { POST: auth.params },
   '/api/auth/signup': { POST: auth.signup },
   '/api/auth/login': { POST: auth.login },
+  '/api/auth/resume': { POST: auth.resume },
   '/api/auth/logout': { POST: auth.logout },
   '/api/auth/password': { POST: auth.changePassword },
   '/api/auth/delete': { POST: auth.deleteAccount },

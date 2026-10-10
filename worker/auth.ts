@@ -33,6 +33,8 @@ import { enforce, hit, peek, tooMany } from './ratelimit';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
+// A resumed session is extended at most once per this interval.
+const SESSION_RENEW_AFTER_MS = 24 * 60 * MINUTE;
 
 // Throttles. Every attempt costs the client a 600k-round PBKDF2, so these
 // mostly stop scripted guessing and signup spam.
@@ -140,6 +142,10 @@ async function createSession(request: Request, env: Env, userId: string): Promis
 
 /** Resolves the session cookie to its user, or throws 401. */
 export async function requireUser(request: Request, env: Env): Promise<AuthedUser> {
+  return (await requireSession(request, env)).user;
+}
+
+async function requireSession(request: Request, env: Env) {
   const token = readSessionToken(request);
   if (!token) throw new HttpError(401, 'unauthenticated');
   const hash = await sessionHash(env, token);
@@ -154,7 +160,13 @@ export async function requireUser(request: Request, env: Env): Promise<AuthedUse
     if (row) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
     throw new HttpError(401, 'unauthenticated');
   }
-  return { id: row.id, username: row.username, signPublicKey: row.sign_public_key, sessionHash: hash };
+  const user: AuthedUser = {
+    id: row.id,
+    username: row.username,
+    signPublicKey: row.sign_public_key,
+    sessionHash: hash,
+  };
+  return { user, token, expiresAt: row.expires_at };
 }
 
 // ---------- validation ----------
@@ -319,6 +331,27 @@ export async function login(request: Request, env: Env): Promise<Response> {
   await checkPassword(request, env, user, authKey);
   const cookie = await createSession(request, env, user.id);
   return json(accountPayload(user), 200, { 'Set-Cookie': cookie });
+}
+
+/**
+ * POST /api/auth/resume -> { share }
+ * Called by a device that kept its vault keys ("keep me signed in"). Slides
+ * the session expiry forward and returns the device share: half of the key
+ * that wraps the stored vault keys. It is derived from the session, so the
+ * stored keys become useless once the session ends (sign-out, expiry,
+ * password change elsewhere, account deletion).
+ */
+export async function resume(request: Request, env: Env): Promise<Response> {
+  const { user, token, expiresAt } = await requireSession(request, env);
+  const share = toBase64(await hmac(env, 'device-share', utf8(user.sessionHash)));
+  const now = Date.now();
+  if (expiresAt - now > SESSION_TTL_MS - SESSION_RENEW_AFTER_MS) return json({ share });
+  await env.DB.prepare('UPDATE sessions SET expires_at = ? WHERE token_hash = ?')
+    .bind(now + SESSION_TTL_MS, user.sessionHash)
+    .run();
+  return json({ share }, 200, {
+    'Set-Cookie': sessionCookie(request, token, SESSION_TTL_MS / 1000),
+  });
 }
 
 /** POST /api/auth/logout — always succeeds and clears the cookie. */
