@@ -19,7 +19,9 @@ export type IconName =
   | 'sliders'
   | 'lock'
   | 'trash'
-  | 'archive';
+  | 'archive'
+  | 'history'
+  | 'user';
 
 interface Props {
   name: IconName;
@@ -114,6 +116,18 @@ const PATHS: Record<IconName, ReactNode> = {
       <line x1="14" x2="14" y1="2" y2="6" />
       <line x1="8" x2="8" y1="10" y2="14" />
       <line x1="16" x2="16" y1="18" y2="22" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5M12 7v5l3 2" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
     </>
   ),
 };

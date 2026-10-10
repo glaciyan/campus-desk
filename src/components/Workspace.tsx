@@ -9,6 +9,8 @@ import TopBar from './TopBar';
 import TableView from './TableView';
 import CalendarView from './CalendarView';
 import SecurityDialog from './SecurityDialog';
+import HistoryDialog from './HistoryDialog';
+import type { ChainHead } from '../../shared/protocol';
 import ImportDialog from './ImportDialog';
 import type { ParsedTask } from '../lib/importParse';
 import { exportTasks } from '../lib/exportTasks';
@@ -30,20 +32,64 @@ function fireConfetti() {
   });
 }
 
+/**
+ * Why the server state was not merged automatically:
+ * - overlap: both sides edited the same entities
+ * - rollback: the server chain does not extend what this device saw
+ *   (restored from a backup, wiped, or tampered with)
+ * - integrity: server entries failed signature/decryption checks
+ */
+export interface ConflictInfo {
+  reason: 'overlap' | 'rollback' | 'integrity';
+  head: ChainHead;
+  theirs: AppData | null;
+}
+
+export interface HistoryRow {
+  seq: number;
+  createdAt: number;
+  description: string;
+  verified: boolean;
+}
+
+export interface AccountActions {
+  username: string;
+  /** False for local-only builds (no server account). */
+  synced: boolean;
+  onLock: () => void;
+  onSignOut: () => void;
+  onChangePassword: (current: string, next: string) => Promise<void>;
+  onDeleteAccount: (password: string) => Promise<void>;
+}
+
+export interface HistoryActions {
+  load: (before?: number) => Promise<{ rows: HistoryRow[]; more: boolean }>;
+  loadVersion: (seq: number) => Promise<AppData>;
+}
+
+const CONFLICT_TEXT: Record<ConflictInfo['reason'], string> = {
+  overlap:
+    'Some of your changes clash with changes made on another device. Your local edits are kept until you choose.',
+  rollback:
+    'The server holds an older or different version than this device last saw (restored from a backup, or tampered with). Your local copy is kept until you choose.',
+  integrity:
+    'Data on the server failed its integrity check and was ignored. Your local copy is kept; you can overwrite the server with it.',
+};
+
 interface Props {
   data: AppData;
   setData: Dispatch<SetStateAction<AppData | null>>;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  onLock: () => void;
-  onChangePassword: (current: string, next: string) => Promise<void>;
+  account: AccountActions;
+  history: HistoryActions | null;
   onDraggingChange?: (dragging: boolean) => void;
-  conflictActive: boolean;
+  conflict: ConflictInfo | null;
   onConflictKeepMine: () => void;
   onConflictTakeTheirs: () => void;
 }
 
-export default function Workspace({ data, setData, theme, onToggleTheme, onLock, onChangePassword, onDraggingChange, conflictActive, onConflictKeepMine, onConflictTakeTheirs }: Props) {
+export default function Workspace({ data, setData, theme, onToggleTheme, account, history, onDraggingChange, conflict, onConflictKeepMine, onConflictTakeTheirs }: Props) {
   const update = (fn: (d: AppData) => AppData) => setData((d) => (d === null ? d : fn(d)));
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -56,6 +102,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
   const [managerOpen, setManagerOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const activeSemester =
     data.semesters.find((s) => s.id === data.activeSemesterId) ?? data.semesters[0];
@@ -353,6 +400,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
         onCourseFilterChange={toggleCourseFilter}
         onOpenManager={() => setManagerOpen(true)}
         onOpenSecurity={() => setSecurityOpen(true)}
+        onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
       />
       <div className="app__body">
         <TopBar
@@ -365,25 +413,25 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
           onQueryChange={setQuery}
           theme={theme}
           onToggleTheme={onToggleTheme}
-          onLock={onLock}
+          onLock={account.onLock}
           onNewTask={() => openNewTask('todo')}
           onOpenImport={() => setImportOpen(true)}
           onExport={exportAll}
         />
-        {conflictActive && (
-          <div className="conflictbar">
-            <span className="conflictbar__text">
-              Some of your changes clash with changes made on another device. Your local edits
-              are kept until you choose.
-            </span>
-            <button type="button" className="btn btn--small" onClick={onConflictTakeTheirs}>
-              Load their version
-            </button>
+        {conflict && (
+          <div className="conflictbar" role="alert">
+            <span className="conflictbar__text">{CONFLICT_TEXT[conflict.reason]}</span>
+            {conflict.theirs && (
+              <button type="button" className="btn btn--small" onClick={onConflictTakeTheirs}>
+                Load server version
+              </button>
+            )}
             <button type="button" className="btn btn--small btn--primary" onClick={onConflictKeepMine}>
-              Keep my changes
+              {conflict.reason === 'overlap' ? 'Keep my changes' : 'Keep my copy'}
             </button>
           </div>
         )}
+
         <main className="app__main">
           {view === 'kanban' ? (
             <Board
@@ -446,11 +494,20 @@ export default function Workspace({ data, setData, theme, onToggleTheme, onLock,
       )}
 
       {securityOpen && (
-        <SecurityDialog
-          onClose={() => setSecurityOpen(false)}
-          onChangePassword={onChangePassword}
+        <SecurityDialog account={account} onClose={() => setSecurityOpen(false)} />
+      )}
+
+      {historyOpen && history && (
+        <HistoryDialog
+          history={history}
+          onClose={() => setHistoryOpen(false)}
+          onRestore={(restored) => {
+            update(() => restored);
+            setHistoryOpen(false);
+          }}
         />
       )}
+
 
       {importOpen && (
         <ImportDialog

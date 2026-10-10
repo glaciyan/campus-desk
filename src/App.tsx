@@ -2,43 +2,79 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppData } from './types';
 import { seed } from './seed';
 import {
-  createVault,
-  decryptJson,
-  decryptVault,
-  encryptData,
-  encryptJson,
-  exportKey,
-  importCachedKey,
-  unlockVault,
+  EMPTY_HEAD,
+  isValidUsername,
+  normalizeUsername,
+  type ChainHead,
+} from '../shared/protocol';
+import {
+  deriveAccountSecrets,
+  exportVaultKeys,
+  generateVaultKeys,
+  importVaultKeys,
+  IntegrityError,
+  KDF_ITERATIONS,
+  newSalt,
+  openEntry,
+  openLocal,
+  sealEntry,
+  sealLocal,
+  unwrapVaultKeys,
+  wrapVaultKeys,
   WrongPasswordError,
+  type VaultKeys,
 } from './lib/crypto';
 import {
-  clearLegacyData,
-  loadLegacyData,
-  loadVault,
-  saveVault,
-  type StoredVault,
+  hasAnyAccount,
+  lastUsername,
+  loadAccount,
+  loadState,
+  purgeObsoleteStorage,
+  removeAccount,
+  saveAccount,
+  saveState,
+  type LocalAccount,
 } from './lib/vault';
-import { clearCachedKey, loadCachedKey, saveCachedKey } from './lib/keycache';
+import { clearCachedKeys, loadCachedKeys, saveCachedKeys } from './lib/keycache';
 import {
+  ApiError,
+  changePassword,
+  deleteAccount,
+  fetchHistory,
+  fetchKdfParams,
   fetchRemoteState,
+  fetchStateAt,
   isRemoteConfigured,
-  pushRemoteDelta,
-  pushRemoteSnapshot,
-  snapshotToVault,
-  SnapshotRequiredError,
+  login,
+  logout,
+  OfflineError,
+  pushEntry,
+  SessionExpiredError,
+  signup,
   SyncConflictError,
   type RemoteState,
 } from './lib/remote';
-import { applyDelta, applyDeltas, diffAppData, overlaps, summarizeDelta, type VaultDelta } from './lib/sync';
+import { ChainBreakError, openChain } from './lib/chain';
+import {
+  applyDelta,
+  describeDelta,
+  describeSnapshot,
+  diffAppData,
+  overlaps,
+  summarizeDelta,
+  type VaultDelta,
+} from './lib/sync';
 import { syncDebug } from './lib/debug';
-import Workspace from './components/Workspace';
-import VaultGate from './components/VaultGate';
+import Workspace, { type ConflictInfo, type HistoryRow } from './components/Workspace';
+import VaultGate, { type GateMode } from './components/VaultGate';
 
 // A delta is replaced by a full snapshot when it grows to this share of the
-// whole payload, or when this many deltas piled up since the last snapshot.
+// whole payload, when this many deltas piled up since the last snapshot, or
+// when the last snapshot is older than a day (snapshots are the restore
+// points of the version history).
 const SNAPSHOT_SIZE_SHARE = 0.5;
 const SNAPSHOT_DELTA_LIMIT = 100;
+const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'study-kanban.theme';
@@ -47,6 +83,45 @@ function initialTheme(): Theme {
   const saved = localStorage.getItem(THEME_KEY);
   if (saved === 'light' || saved === 'dark') return saved;
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+interface Session {
+  account: LocalAccount;
+  keys: VaultKeys;
+}
+
+/** No local copy and no server to download one from. */
+class OfflineNoDataError extends Error {}
+
+function authErrorMessage(err: unknown): string {
+  if (err instanceof WrongPasswordError) return 'Wrong username or password.';
+  if (err instanceof OfflineNoDataError) {
+    return "Can't reach the server to download your tasks. Try again when you're online.";
+  }
+  if (err instanceof OfflineError) return "Can't reach the server. Check your connection.";
+  if (err instanceof IntegrityError || err instanceof ChainBreakError) {
+    return 'Your data on the server failed its integrity check, so it was not loaded.';
+  }
+  if (err instanceof DOMException && err.name === 'NotSupportedError') {
+    return 'This browser lacks the required cryptography (Ed25519). Please update it.';
+  }
+  if (err instanceof ApiError) {
+    switch (err.code) {
+      case 'invalid_credentials':
+        return 'Wrong username or password.';
+      case 'rate_limited':
+        return `Too many attempts. Try again in ${Math.ceil((err.retryAfter ?? 60) / 60)} min.`;
+      case 'invalid_username':
+        return 'Usernames are 3–32 characters: letters, digits, dots, dashes or underscores.';
+      case 'username_taken':
+        return 'That username is taken.';
+      case 'signup_disabled':
+        return 'Sign-up is closed on this server.';
+      case 'invalid_invite':
+        return 'That invite code is not valid.';
+    }
+  }
+  return 'Something went wrong. Please try again.';
 }
 
 export default function App() {
@@ -58,265 +133,273 @@ export default function App() {
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
 
-  const [hasVault, setHasVault] = useState(false);
-  const [hasLegacyData] = useState(() => loadLegacyData() !== null);
+  const [gateMode, setGateMode] = useState<GateMode>(() =>
+    hasAnyAccount() || remoteEnabled ? 'signin' : 'signup'
+  );
   const [data, setData] = useState<AppData | null>(null);
+  const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
   const [dragging, setDragging] = useState(false);
-  // Raised when local edits collide with server edits on the same entities.
-  // `theirs` is the decrypted server state; null means it could not be
-  // decrypted here (the vault was re-keyed elsewhere, e.g. password change).
-  const [conflict, setConflict] = useState<{ revision: number; theirs: AppData | null } | null>(
-    null
-  );
+  // Raised when the server state cannot simply be merged: overlapping edits,
+  // a chain that does not extend ours (rollback/fork) or failed integrity
+  // checks. Local edits are kept until the user chooses.
+  const [conflict, setConflictState] = useState<ConflictInfo | null>(null);
 
-  const keyRef = useRef<CryptoKey | null>(null);
-  const metaRef = useRef<{ salt: string; iterations: number } | null>(null);
-  // Server revision the locally applied state is based on.
-  const versionRef = useRef(0);
-  // Revision of the snapshot currently stored on the server (compaction info).
-  const snapshotSeqRef = useRef(0);
-  // The local state as of versionRef — the base every delta is diffed against.
+  const sessionRef = useRef<Session | null>(null);
+  // Server chain head the locally applied state is based on.
+  const headRef = useRef<ChainHead>(EMPTY_HEAD);
+  // Latest server snapshot (compaction / restore-point heuristic).
+  const latestSnapshotRef = useRef({ seq: 0, createdAt: 0 });
+  // The state as of headRef — the base every delta is diffed against.
   const baseRef = useRef<AppData | null>(null);
   const dataRef = useRef<AppData | null>(null);
   const dirtyRef = useRef(false);
   const savingRef = useRef(false);
-  // Remote updates fetched at boot but not applied yet; they need the key,
-  // which only exists after unlock or a cached-key silent unlock.
-  const pendingRemoteRef = useRef<RemoteState | null>(null);
+  const conflictRef = useRef<ConflictInfo | null>(null);
 
   dataRef.current = data;
 
-  // Keeps the local encrypted cache a full snapshot of the current state, so
-  // the app keeps working offline regardless of the delta protocol.
-  const persistLocal = useCallback(async (state: AppData, revision: number) => {
-    const key = keyRef.current;
-    const meta = metaRef.current;
-    if (!key || !meta) return;
-    const vault = await encryptData(key, state, meta.salt, meta.iterations);
-    saveVault(vault, revision);
+  const setConflict = useCallback((value: ConflictInfo | null) => {
+    conflictRef.current = value;
+    setConflictState(value);
   }, []);
 
-  // Applies updates fetched at boot on top of the just-decrypted local state.
-  const applyPending = useCallback(
-    async (decrypted: AppData) => {
-      const remote = pendingRemoteRef.current;
-      const key = keyRef.current;
-      if (!remote || !key) {
-        baseRef.current = decrypted;
-        setData(decrypted);
-        return;
-      }
-      pendingRemoteRef.current = null;
-      try {
-        const deltas: VaultDelta[] = [];
-        for (const d of remote.deltas) {
-          deltas.push(JSON.parse(await decryptJson(d, key)) as VaultDelta);
-        }
-        syncDebug(
-          `applied ${deltas.length} pending delta(s): ${deltas.map(summarizeDelta).join(' | ')}`,
-          `revision -> ${remote.revision}`
-        );
-        const state = applyDeltas(decrypted, deltas);
-        versionRef.current = remote.revision;
-        snapshotSeqRef.current = remote.snapshotSeq;
-        baseRef.current = state;
-        dirtyRef.current = false;
-        setData(state);
-        await persistLocal(state, remote.revision);
-      } catch {
-        syncDebug('pending server deltas failed to decrypt with this key; keeping local state');
-        // The server state does not decrypt with this key (re-keyed
-        // elsewhere): keep the local state; the next resync retries.
-        baseRef.current = decrypted;
-        setData(decrypted);
-      }
-    },
-    [persistLocal]
-  );
+  const showState = useCallback((state: AppData | null) => {
+    dataRef.current = state;
+    setData(state);
+  }, []);
 
-  // Adopts a decrypted server state as the current, synced state.
+  // Keeps the local encrypted cache current: the synced base plus any
+  // unsynced edits, so they survive reloads and still get pushed later.
+  const persistLocal = useCallback(async () => {
+    const session = sessionRef.current;
+    if (!session) return;
+    const { account, keys } = session;
+    const base = baseRef.current;
+    const current = dataRef.current;
+    saveState(account.userId, {
+      head: headRef.current,
+      latestSnapshot: latestSnapshotRef.current,
+      base: base ? await sealLocal(keys, account.userId, base) : null,
+      current: current && current !== base ? await sealLocal(keys, account.userId, current) : null,
+    });
+  }, []);
+
+  const lock = useCallback(() => {
+    sessionRef.current = null;
+    baseRef.current = null;
+    headRef.current = EMPTY_HEAD;
+    dirtyRef.current = false;
+    clearCachedKeys();
+    showState(null);
+    setConflict(null);
+    setError(null);
+  }, [showState, setConflict]);
+
+  const expireSession = useCallback(() => {
+    syncDebug('session expired; locking');
+    lock();
+    setGateMode('signin');
+    setNotice(
+      'Your session ended (expired, or the password was changed). Sign in again to keep syncing. Unsynced changes are kept on this device.'
+    );
+  }, [lock]);
+
   const adoptState = useCallback(
-    async (state: AppData, revision: number) => {
-      syncDebug(`adopted server state (${state.tasks.length} tasks) at revision ${revision}`);
-      versionRef.current = revision;
+    async (state: AppData, head: ChainHead) => {
+      syncDebug(`adopted server state (${state.tasks.length} tasks) at seq ${head.seq}`);
+      headRef.current = head;
       baseRef.current = state;
       dirtyRef.current = false;
       setConflict(null);
-      setData(state);
-      await persistLocal(state, revision);
+      showState(state);
+      await persistLocal();
     },
-    [persistLocal]
+    [persistLocal, setConflict, showState]
   );
 
-  // Rebuilds the full server state: its snapshot (when we are behind it)
-  // plus every delta since our revision.
-  const decryptRemoteState = useCallback(async (state: RemoteState, key: CryptoKey) => {
-    let base: AppData;
-    if (state.snapshot) {
-      syncDebug(`pull: decrypting snapshot at seq ${state.snapshot.seq}`);
-      const vault = snapshotToVault(state, state.snapshot);
-      metaRef.current = { salt: vault.salt, iterations: vault.iterations };
-      base = await decryptVault(vault, key);
-    } else {
-      const localBase = baseRef.current;
-      if (!localBase) throw new WrongPasswordError();
-      base = localBase;
+  /** The full server state, verified from scratch; null if unavailable. */
+  const loadFullRemote = useCallback(async () => {
+    const session = sessionRef.current;
+    if (!session) return null;
+    try {
+      const remote = await fetchRemoteState(0);
+      if (!remote) return null;
+      const opened = await openChain(
+        session.keys,
+        session.account.userId,
+        EMPTY_HEAD,
+        null,
+        remote.snapshot,
+        remote.deltas,
+        remote.head
+      );
+      latestSnapshotRef.current = remote.latestSnapshot;
+      return opened;
+    } catch {
+      return null;
     }
-    const deltas: VaultDelta[] = [];
-    for (const d of state.deltas) {
-      deltas.push(JSON.parse(await decryptJson(d, key)) as VaultDelta);
-    }
-    if (deltas.length) {
-      syncDebug(`pull: applied ${deltas.length} delta(s): ${deltas.map(summarizeDelta).join(' | ')}`);
-    }
-    return applyDeltas(base, deltas);
   }, []);
 
-  // The server moved past our revision. Fetch what we missed and either merge
+  /**
+   * Verifies a server response against our head. Returns the resulting
+   * state, or raises the matching conflict banner and returns null.
+   */
+  const verifyRemote = useCallback(
+    async (remote: RemoteState) => {
+      const session = sessionRef.current;
+      if (!session) return null;
+      try {
+        const opened = await openChain(
+          session.keys,
+          session.account.userId,
+          headRef.current,
+          baseRef.current,
+          remote.snapshot,
+          remote.deltas,
+          remote.head
+        );
+        latestSnapshotRef.current = remote.latestSnapshot;
+        return opened;
+      } catch (err) {
+        if (err instanceof ChainBreakError) {
+          syncDebug(`server chain does not extend ours: ${err.message}`);
+          const full = await loadFullRemote();
+          setConflict({
+            reason: 'rollback',
+            head: full?.head ?? remote.head,
+            theirs: full?.state ?? null,
+          });
+        } else {
+          syncDebug('server entries failed verification', err);
+          setConflict({ reason: 'integrity', head: remote.head, theirs: null });
+        }
+        return null;
+      }
+    },
+    [loadFullRemote, setConflict]
+  );
+
+  // The server moved past our head. Fetch what we missed and either merge
   // automatically (disjoint edits) or raise the banner when both sides
   // touched the same entities — never silently drop either side.
   const resolveConflict = useCallback(
     async (localState: AppData) => {
-      const key = keyRef.current;
       const base = baseRef.current;
-      if (!key || !base) return;
+      if (!sessionRef.current || !base) return;
       let remote: RemoteState | null;
       try {
-        remote = await fetchRemoteState(versionRef.current);
-      } catch {
-        syncDebug('conflict handling: server unreachable; retry on next save');
+        remote = await fetchRemoteState(headRef.current.seq);
+      } catch (err) {
+        if (err instanceof SessionExpiredError) expireSession();
         return; // Server unreachable; the next save retries the push.
       }
       if (!remote) {
-        syncDebug('conflict handling: server has no vault row; next save recreates it');
-        // The server lost its vault row; the next save recreates it at rev 0.
-        versionRef.current = 0;
-        snapshotSeqRef.current = 0;
+        // The server has no data although we synced before.
+        setConflict({ reason: 'rollback', head: EMPTY_HEAD, theirs: null });
         return;
       }
-      let theirs: AppData;
-      try {
-        theirs = await decryptRemoteState(remote, key);
-      } catch {
-        syncDebug('conflict handling: server state undecryptable with this key; raising banner');
-        // The server state does not decrypt with this key (password changed
-        // elsewhere). Keep local state and let the user decide.
-        setConflict({ revision: remote.revision, theirs: null });
-        return;
-      }
-      snapshotSeqRef.current = remote.snapshotSeq;
+      const opened = await verifyRemote(remote);
+      if (!opened) return;
+      const theirs = opened.state;
       const mine = diffAppData(base, localState);
       const server = diffAppData(base, theirs);
       if (overlaps(mine, server ? [server] : [])) {
         syncDebug(
-          'conflict handling: edits overlap ->',
+          'conflict: edits overlap ->',
           `mine ${mine ? summarizeDelta(mine) : '(none)'},`,
-          `server ${server ? summarizeDelta(server) : '(none)'}; raising banner`
+          `server ${server ? summarizeDelta(server) : '(none)'}`
         );
-        setConflict({ revision: remote.revision, theirs });
+        setConflict({ reason: 'overlap', head: opened.head, theirs });
         return;
       }
       // Disjoint edits: fast-forward the base to the server state and replay
       // our edits on top; the debounced autosave pushes the combined delta.
-      syncDebug(
-        'conflict handling: edits disjoint -> merging,',
-        `server ${server ? summarizeDelta(server) : '(no changes)'},`,
-        `keeping ${mine ? summarizeDelta(mine) : '(no local edits)'}`
-      );
+      syncDebug('conflict: edits disjoint -> merging');
       const merged = mine ? applyDelta(theirs, mine) : theirs;
-      versionRef.current = remote.revision;
+      headRef.current = opened.head;
       baseRef.current = theirs;
       dirtyRef.current = mine !== null;
       setConflict(null);
-      setData(merged);
-      await persistLocal(merged, remote.revision);
+      showState(merged);
+      await persistLocal();
     },
-    [decryptRemoteState, persistLocal]
+    [expireSession, verifyRemote, setConflict, showState, persistLocal]
   );
 
-  // Encrypt and persist the current data. Only the entities that changed
-  // since the last synced state are pushed; a full snapshot goes out on the
-  // first save, on compaction, or when a delta would be nearly as big.
+  // Encrypt, sign and push what changed since the synced base: a delta, or a
+  // full snapshot on the first save, on compaction, or when forced.
   const runSave = useCallback(
     async (keepalive = false, forceSnapshot = false) => {
-      const key = keyRef.current;
-      const meta = metaRef.current;
+      const session = sessionRef.current;
       const current = dataRef.current;
-      if (!key || !meta || !current || savingRef.current) return;
+      if (!session || !current || savingRef.current) return;
       savingRef.current = true;
       try {
-        // The local cache stays a full encrypted snapshot of the state.
-        const vault = await encryptData(key, current, meta.salt, meta.iterations);
-        saveVault(vault, versionRef.current);
-
-        if (!remoteEnabled) return;
-
-        let delta: VaultDelta | null = baseRef.current
-          ? diffAppData(baseRef.current, current)
-          : { snapshot: current };
-        if (forceSnapshot) {
-          delta = { snapshot: current };
-        } else if (delta && !delta.snapshot) {
-          const deltaBytes = JSON.stringify(delta).length;
-          const fullBytes = JSON.stringify(current).length;
-          const sinceSnapshot = versionRef.current - snapshotSeqRef.current;
-          if (
-            deltaBytes > fullBytes * SNAPSHOT_SIZE_SHARE ||
-            sinceSnapshot > SNAPSHOT_DELTA_LIMIT
-          ) {
-            delta = { snapshot: current };
-          }
-        }
-        if (!delta) {
-          // Content matches the synced base; the local cache is already saved.
-          syncDebug(`save: content matches base revision ${versionRef.current}; nothing to push`);
+        if (!remoteEnabled) {
           baseRef.current = current;
           dirtyRef.current = false;
+          await persistLocal();
           return;
         }
+        await persistLocal();
+        // While the banner is up the user has to choose first.
+        if (conflictRef.current && !forceSnapshot) return;
 
+        const base = baseRef.current;
+        const head = headRef.current;
+        const delta: VaultDelta | null = base ? diffAppData(base, current) : null;
+        let snapshot = forceSnapshot || !base || head.seq === 0;
+        if (!snapshot && !delta) {
+          baseRef.current = current;
+          dirtyRef.current = false;
+          await persistLocal();
+          return;
+        }
+        if (!snapshot && delta) {
+          const latest = latestSnapshotRef.current;
+          snapshot =
+            JSON.stringify(delta).length > JSON.stringify(current).length * SNAPSHOT_SIZE_SHARE ||
+            head.seq - latest.seq > SNAPSHOT_DELTA_LIMIT ||
+            Date.now() - latest.createdAt > SNAPSHOT_MAX_AGE_MS;
+        }
+
+        const entry = await sealEntry(
+          session.keys,
+          session.account.userId,
+          head.seq + 1,
+          snapshot ? 'snapshot' : 'delta',
+          head.hash,
+          snapshot ? current : delta
+        );
         syncDebug(
-          `save: pushing ${summarizeDelta(delta)}`,
-          `(plaintext ${JSON.stringify(delta).length}b, base revision ${versionRef.current})`
+          `save: pushing ${snapshot ? 'snapshot' : summarizeDelta(delta!)} on seq ${head.seq}`
         );
         const pushed = current;
-        const settle = (revision: number, snapshot: boolean) => {
-          versionRef.current = revision;
-          if (snapshot) snapshotSeqRef.current = revision;
+        try {
+          const newHead = await pushEntry(entry, keepalive);
+          headRef.current = newHead;
+          if (snapshot) latestSnapshotRef.current = { seq: newHead.seq, createdAt: Date.now() };
           baseRef.current = pushed;
           dirtyRef.current = dataRef.current !== pushed;
-          saveVault(vault, revision);
           setConflict(null);
-        };
-        try {
-          const revision = delta.snapshot
-            ? await pushRemoteSnapshot(vault, versionRef.current, keepalive)
-            : await pushRemoteDelta(await encryptJson(key, delta), versionRef.current, keepalive);
-          syncDebug(`save: synced, revision ${versionRef.current} -> ${revision}`);
-          settle(revision, Boolean(delta.snapshot));
+          await persistLocal();
         } catch (err) {
-          if (err instanceof SyncConflictError) {
-            await resolveConflict(pushed);
-          } else if (err instanceof SnapshotRequiredError) {
-            // The server has no vault row (fresh or reset): a delta has
-            // nothing to apply to, so establish our state as the snapshot.
-            syncDebug('save: server has no base state; pushing full snapshot instead');
-            const revision = await pushRemoteSnapshot(vault, 0, keepalive);
-            settle(revision, true);
-          }
-          // Other failures: the local cache saved above keeps the data;
-          // the next save retries the push.
+          if (err instanceof SyncConflictError) await resolveConflict(pushed);
+          else if (err instanceof SessionExpiredError) expireSession();
+          else syncDebug('save: push failed, retrying on the next save', err);
         }
-      } catch {
+      } catch (err) {
         // Encryption failure: keep the app usable in memory.
+        syncDebug('save failed', err);
       } finally {
         savingRef.current = false;
       }
     },
-    [remoteEnabled, persistLocal, resolveConflict]
+    [remoteEnabled, persistLocal, resolveConflict, expireSession, setConflict]
   );
 
   // Autosave, debounced and paused while dragging a card: rapid intermediate
@@ -328,22 +411,23 @@ export default function App() {
       void runSave();
     }, 600);
     return () => clearTimeout(timer);
-  }, [data, dragging, remoteEnabled, runSave]);
+  }, [data, dragging, runSave]);
 
   const keepMine = useCallback(async () => {
-    if (!conflict) return;
-    syncDebug(`conflict: keep mine — overwriting server at revision ${conflict.revision}`);
-    // Overwrite the server, basing the write on its current revision.
-    versionRef.current = conflict.revision;
+    const current = conflictRef.current;
+    if (!current) return;
+    syncDebug(`conflict: keep mine — writing a snapshot on server seq ${current.head.seq}`);
+    headRef.current = current.head;
     setConflict(null);
     await runSave(false, true);
-  }, [conflict, runSave]);
+  }, [runSave, setConflict]);
 
   const takeTheirs = useCallback(async () => {
-    if (!conflict?.theirs) return;
+    const current = conflictRef.current;
+    if (!current?.theirs) return;
     syncDebug('conflict: load theirs — discarding local edits');
-    await adoptState(conflict.theirs, conflict.revision);
-  }, [conflict, adoptState]);
+    await adoptState(current.theirs, current.head);
+  }, [adoptState]);
 
   // Pull-on-focus: when the tab becomes visible, flush pending local edits and
   // pull only what changed on the server. Disjoint remote deltas merge right
@@ -355,32 +439,31 @@ export default function App() {
         if (dirtyRef.current) void runSave(true);
         return;
       }
-      if (!keyRef.current || !dataRef.current || savingRef.current || dragging) return;
-      try {
-        if (dirtyRef.current) await runSave();
-      } catch {
-        return;
-      }
-      if (savingRef.current) return;
+      if (!sessionRef.current || !dataRef.current || savingRef.current || dragging) return;
+      if (conflictRef.current) return;
+      if (dirtyRef.current) await runSave();
+      if (savingRef.current || !sessionRef.current) return;
       let remote: RemoteState | null;
       try {
-        remote = await fetchRemoteState(versionRef.current);
-      } catch {
+        remote = await fetchRemoteState(headRef.current.seq);
+      } catch (err) {
+        if (err instanceof SessionExpiredError) expireSession();
         return;
       }
-      if (!remote || remote.revision === versionRef.current) return;
-      const key = keyRef.current;
-      if (!key) return;
+      if (!remote) {
+        if (headRef.current.seq > 0) {
+          setConflict({ reason: 'rollback', head: EMPTY_HEAD, theirs: null });
+        }
+        return;
+      }
+      const head = headRef.current;
+      if (remote.head.seq === head.seq && remote.head.hash === head.hash) return;
       if (dirtyRef.current) {
-        await resolveConflict(dataRef.current);
+        await resolveConflict(dataRef.current!);
         return;
       }
-      try {
-        const theirs = await decryptRemoteState(remote, key);
-        await adoptState(theirs, remote.revision);
-      } catch {
-        // Server state undecryptable with this key: keep local state.
-      }
+      const opened = await verifyRemote(remote);
+      if (opened) await adoptState(opened.state, opened.head);
     };
     document.addEventListener('visibilitychange', resync);
     window.addEventListener('focus', resync);
@@ -388,162 +471,354 @@ export default function App() {
       document.removeEventListener('visibilitychange', resync);
       window.removeEventListener('focus', resync);
     };
-  }, [remoteEnabled, dragging, runSave, resolveConflict, decryptRemoteState, adoptState]);
+  }, [remoteEnabled, dragging, runSave, resolveConflict, verifyRemote, adoptState, expireSession, setConflict]);
 
-  // Boot: resolve the vault (remote wins when configured), then silently
-  // unlock from the session key cache when possible.
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      let stored: StoredVault | null = loadVault();
+  /**
+   * Opens an account's vault once its keys are unwrapped: local encrypted
+   * cache first, then whatever the server has on top. `fresh` seeds a brand
+   * new account.
+   */
+  const enterVault = useCallback(
+    async (account: LocalAccount, keys: VaultKeys, fresh?: AppData) => {
+      sessionRef.current = { account, keys };
+      setUsername(account.username);
+      setNotice(null);
+
+      let head = EMPTY_HEAD;
+      let latestSnapshot = { seq: 0, createdAt: 0 };
+      let base: AppData | null = null;
+      let current: AppData | null = null;
+      const stored = loadState(account.userId);
+      if (stored?.base) {
+        try {
+          base = await openLocal<AppData>(keys, account.userId, stored.base);
+          current = stored.current
+            ? await openLocal<AppData>(keys, account.userId, stored.current)
+            : base;
+          head = stored.head;
+          latestSnapshot = stored.latestSnapshot;
+        } catch {
+          syncDebug('local cache unreadable with these keys; ignoring it');
+          base = current = null;
+        }
+      } else if (stored?.current) {
+        // Never synced (e.g. created offline): only unsynced edits exist.
+        current = await openLocal<AppData>(keys, account.userId, stored.current).catch(() => null);
+      }
+      headRef.current = head;
+      latestSnapshotRef.current = latestSnapshot;
+      baseRef.current = base;
+
+      let initial = current;
+      let pendingConflict: ConflictInfo | null = null;
+      let needsMerge = false;
       if (remoteEnabled) {
+        let remote: RemoteState | null | undefined;
         try {
-          const remote = await fetchRemoteState(stored?.revision ?? 0);
-          if (remote) {
-            syncDebug(
-              `boot: local revision ${stored?.revision ?? 0}, server revision ${remote.revision},`,
-              `${remote.deltas.length} new delta(s)`,
-              remote.snapshot ? `+ snapshot at seq ${remote.snapshot.seq}` : ''
+          remote = await fetchRemoteState(head.seq);
+        } catch (err) {
+          if (!(err instanceof OfflineError)) throw err;
+          remote = undefined;
+        }
+        if (remote === undefined) {
+          if (!initial) throw new OfflineNoDataError();
+        } else if (remote === null) {
+          if (head.seq > 0) pendingConflict = { reason: 'rollback', head: EMPTY_HEAD, theirs: null };
+          if (!initial) initial = fresh ?? seed();
+        } else {
+          try {
+            const opened = await openChain(
+              keys,
+              account.userId,
+              head,
+              base,
+              remote.snapshot,
+              remote.deltas,
+              remote.head
             );
-            pendingRemoteRef.current = remote;
-            if (remote.snapshot) {
-              // The server compacted or re-keyed: its snapshot replaces the
-              // local cache so unlocking uses the current KDF params.
-              const snapVault = snapshotToVault(remote, remote.snapshot);
-              saveVault(snapVault, remote.snapshot.seq);
-              stored = { vault: snapVault, revision: remote.snapshot.seq };
+            latestSnapshotRef.current = remote.latestSnapshot;
+            if (!initial || initial === base) {
+              headRef.current = opened.head;
+              baseRef.current = opened.state;
+              initial = opened.state;
+            } else if (opened.head.seq !== head.seq) {
+              needsMerge = true; // unsynced local edits on an outdated base
             }
+          } catch (err) {
+            if (!initial) throw err;
+            pendingConflict = {
+              reason: err instanceof ChainBreakError ? 'rollback' : 'integrity',
+              head: remote.head,
+              theirs: null,
+            };
           }
-        } catch {
-          // Worker unreachable: fall back to the local encrypted cache.
         }
+      } else if (!initial) {
+        initial = fresh ?? seed();
       }
-      if (cancelled) return;
-      versionRef.current = stored?.revision ?? 0;
-      dirtyRef.current = false;
-      setHasVault(stored !== null);
 
-      if (stored && loadCachedKey()) {
+      dirtyRef.current = initial !== baseRef.current;
+      showState(initial);
+      await persistLocal();
+      if (pendingConflict?.reason === 'rollback') {
+        const full = await loadFullRemote();
+        pendingConflict = { ...pendingConflict, head: full?.head ?? pendingConflict.head, theirs: full?.state ?? null };
+      }
+      if (pendingConflict) setConflict(pendingConflict);
+      if (needsMerge) await resolveConflict(initial!);
+    },
+    [remoteEnabled, showState, persistLocal, loadFullRemote, setConflict, resolveConflict]
+  );
+
+  // Boot: silently reopen the vault from the per-tab key cache when possible.
+  const bootedRef = useRef(false);
+  useEffect(() => {
+    if (bootedRef.current) return;
+    bootedRef.current = true;
+    purgeObsoleteStorage();
+    (async () => {
+      const cached = loadCachedKeys();
+      const account = cached ? loadAccount(cached.username) : null;
+      if (cached && account && account.userId === cached.userId) {
         try {
-          const key = await importCachedKey(loadCachedKey()!);
-          const decrypted = await decryptVault(stored.vault, key);
-          if (cancelled) return;
-          keyRef.current = key;
-          metaRef.current = { salt: stored.vault.salt, iterations: stored.vault.iterations };
-          await applyPending(decrypted);
-        } catch {
-          clearCachedKey();
+          await enterVault(account, await importVaultKeys(cached.keys));
+        } catch (err) {
+          lock();
+          if (err instanceof SessionExpiredError) expireSession();
+          else setError(authErrorMessage(err));
         }
       }
-      if (!cancelled) setBooting(false);
+      setBooting(false);
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [remoteEnabled, applyPending]);
+  }, [enterVault, lock, expireSession]);
 
-  const handleSetup = useCallback(
-    async (password: string) => {
+  const remember = useCallback(async (account: LocalAccount, keys: VaultKeys) => {
+    saveAccount(account);
+    saveCachedKeys({
+      userId: account.userId,
+      username: account.username,
+      keys: await exportVaultKeys(keys),
+    });
+  }, []);
+
+  const handleSignIn = useCallback(
+    async (rawUsername: string, password: string) => {
+      const name = normalizeUsername(rawUsername);
       setBusy(true);
       setError(null);
+      setNotice(null);
       try {
-        const initial = loadLegacyData() ?? seed();
-        const { vault, key } = await createVault(password, initial);
-        clearLegacyData();
-        keyRef.current = key;
-        metaRef.current = { salt: vault.salt, iterations: vault.iterations };
-        saveCachedKey(await exportKey(key));
-
-        let revision = 0;
+        const local = loadAccount(name);
+        let account: LocalAccount;
+        let keys: VaultKeys;
+        const unlockLocally = async () => {
+          if (!local) throw new WrongPasswordError();
+          const secrets = await deriveAccountSecrets(password, local.salt, local.iterations);
+          keys = await unwrapVaultKeys(secrets.kek, local.keyBundle);
+          account = local;
+        };
         if (remoteEnabled) {
           try {
-            revision = await pushRemoteSnapshot(vault, 0);
+            const params = await fetchKdfParams(name);
+            const secrets = await deriveAccountSecrets(password, params.salt, params.iterations);
+            account = await login(name, secrets.authKey);
+            keys = await unwrapVaultKeys(secrets.kek, account.keyBundle);
           } catch (err) {
-            if (err instanceof SyncConflictError) {
-              setError('A vault already exists on the server. Reload the page to unlock it.');
-              return;
-            }
-            // Worker unreachable: the local vault stays the source until next sync.
+            // Offline: unlock with this device's copy of the key bundle.
+            if (!(err instanceof OfflineError) || !local) throw err;
+            await unlockLocally();
           }
+        } else {
+          await unlockLocally();
         }
-
-        versionRef.current = revision;
-        snapshotSeqRef.current = revision;
-        baseRef.current = initial;
-        dirtyRef.current = false;
-        saveVault(vault, revision);
-        setHasVault(true);
-        setData(initial);
-      } catch {
-        setError('Encryption failed. Please try again.');
-      } finally {
-        setBusy(false);
-      }
-    },
-    [remoteEnabled]
-  );
-
-  const handleUnlock = useCallback(
-    async (password: string) => {
-      const stored = loadVault();
-      if (!stored) return;
-      setBusy(true);
-      setError(null);
-      try {
-        const { key, data: decrypted } = await unlockVault(stored.vault, password);
-        keyRef.current = key;
-        metaRef.current = { salt: stored.vault.salt, iterations: stored.vault.iterations };
-        versionRef.current = stored.revision;
-        saveCachedKey(await exportKey(key));
-        await applyPending(decrypted);
+        await remember(account!, keys!);
+        await enterVault(account!, keys!);
       } catch (err) {
-        setError(
-          err instanceof WrongPasswordError ? 'Wrong password.' : 'Could not decrypt your data.'
-        );
+        lock();
+        setError(authErrorMessage(err));
       } finally {
         setBusy(false);
       }
     },
-    [applyPending]
+    [remoteEnabled, remember, enterVault, lock]
   );
 
-  const handleLock = useCallback(() => {
-    keyRef.current = null;
-    metaRef.current = null;
-    clearCachedKey();
-    setData(null);
-    setConflict(null);
-    setError(null);
+  const handleSignUp = useCallback(
+    async (rawUsername: string, password: string, inviteCode: string) => {
+      const name = normalizeUsername(rawUsername);
+      setError(null);
+      setNotice(null);
+      if (!isValidUsername(name)) {
+        setError(authErrorMessage(new ApiError(400, 'invalid_username')));
+        return;
+      }
+      if (!remoteEnabled && loadAccount(name)) {
+        setError(authErrorMessage(new ApiError(409, 'username_taken')));
+        return;
+      }
+      setBusy(true);
+      try {
+        const salt = newSalt();
+        const secrets = await deriveAccountSecrets(password, salt, KDF_ITERATIONS);
+        const keys = await generateVaultKeys();
+        const keyBundle = await wrapVaultKeys(secrets.kek, keys);
+        const userId = remoteEnabled
+          ? (
+              await signup({
+                username: name,
+                inviteCode,
+                salt,
+                iterations: KDF_ITERATIONS,
+                authKey: secrets.authKey,
+                keyBundle,
+                signPublicKey: keys.signPublicKey,
+              })
+            ).userId
+          : crypto.randomUUID();
+        const account: LocalAccount = {
+          userId,
+          username: name,
+          salt,
+          iterations: KDF_ITERATIONS,
+          keyBundle,
+          signPublicKey: keys.signPublicKey,
+        };
+        await remember(account, keys);
+        await enterVault(account, keys, seed());
+      } catch (err) {
+        lock();
+        setError(authErrorMessage(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [remoteEnabled, remember, enterVault, lock]
+  );
+
+  /** Checks a password against the account and returns its auth key. */
+  const verifyPassword = useCallback(async (password: string) => {
+    const session = sessionRef.current;
+    if (!session) throw new Error('Locked');
+    const { account } = session;
+    const secrets = await deriveAccountSecrets(password, account.salt, account.iterations);
+    await unwrapVaultKeys(secrets.kek, account.keyBundle); // throws WrongPasswordError
+    return secrets.authKey;
   }, []);
 
   const handleChangePassword = useCallback(
     async (current: string, next: string) => {
-      const stored = loadVault();
-      if (!stored) throw new Error('No vault');
-      // Throws WrongPasswordError if the current password does not match.
-      const { data: decrypted } = await unlockVault(stored.vault, current);
-      const { vault: newVault, key } = await createVault(next, decrypted);
-      keyRef.current = key;
-      metaRef.current = { salt: newVault.salt, iterations: newVault.iterations };
-
-      let revision = versionRef.current;
+      const session = sessionRef.current;
+      if (!session) throw new Error('Locked');
+      const authKey = await verifyPassword(current);
+      const salt = newSalt();
+      const secrets = await deriveAccountSecrets(next, salt, KDF_ITERATIONS);
+      const keyBundle = await wrapVaultKeys(secrets.kek, session.keys);
+      let updated: LocalAccount = { ...session.account, salt, iterations: KDF_ITERATIONS, keyBundle };
       if (remoteEnabled) {
         try {
-          // A new key invalidates every existing delta: push a full snapshot,
-          // which also clears the server's delta log.
-          revision = await pushRemoteSnapshot(newVault, versionRef.current);
+          updated = await changePassword({
+            authKey,
+            newAuthKey: secrets.authKey,
+            salt,
+            iterations: KDF_ITERATIONS,
+            keyBundle,
+          });
         } catch (err) {
-          if (err instanceof SyncConflictError) throw err;
-          // Offline: keep the local revision, it syncs on the next save.
+          if (err instanceof ApiError && err.code === 'invalid_credentials') {
+            throw new WrongPasswordError();
+          }
+          if (err instanceof SessionExpiredError) expireSession();
+          throw err;
         }
       }
-      versionRef.current = revision;
-      snapshotSeqRef.current = revision;
-      saveVault(newVault, revision);
-      saveCachedKey(await exportKey(key));
+      sessionRef.current = { account: updated, keys: session.keys };
+      saveAccount(updated);
     },
-    [remoteEnabled]
+    [remoteEnabled, verifyPassword, expireSession]
   );
+
+  const handleSignOut = useCallback(async () => {
+    const session = sessionRef.current;
+    if (!session) return;
+    if (dirtyRef.current) await runSave();
+    if (
+      dirtyRef.current &&
+      !window.confirm('Some changes have not reached the server yet and will be lost. Sign out anyway?')
+    ) {
+      return;
+    }
+    await logout().catch(() => undefined);
+    removeAccount(session.account);
+    lock();
+    setGateMode('signin');
+  }, [runSave, lock]);
+
+  const handleDeleteAccount = useCallback(
+    async (password: string) => {
+      const session = sessionRef.current;
+      if (!session) return;
+      const authKey = await verifyPassword(password);
+      if (remoteEnabled) {
+        try {
+          await deleteAccount(authKey);
+        } catch (err) {
+          if (err instanceof ApiError && err.code === 'invalid_credentials') {
+            throw new WrongPasswordError();
+          }
+          throw err;
+        }
+      }
+      removeAccount(session.account);
+      lock();
+      setGateMode(hasAnyAccount() || remoteEnabled ? 'signin' : 'signup');
+      setNotice('The account and all of its data were deleted.');
+    },
+    [remoteEnabled, verifyPassword, lock]
+  );
+
+  const loadHistory = useCallback(async (before?: number) => {
+    const session = sessionRef.current;
+    if (!session) throw new Error('Locked');
+    const { entries, oldestSeq } = await fetchHistory(before);
+    const rows: HistoryRow[] = [];
+    for (const item of entries) {
+      let description = item.kind === 'snapshot' ? 'Full save' : 'Change';
+      let verified = true;
+      if (item.entry) {
+        try {
+          const payload = await openEntry<unknown>(session.keys, session.account.userId, item.entry);
+          description =
+            item.kind === 'snapshot'
+              ? describeSnapshot(payload as AppData)
+              : describeDelta(payload as VaultDelta);
+        } catch {
+          verified = false;
+          description = 'Failed integrity check';
+        }
+      }
+      rows.push({ seq: item.seq, createdAt: item.createdAt, description, verified });
+    }
+    const last = entries.at(-1);
+    return { rows, more: last !== undefined && oldestSeq !== null && last.seq > oldestSeq };
+  }, []);
+
+  const loadVersion = useCallback(async (seq: number) => {
+    const session = sessionRef.current;
+    if (!session) throw new Error('Locked');
+    const { snapshot, deltas } = await fetchStateAt(seq);
+    const { state, head } = await openChain(
+      session.keys,
+      session.account.userId,
+      EMPTY_HEAD,
+      null,
+      snapshot,
+      deltas
+    );
+    if (head.seq !== seq) throw new ChainBreakError(`expected seq ${seq}, got ${head.seq}`);
+    return state;
+  }, []);
+
+  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 
   if (booting) {
     return (
@@ -556,13 +831,20 @@ export default function App() {
   if (!data) {
     return (
       <VaultGate
-        mode={hasVault ? 'unlock' : 'setup'}
+        mode={gateMode}
+        onModeChange={(mode) => {
+          setGateMode(mode);
+          setError(null);
+        }}
         busy={busy}
         error={error}
-        hasLegacyData={hasLegacyData}
-        onSubmit={(password) => (hasVault ? handleUnlock(password) : handleSetup(password))}
+        notice={notice}
+        initialUsername={lastUsername()}
+        remoteEnabled={remoteEnabled}
+        onSignIn={(u, p) => void handleSignIn(u, p)}
+        onSignUp={(u, p, invite) => void handleSignUp(u, p, invite)}
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={toggleTheme}
       />
     );
   }
@@ -575,11 +857,18 @@ export default function App() {
         setData(updater);
       }}
       theme={theme}
-      onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-      onLock={handleLock}
-      onChangePassword={handleChangePassword}
+      onToggleTheme={toggleTheme}
+      account={{
+        username,
+        synced: remoteEnabled,
+        onLock: lock,
+        onSignOut: () => void handleSignOut(),
+        onChangePassword: handleChangePassword,
+        onDeleteAccount: handleDeleteAccount,
+      }}
+      history={remoteEnabled ? { load: loadHistory, loadVersion } : null}
       onDraggingChange={setDragging}
-      conflictActive={conflict !== null}
+      conflict={conflict}
       onConflictKeepMine={() => void keepMine()}
       onConflictTakeTheirs={() => void takeTheirs()}
     />

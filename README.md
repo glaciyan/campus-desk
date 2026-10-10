@@ -3,33 +3,36 @@
 University todo app with an Airtable-inspired Kanban board (To do / Doing Today /
 Done), drag & drop, semester-based course management, deadline highlighting, a
 light/dark theme, task search, table view, confetti when a task is completed,
-and end-to-end encrypted sync to a Cloudflare Worker backed by D1.
+and multi-user accounts with end-to-end encrypted, tamper-evident sync to a
+Cloudflare Worker backed by D1.
 
 ## Stack
 
 - Vite + React 19 + TypeScript
 - @dnd-kit for drag & drop, canvas-confetti for the done animation
-- WebCrypto for E2EE: password -> PBKDF2-SHA256 (600k iterations) -> AES-256-GCM
-- Cloudflare Worker + D1 for encrypted vault storage (server sees only ciphertext)
+- WebCrypto for E2EE: password -> PBKDF2-SHA256 (600k) -> HKDF split into an
+  auth key and a key-encryption key; data is AES-256-GCM, every write is
+  Ed25519-signed and hash-chained
+- Cloudflare Worker + D1 for accounts and encrypted vaults (server sees only
+  ciphertext, peppered auth verifiers and public signing keys)
 
 ## Run locally
 
 ```sh
 pnpm install
 
-# 1. Start the worker (needs the D1 migration applied once)
+# 1. Start the worker (needs the D1 migrations applied once)
+cp .dev.vars.example .dev.vars   # SERVER_SECRET, INVITE_CODES (dev-invite)
 pnpm db:migrate:local
 pnpm dev:worker          # serves the API on http://localhost:8787
 
 # 2. Start the frontend (in a second terminal)
-cp .env.example .env.local
-pnpm dev                 # serves the app on http://localhost:5173
+pnpm dev                 # http://localhost:5173, proxies /api to the worker
 ```
 
-`.env.local` points the frontend at the worker (`VITE_API_URL`,
-`VITE_API_TOKEN`). The token must match `WRITE_TOKEN` in `.dev.vars`. Without
-these variables the app runs fully offline with the encrypted vault in
-localStorage.
+Create an account on the sign-up screen with the invite code from
+`.dev.vars`. Building with `VITE_LOCAL_ONLY=true` produces an offline-only app:
+accounts are device profiles and nothing is sent anywhere.
 
 ## Scripts
 
@@ -52,14 +55,21 @@ localStorage.
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber
 - Semesters with editable course lists and per-course colors
-- End-to-end encryption: the password never leaves the browser; wrong
-  passwords are rejected via GCM auth failure. First run migrates existing
-  plaintext data, later runs show an unlock screen; the derived key is cached
-  in sessionStorage so reloads are silent, and the lock button clears it
-- Password change re-encrypts the vault (Security dialog in the sidebar)
-- Server sync: the worker stores only the encrypted vault; writes are guarded
-  by a token and use optimistic concurrency (409 on version mismatch). When
-  the worker is unreachable the app falls back to the localStorage cache
+- Accounts: invite-only sign-up, one separate encrypted vault per user. The
+  password never leaves the browser; the vault keys are cached in
+  sessionStorage so reloads are silent, and Lock clears them. Known accounts
+  unlock offline from the local copy of their wrapped keys
+- Account dialog: change password (re-wraps the keys, signs out other
+  devices), sign out and remove the local copy, delete the account
+- Vandal resistance: writes need both a session and a signature from a key
+  only the password unlocks; the server rejects unsigned, replayed or
+  out-of-order entries, and clients reject anything that fails verification
+  or rolls the chain back (amber banner, local copy kept)
+- Version history: 30 days / last 10 snapshots of signed history, browsable
+  with change descriptions; restoring saves the old state as a new change
+- Server sync: optimistic concurrency on the chain head (409 on mismatch).
+  When the worker is unreachable the app keeps working from the local
+  encrypted cache, and unsynced edits survive reloads
 - Multi-device editing: on tab focus the app flushes pending edits and pulls
   the server version; stale tabs adopt newer data silently. When both a device
   and the server have diverged, an amber banner offers an explicit choice
@@ -106,37 +116,55 @@ Buy lab notebook
 
 ## API
 
-| Route        | Method | Description                                                       |
-| ------------ | ------ | ----------------------------------------------------------------- |
-| `/health`    | GET    | Liveness probe                                                    |
-| `/vault`     | GET    | `?since=N`: what changed since revision N, or 404 if no vault yet |
-| `/vault`     | PUT    | Append a delta or replace the snapshot, headers `X-Auth-Token`, `X-Vault-Revision` |
+All routes live under `/api`, same origin as the app. The session is an
+HttpOnly, SameSite=Strict cookie; non-GET requests must send
+`X-Requested-With: study-kanban`. No CORS headers are sent.
 
-The server stores the latest encrypted snapshot plus an append-only log of
-individually encrypted deltas. `GET ?since=N` returns the snapshot only when
-the client is behind it, plus every delta with `seq > N` — a client that is up
-to date downloads nothing but the new edits. A PUT body is either
-`{ kind: 'delta', iv, ciphertext }` (appends, increments the revision) or
-`{ kind: 'snapshot', salt, iterations, iv, ciphertext }` (replaces the snapshot
-and clears the log; used for the first write, compaction, and password
-changes). `X-Vault-Revision` must contain the revision the write is based on
-(0 to create); a mismatch returns 409 with the server's current revision.
+| Route                 | Method | Description                                                   |
+| --------------------- | ------ | ------------------------------------------------------------- |
+| `/api/auth/params`    | POST   | `{username}` -> KDF salt + iterations (decoy for unknown users) |
+| `/api/auth/signup`    | POST   | Invite code, KDF params, auth key, wrapped key bundle, public key |
+| `/api/auth/login`     | POST   | `{username, authKey}` -> account + session cookie             |
+| `/api/auth/logout`    | POST   | Ends the session                                              |
+| `/api/auth/password`  | POST   | Re-wrapped key bundle under a new password                    |
+| `/api/auth/delete`    | POST   | Deletes the account and all its data                          |
+| `/api/vault`          | GET    | `?since=N`: snapshot (if behind) + entries after N            |
+| `/api/vault`          | PUT    | Append one signed entry; 409 with the head on mismatch        |
+| `/api/vault/history`  | GET    | `?before=N`: entries newest first, for the history dialog     |
+| `/api/vault/at`       | GET    | `?seq=N`: snapshot + deltas to rebuild the state after N      |
+| `/api/health`         | GET    | Liveness probe                                                |
 
-The server only ever sees ciphertext — deltas are computed and encrypted in
-the browser, so the server can never inspect or merge them. Clients apply
-deltas locally; edits on different devices merge automatically unless they
-touch the same task/semester, which surfaces the conflict banner.
+Each account's vault is a hash chain of entries (`shared/protocol.ts`):
+`{seq, kind: 'delta' | 'snapshot', prevHash, iv, ciphertext, sig}`. The
+ciphertext's AES-GCM additional data binds it to the account, position and
+previous hash; `sig` is an Ed25519 signature by the account's key. The Worker
+accepts an entry only when it extends the current head and the signature
+verifies against the public key registered at sign-up, so a stolen session
+cookie alone cannot write, and garbage or replayed entries never get stored.
+Clients verify signatures, hashes and chain links again on every pull and
+refuse a chain that is shorter than, or forks from, what they already saw.
+
+Snapshots do not erase history: entries are pruned only behind the oldest
+snapshot worth keeping (the newest 10, plus all from the last 30 days), within
+a 20 MB per-account quota.
 
 ## Deploy
 
-Already deployed to https://study-kanban.glcywork.workers.dev (Worker serves
-both the API and the built frontend from the same origin). To ship changes:
+Deployed to https://study-kanban.glcywork.workers.dev (the Worker serves both
+the API and the built frontend; `public/_headers` adds CSP and other security
+headers to the static assets).
+
+One-time setup:
 
 ```sh
-pnpm build      # frontend (uses .env.production: same-origin API + token)
-pnpm deploy     # worker + dist/ static assets
+wrangler secret put SERVER_SECRET   # e.g. `openssl rand -base64 48`; never rotate
+wrangler secret put INVITE_CODES    # comma-separated; sign-up is closed when unset
+pnpm db:migrate:remote
 ```
 
-The D1 database (id in wrangler.toml) and the WRITE_TOKEN secret are already
-provisioned. Redeploying the frontend with a new token requires updating both
-`wrangler secret put WRITE_TOKEN` and `.env.production`.
+To ship changes:
+
+```sh
+pnpm build      # frontend into dist/
+pnpm deploy     # worker + dist/ static assets
+```

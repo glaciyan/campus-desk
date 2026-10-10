@@ -1,8 +1,9 @@
 # Working on Study Kanban
 
-University Kanban todo app (React SPA) with end-to-end encryption and an
-encrypted vault synced to a Cloudflare Worker backed by D1. The server only ever
-stores ciphertext; all decryption happens in the browser.
+University Kanban todo app (React SPA) with multi-user accounts. Each account
+owns an end-to-end encrypted vault, stored as a signed hash chain in a
+Cloudflare Worker backed by D1. The server only ever stores ciphertext; all
+decryption and signing happen in the browser.
 
 Live deployment: https://study-kanban.glcywork.workers.dev (the same Worker
 serves the API and the built frontend).
@@ -27,20 +28,24 @@ assets at it), so always build before deploying.
 ## Local development
 
 ```sh
-pnpm db:migrate:local       # once, or after adding a migration
-pnpm dev:worker             # terminal 1 (uses WRITE_TOKEN from .dev.vars)
-cp .env.example .env.local  # once; token must match .dev.vars
-pnpm dev                    # terminal 2
+cp .dev.vars.example .dev.vars  # once: SERVER_SECRET, INVITE_CODES
+pnpm db:migrate:local          # once, or after adding a migration
+pnpm dev:worker                # terminal 1
+pnpm dev                       # terminal 2; proxies /api to :8787
 ```
 
-Without `VITE_API_URL`/`VITE_API_TOKEN` set, the app runs fully offline against
-the encrypted vault in localStorage — the Worker is optional at runtime.
+The app always calls `/api` on its own origin (the session cookie is
+SameSite=Strict), so use the Vite proxy rather than pointing at :8787. Sign up
+with an invite code from `.dev.vars`. Signup is rate limited to 5 per IP per
+hour; clear `rate_limits` in the local DB when testing repeatedly. Building
+with `VITE_LOCAL_ONLY=true` gives an offline-only app (accounts are device
+profiles, no network).
 
 ## Layout
 
 ```
 src/
-  App.tsx               gate: crypto session, sync core, conflict handling
+  App.tsx               gate: accounts/unlock, sync core, conflict handling
   components/
     Workspace.tsx       the whole app UI once unlocked; ALL data mutations
     Board/Column/       kanban drag & drop (@dnd-kit), collapsible columns
@@ -48,37 +53,57 @@ src/
     TaskDialog/         create & edit (custom controls only)
     ImportDialog/       bulk paste import (see README format docs)
     CourseManager/      semesters + courses, per-course colors
-    SecurityDialog/     password change
-    VaultGate.tsx       setup/unlock screen
+    SecurityDialog/     account dialog: password change, lock, sign out, delete
+    HistoryDialog       server version history + restore
+    VaultGate.tsx       sign-in / sign-up screen
     Select/DatePicker/ColorPicker   custom dropdown-style controls (portaled)
     Markdown.tsx        inline markdown for descriptions (React nodes only)
     Icons.tsx           inline SVG icon set — add new icons to PATHS here
   lib/
-    crypto.ts           PBKDF2-SHA256 -> AES-256-GCM, the whole vault blob
-    vault.ts            encrypted vault persistence in localStorage
-    keycache.ts         derived key cached in sessionStorage (not the password)
-    remote.ts           fetch/push of the vault; 409 -> SyncConflictError
-    sync.ts              id-keyed diff/apply/overlap for encrypted delta sync
+    crypto.ts           ALL browser crypto: password -> auth key + KEK, key
+                       bundle (DEK + Ed25519), entry seal/open, local cache
+    chain.ts            verifies + decrypts runs of chain entries; detects
+                       rollback/fork (ChainBreakError)
+    vault.ts            localStorage: known accounts, per-user encrypted state
+                       (base + unsynced current); purges pre-accounts keys
+    keycache.ts         unwrapped vault keys in sessionStorage (never the password/KEK)
+    remote.ts           /api client; 401 -> SessionExpiredError,
+                       409 -> SyncConflictError, network -> OfflineError
+    sync.ts             id-keyed diff/apply/overlap + history descriptions
     importParse.ts      parser for the line-based import format
     exportTasks.ts      serializer producing import-compatible text
     sort.ts             table ordering (open -> done -> old, by deadline)
     dates.ts            overdue/due-soon logic
     usePopover.ts       popover anchor hook shared by all custom controls
+shared/
+  protocol.ts           wire format used by browser AND worker: entry
+                       header/message/hash, limits, username rules
 worker/
-  index.ts              GET/PUT /vault (snapshot + delta log), token guard,
-                       optimistic concurrency on revisions
+  index.ts              router, CSRF header check, error mapping
+  auth.ts               signup/login/sessions/password/delete, peppered verifiers
+  vault.ts              signed-chain storage, history, pruning, quota
+  ratelimit.ts          D1 fixed-window counters
   migrations/           D1 SQL migrations
 ```
 
 ## Architecture rules to preserve
 
-- **Single encrypted vault, granular transfer.** The whole `AppData` (tasks +
-  semesters + courses) stays one logical vault encrypted client-side; the
-  server only ever stores ciphertext. It holds the latest encrypted snapshot
-  plus an append-only log of individually encrypted deltas. Deltas are
-  computed id-keyed (`src/lib/sync.ts`) and encrypted in the browser — the
-  server can never inspect or merge them, only store and replay. Never send
-  plaintext to the server. All crypto goes through `src/lib/crypto.ts`.
+- **Per-account encrypted vaults, signed hash chain.** Every account's
+  `AppData` lives in its own vault: an append-only chain of entries
+  (`shared/protocol.ts`), each a snapshot or an id-keyed delta
+  (`src/lib/sync.ts`), AES-GCM encrypted with the account's DEK (header as
+  AAD) and Ed25519-signed. The Worker verifies signature + `prevHash == head`
+  before storing and can never read, merge or forge entries. Clients verify
+  everything they pull (`lib/chain.ts`) and never accept a chain that does not
+  extend their head. Never send plaintext, the password or the KEK to the
+  server. All browser crypto goes through `src/lib/crypto.ts`; anything the
+  Worker must compute identically (entry message/hash) belongs in
+  `shared/protocol.ts`.
+- **Key hierarchy:** password -> PBKDF2 -> HKDF -> `authKey` (server stores
+  HMAC(SERVER_SECRET, authKey)) and `KEK` (wraps the DEK + signing key). A
+  password change only re-wraps the bundle and revokes other sessions — data
+  is never re-encrypted. Changing the format of either derivation breaks every
+  existing account; version it instead.
 - **All task mutations** happen inside `Workspace.tsx` via the `update()`
   helper (wraps `setData`); App detects dirtiness there and the debounced
   autosave in `App.tsx` diffs against the last-synced base (`baseRef`),
@@ -86,16 +111,19 @@ worker/
 - **Autosave** is debounced (600 ms) and paused during card drags
   (`onDraggingChange` from Board). Keep it that way — one network request per
   settled change, not per dragover.
-- **Optimistic concurrency:** `versionRef` holds the server `revision` the
-  local state is based on. `pushRemoteDelta`/`pushRemoteSnapshot` send it as
-  `X-Vault-Revision`; 409 -> fetch deltas since our revision and auto-merge
-  when the edits touch disjoint entities; only overlapping edits raise the
-  conflict banner (keep mine / load theirs) — never silently overwrite either
-  side. Snapshot pushes (first save, compaction, password change, keep-mine)
-  replace the snapshot and clear the delta log.
-- **Passwords:** derived key may be cached (sessionStorage), the master
-  password is never persisted or sent. Password change re-encrypts with a new
-  salt and updates the session cache.
+- **Optimistic concurrency:** `headRef` holds the chain head `{seq, hash}`
+  the local state is based on; a push is entry `seq+1` with `prevHash =
+  hash`. 409 -> fetch entries since our head and auto-merge when the edits
+  touch disjoint entities; overlapping edits, rollbacks/forks and failed
+  integrity checks raise the banner (`ConflictInfo.reason`) — never silently
+  overwrite either side. While the banner is up, autosave and pull pause.
+  Snapshots (first save, every 100 deltas, daily, keep-mine) do NOT clear
+  history; the Worker prunes behind the oldest retained snapshot.
+- **Local cache:** `study-kanban.state.<userId>` stores the encrypted synced
+  `base` and unsynced `current`, so pending edits survive reloads and still
+  get pushed. Keep `persistLocal()` before every push.
+- **Sessions:** HttpOnly SameSite=Strict cookie (`__Host-` prefixed on https).
+  Any 401 locks the app with a notice (`expireSession`); local edits are kept.
 - **UI conventions:** no native dropdowns/date inputs — use the custom
   `Select`, `DatePicker`, `ColorPicker` (they share `usePopoverAnchor`, which
   listens on capture phase because modals stop mousedown propagation).
@@ -115,13 +143,17 @@ worker/
 
 - `wrangler.toml` — Worker name, D1 binding (`DB`), real `database_id`,
   static assets from `./dist`.
-- `.dev.vars` (gitignored) — local `WRITE_TOKEN`.
-- `wrangler secret put WRITE_TOKEN` — production token.
-- `.env.production` (gitignored) — build-time `VITE_API_URL` (empty = same
-  origin) and `VITE_API_TOKEN`. Changing the write token means updating both
-  the secret and this file, then rebuilding and redeploying.
+- `public/_headers` — CSP and security headers for the static assets (copied
+  into `dist/`). New external origins (fonts, APIs) must be allowed there.
+- `.dev.vars` (gitignored, template `.dev.vars.example`) — local secrets.
+- Production secrets: `wrangler secret put SERVER_SECRET` (>= 32 chars; peppers
+  auth verifiers, session hashes and decoy salts — rotating it locks everyone
+  out) and `wrangler secret put INVITE_CODES` (comma-separated; signup closed
+  when unset).
+- There are no build-time secrets anymore; never put a credential in a
+  `VITE_*` variable — it ships in the public bundle.
 - `.wrangler/` — local dev state (D1 sqlite). Deleting `.wrangler/state/v3/d1`
-  resets the local vault DB; re-run `pnpm db:migrate:local` afterwards.
+  resets the local DB; re-run `pnpm db:migrate:local` afterwards.
 
 ## Gotchas
 
@@ -132,12 +164,16 @@ worker/
   complains after changing package.json, use `pnpm install --no-frozen-lockfile`.
 - Adding a D1 schema change: create `worker/migrations/NNNN_*.sql`, then run
   both `pnpm db:migrate:local` and `pnpm db:migrate:remote` before deploying.
-- The vault is one row keyed `id='default'` plus the `vault_deltas` log.
-  There is no delete endpoint; to reset production data, delete both via the
-  D1 console. A snapshot push clears the delta log automatically.
-- Wrong-password detection relies on AES-GCM auth failure (throws
-  `WrongPasswordError`). If a remote vault cannot be decrypted with the local
-  key (password changed elsewhere), the app keeps local state instead of
-  clobbering it.
-- First run migrates legacy plaintext data (`study-kanban.v1` in localStorage)
-  into the encrypted vault and deletes the plaintext copy.
+- Data tables: `users`, `sessions`, `vault_entries` (PK `user_id, seq`),
+  `rate_limits`. The pre-accounts `vaults`/`vault_deltas` tables (migrations
+  0001/0002) are no longer read by any code.
+- Wrong-password detection relies on AES-GCM auth failure when unwrapping the
+  key bundle (`WrongPasswordError`); the server answers a wrong auth key with
+  403 `invalid_credentials` (401 is reserved for "no session").
+- Ed25519 needs a current browser (Chrome 137+, Firefox 129+, Safari 17+).
+- Free-plan Workers have a 10 ms CPU budget; keep per-request work
+  O(entry) — validate big ciphertext with `isBase64Text` (regex), not by
+  decoding it.
+- Boot calls `purgeObsoleteStorage()`, which deletes what pre-accounts
+  versions left in browser storage (`study-kanban.vault`, `study-kanban.v1`,
+  the old `study-kanban.key` session cache).

@@ -1,0 +1,5 @@
+# Local Worker secrets for `pnpm dev:worker` (copy to .dev.vars).
+# Pepper for auth verifiers and session hashes; at least 32 characters.
+SERVER_SECRET=dev-secret-change-me-0123456789abcdef
+# Comma-separated invite codes; sign-up is closed when empty.
+INVITE_CODES=dev-invite

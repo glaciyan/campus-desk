@@ -178,3 +178,27 @@ export function summarizeDelta(delta: VaultDelta): string {
   if (delta.activeSemesterId !== undefined) parts.push(`active=${delta.activeSemesterId}`);
   return `delta{${parts.join(', ')}}`;
 }
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/** User-facing one-line description of a change, for the version history. */
+export function describeDelta(delta: VaultDelta): string {
+  if (delta.snapshot) return describeSnapshot(delta.snapshot);
+  const parts: string[] = [];
+  const tasks = delta.tasks;
+  const named = (verb: string, list: Task[]) =>
+    list.length === 1 ? `${verb} “${list[0].title}”` : `${verb} ${plural(list.length, 'task')}`;
+  if (tasks?.added?.length) parts.push(named('Added', tasks.added));
+  if (tasks?.updated?.length) parts.push(named('Edited', tasks.updated));
+  if (tasks?.removed?.length) parts.push(`Deleted ${plural(tasks.removed.length, 'task')}`);
+  if (delta.semesters || delta.semesterOrder) parts.push('Changed semesters or courses');
+  if (delta.activeSemesterId !== undefined) parts.push('Switched semester');
+  if (parts.length === 0 && delta.taskOrder) parts.push('Reordered tasks');
+  return parts.join(' · ') || 'No visible changes';
+}
+
+export function describeSnapshot(state: AppData): string {
+  return `Full save · ${plural(state.tasks.length, 'task')}`;
+}

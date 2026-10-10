@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_API_URL?: string;
-  readonly VITE_API_TOKEN?: string;
+  /** "true" builds an offline-only app: no server, accounts live on the device. */
+  readonly VITE_LOCAL_ONLY?: string;
 }

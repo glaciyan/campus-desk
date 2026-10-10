@@ -12,6 +12,7 @@ interface Props {
   onCourseFilterChange: (courseId: string) => void;
   onOpenManager: () => void;
   onOpenSecurity: () => void;
+  onOpenHistory?: () => void;
 }
 
 export default function Sidebar({
@@ -25,6 +26,7 @@ export default function Sidebar({
   onCourseFilterChange,
   onOpenManager,
   onOpenSecurity,
+  onOpenHistory,
 }: Props) {
   return (
     <aside className="sidebar">
@@ -102,9 +104,15 @@ export default function Sidebar({
           <Icon name="sliders" size={15} />
           <span className="sidebar__label">Manage courses</span>
         </button>
+        {onOpenHistory && (
+          <button type="button" className="nav-item" onClick={onOpenHistory}>
+            <Icon name="history" size={15} />
+            <span className="sidebar__label">History</span>
+          </button>
+        )}
         <button type="button" className="nav-item" onClick={onOpenSecurity}>
-          <Icon name="lock" size={15} />
-          <span className="sidebar__label">Security</span>
+          <Icon name="user" size={15} />
+          <span className="sidebar__label">Account</span>
         </button>
       </div>
     </aside>

@@ -1,25 +1,33 @@
-// Session-scoped cache for the derived AES key. sessionStorage survives page
-// reloads but is wiped when the tab session ends, and the master password is
-// never written to any storage.
-const KEY_CACHE = 'study-kanban.key';
+// Session-scoped cache for the unwrapped vault keys. sessionStorage survives
+// page reloads but is wiped when the tab session ends. The password and the
+// KEK derived from it are never written to any storage.
+const KEY_CACHE = 'study-kanban.keys';
 
-export function loadCachedKey(): string | null {
+export interface CachedKeys {
+  userId: string;
+  username: string;
+  /** exportVaultKeys() output. */
+  keys: string;
+}
+
+export function loadCachedKeys(): CachedKeys | null {
   try {
-    return sessionStorage.getItem(KEY_CACHE);
+    const raw = sessionStorage.getItem(KEY_CACHE);
+    return raw ? (JSON.parse(raw) as CachedKeys) : null;
   } catch {
     return null;
   }
 }
 
-export function saveCachedKey(raw: string): void {
+export function saveCachedKeys(value: CachedKeys): void {
   try {
-    sessionStorage.setItem(KEY_CACHE, raw);
+    sessionStorage.setItem(KEY_CACHE, JSON.stringify(value));
   } catch {
-    // storage unavailable, user will just re-enter the password
+    // storage unavailable, the user will just re-enter the password
   }
 }
 
-export function clearCachedKey(): void {
+export function clearCachedKeys(): void {
   try {
     sessionStorage.removeItem(KEY_CACHE);
   } catch {

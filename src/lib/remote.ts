@@ -1,169 +1,166 @@
-import type { EncryptedDelta, EncryptedVault } from './crypto';
+import type { ChainHead, Sealed, SignedEntry, VaultEntry } from '../../shared/protocol';
+import type { LocalAccount } from './vault';
 import { syncDebug } from './debug';
 
-// Empty URL means same origin (frontend served by the worker itself).
-const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
-const API_TOKEN = import.meta.env.VITE_API_TOKEN;
+/**
+ * HTTP client for the Worker API (same origin; `pnpm dev` proxies /api to
+ * wrangler). The session lives in an HttpOnly cookie; every request carries
+ * the custom header the Worker requires against CSRF.
+ */
 
-/** Sync is only enabled when a token is configured. */
+/** Builds with VITE_LOCAL_ONLY=true never talk to a server. */
 export function isRemoteConfigured(): boolean {
-  return Boolean(API_TOKEN);
+  return import.meta.env.VITE_LOCAL_ONLY !== 'true';
 }
 
-/** The server has moved past the revision this write was based on. */
+/** The server could not be reached at all. */
+export class OfflineError extends Error {
+  constructor() {
+    super('Server unreachable');
+    this.name = 'OfflineError';
+  }
+}
+
+/** The session cookie is missing or expired; the user must sign in again. */
+export class SessionExpiredError extends Error {
+  constructor() {
+    super('Session expired');
+    this.name = 'SessionExpiredError';
+  }
+}
+
+/** The server chain moved past the head this write was based on. */
 export class SyncConflictError extends Error {
-  constructor(public serverRevision: number) {
+  constructor(public head: ChainHead) {
     super('Vault was modified elsewhere');
     this.name = 'SyncConflictError';
   }
 }
 
-/** The server has no vault row; a delta cannot apply to anything. */
-export class SnapshotRequiredError extends Error {
-  constructor() {
-    super('The server has no base state; push a snapshot');
-    this.name = 'SnapshotRequiredError';
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    public retryAfter?: number
+  ) {
+    super(`API ${status} ${code}`);
+    this.name = 'ApiError';
   }
 }
 
-export interface RemoteSnapshot {
-  seq: number;
-  iv: string;
-  ciphertext: string;
+async function api<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  options: { keepalive?: boolean } = {}
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      keepalive: options.keepalive,
+      credentials: 'same-origin',
+      headers: {
+        'X-Requested-With': 'study-kanban',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    syncDebug(`${method} ${path} -> offline`);
+    throw new OfflineError();
+  }
+  const payload = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  syncDebug(`${method} ${path} -> ${res.status}`);
+  if (res.ok) return payload as T;
+  const code = typeof payload.error === 'string' ? payload.error : 'unknown';
+  if (res.status === 401) throw new SessionExpiredError();
+  if (res.status === 409 && code === 'conflict') {
+    throw new SyncConflictError(payload.head as ChainHead);
+  }
+  // Responses that are not ours (e.g. a proxy error page) count as offline.
+  if (res.status >= 500 && code === 'unknown') throw new OfflineError();
+  throw new ApiError(res.status, code, payload.retryAfter as number | undefined);
 }
 
-export interface RemoteDelta extends EncryptedDelta {
-  seq: number;
+// ---------- auth ----------
+
+export function fetchKdfParams(username: string) {
+  return api<{ salt: string; iterations: number }>('POST', '/auth/params', { username });
 }
 
-export interface RemoteState {
-  /** Latest server revision (snapshot + all deltas applied). */
-  revision: number;
-  /** Revision of the stored snapshot, for the client's compaction heuristic. */
-  snapshotSeq: number;
-  /** Current KDF params (a snapshot may have re-keyed the vault). */
+export function signup(body: {
+  username: string;
+  inviteCode: string;
   salt: string;
   iterations: number;
-  /** Present only when `since` is behind the snapshot. */
-  snapshot: RemoteSnapshot | null;
-  deltas: RemoteDelta[];
+  authKey: string;
+  keyBundle: Sealed;
+  signPublicKey: string;
+}) {
+  return api<{ userId: string }>('POST', '/auth/signup', body);
 }
 
-/** Builds a full vault blob out of a remote snapshot (e.g. to stash locally). */
-export function snapshotToVault(state: RemoteState, snapshot: RemoteSnapshot): EncryptedVault {
-  return {
-    version: 1,
-    kdf: 'PBKDF2-SHA256',
-    salt: state.salt,
-    iterations: state.iterations,
-    iv: snapshot.iv,
-    ciphertext: snapshot.ciphertext,
-  };
+export function login(username: string, authKey: string) {
+  return api<LocalAccount>('POST', '/auth/login', { username, authKey });
 }
 
-/**
- * Fetches everything that changed since the given revision. Returns null when
- * the server has no vault yet.
- */
+export function logout() {
+  return api<{ ok: true }>('POST', '/auth/logout', {});
+}
+
+export function changePassword(body: {
+  authKey: string;
+  newAuthKey: string;
+  salt: string;
+  iterations: number;
+  keyBundle: Sealed;
+}) {
+  return api<LocalAccount>('POST', '/auth/password', body);
+}
+
+export function deleteAccount(authKey: string) {
+  return api<{ ok: true }>('POST', '/auth/delete', { authKey });
+}
+
+// ---------- vault ----------
+
+export interface RemoteState {
+  head: ChainHead;
+  latestSnapshot: { seq: number; createdAt: number };
+  /** Present only when `since` is behind the latest snapshot. */
+  snapshot: VaultEntry | null;
+  deltas: VaultEntry[];
+}
+
+/** Everything after `since`, or null when the account has no data yet. */
 export async function fetchRemoteState(since: number): Promise<RemoteState | null> {
-  syncDebug(`GET /vault?since=${since}`);
-  const res = await fetch(`${API_URL}/vault?since=${since}`, {
-    headers: { 'X-Auth-Token': API_TOKEN! },
-  });
-  if (res.status === 404) {
-    syncDebug(`GET /vault?since=${since} -> 404 (no vault on the server)`);
-    return null;
+  try {
+    return await api<RemoteState>('GET', `/vault?since=${since}`);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
   }
-  if (!res.ok) throw new Error(`GET /vault failed with ${res.status}`);
-  const state = (await res.json()) as RemoteState;
-  const deltaBytes = state.deltas.reduce((n, d) => n + d.ciphertext.length + d.iv.length, 0);
-  const snapshotBytes = state.snapshot
-    ? state.snapshot.ciphertext.length + state.snapshot.iv.length
-    : 0;
-  syncDebug(
-    `GET /vault?since=${since} -> revision ${state.revision}, ` +
-      `snapshot ${state.snapshot ? `seq ${state.snapshot.seq} (${snapshotBytes}b ciphertext)` : 'none'}, ` +
-      `${state.deltas.length} deltas (${deltaBytes}b ciphertext)`
-  );
-  return state;
 }
 
-/**
- * Appends one encrypted delta. `baseRevision` is the server revision the
- * local state was synced at; a mismatch raises SyncConflictError.
- */
-export async function pushRemoteDelta(
-  delta: EncryptedDelta,
-  baseRevision: number,
-  keepalive = false
-): Promise<number> {
-  const body = JSON.stringify({
-    kind: 'delta',
-    iv: delta.iv,
-    ciphertext: delta.ciphertext,
-  });
-  syncDebug(
-    `PUT delta base=${baseRevision} wire=${body.length}b (ciphertext ${delta.ciphertext.length}b)`
-  );
-  const res = await fetch(`${API_URL}/vault`, {
-    method: 'PUT',
-    keepalive,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Auth-Token': API_TOKEN!,
-      'X-Vault-Revision': String(baseRevision),
-    },
-    body,
-  });
-  return handlePushResult(res, `PUT delta base=${baseRevision}`);
+export async function pushEntry(entry: SignedEntry, keepalive = false): Promise<ChainHead> {
+  syncDebug(`PUT ${entry.kind} seq=${entry.seq} (${entry.ciphertext.length}b ciphertext)`);
+  return (await api<{ head: ChainHead }>('PUT', '/vault', entry, { keepalive })).head;
 }
 
-/** Replaces the snapshot and clears the delta log (compaction / re-key). */
-export async function pushRemoteSnapshot(
-  vault: EncryptedVault,
-  baseRevision: number,
-  keepalive = false
-): Promise<number> {
-  const body = JSON.stringify({
-    kind: 'snapshot',
-    salt: vault.salt,
-    iterations: vault.iterations,
-    iv: vault.iv,
-    ciphertext: vault.ciphertext,
-  });
-  syncDebug(
-    `PUT snapshot base=${baseRevision} wire=${body.length}b (ciphertext ${vault.ciphertext.length}b)`
-  );
-  const res = await fetch(`${API_URL}/vault`, {
-    method: 'PUT',
-    keepalive,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Auth-Token': API_TOKEN!,
-      'X-Vault-Revision': String(baseRevision),
-    },
-    body,
-  });
-  return handlePushResult(res, `PUT snapshot base=${baseRevision}`);
+export interface HistoryItem {
+  seq: number;
+  kind: 'delta' | 'snapshot';
+  size: number;
+  createdAt: number;
+  entry: VaultEntry | null;
 }
 
-async function handlePushResult(res: Response, label: string): Promise<number> {
-  if (res.status === 409) {
-    const body = (await res.json()) as { revision?: number };
-    syncDebug(`${label} -> 409 conflict (server revision ${body.revision ?? 0})`);
-    throw new SyncConflictError(body.revision ?? 0);
-  }
-  if (res.status === 400) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    syncDebug(`${label} -> 400 (${body.error ?? 'bad_request'})`);
-    if (body.error === 'snapshot_required') throw new SnapshotRequiredError();
-    throw new Error(`PUT /vault failed with 400 (${body.error ?? 'bad_request'})`);
-  }
-  if (!res.ok) {
-    syncDebug(`${label} -> ${res.status}`);
-    throw new Error(`PUT /vault failed with ${res.status}`);
-  }
-  const body = (await res.json()) as { revision: number };
-  syncDebug(`${label} -> revision ${body.revision}`);
-  return body.revision;
+export function fetchHistory(before?: number) {
+  const query = before === undefined ? '' : `?before=${before}`;
+  return api<{ entries: HistoryItem[]; oldestSeq: number | null }>('GET', `/vault/history${query}`);
+}
+
+export function fetchStateAt(seq: number) {
+  return api<{ snapshot: VaultEntry; deltas: VaultEntry[] }>('GET', `/vault/at?seq=${seq}`);
 }

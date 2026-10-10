@@ -10,3 +10,8 @@ binding = "DB"
 database_name = "study-kanban"
 database_id = "20333f98-485d-40c6-996f-8cf742c6db57"
 migrations_dir = "worker/migrations"
+
+# Secrets (wrangler secret put NAME):
+#   SERVER_SECRET  >= 32 random chars; peppers auth verifiers and session
+#                  hashes. Never rotate it: every login depends on it.
+#   INVITE_CODES   comma-separated; sign-up is closed while unset.
