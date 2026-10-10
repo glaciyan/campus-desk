@@ -32,14 +32,14 @@ export const STATUSES: Status[] = ['todo', 'in_progress', 'done', 'old'];
 
 export const STATUS_LABELS: Record<Status, string> = {
   todo: 'To do',
-  in_progress: 'In progress',
+  in_progress: 'Doing Today',
   done: 'Done',
   old: 'Old',
 };
 
 export const STATUS_COLORS: Record<Status, string> = {
   todo: '#9a9aa5',
-  in_progress: '#1660ce',
+  in_progress: '#d97706',
   done: '#067647',
   old: '#8b8b98',
 };

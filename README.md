@@ -1,6 +1,6 @@
 # Study Kanban
 
-University todo app with an Airtable-inspired Kanban board (To do / In progress /
+University todo app with an Airtable-inspired Kanban board (To do / Doing Today /
 Done), drag & drop, semester-based course management, deadline highlighting, a
 light/dark theme, task search, table view, confetti when a task is completed,
 and end-to-end encrypted sync to a Cloudflare Worker backed by D1.

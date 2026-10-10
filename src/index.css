@@ -21,7 +21,7 @@
   --amber-soft: rgba(164, 83, 11, 0.09);
   --green: #067647;
   --status-todo: #a29a90;
-  --status-in_progress: #1660ce;
+  --status-in_progress: #d97706;
   --status-done: #067647;
   --status-old: #8d857a;
   --shadow-card: 0 1px 2px rgba(20, 20, 20, 0.06);
@@ -52,7 +52,7 @@
   --amber-soft: rgba(247, 162, 59, 0.13);
   --green: #47b181;
   --status-todo: #8c837a;
-  --status-in_progress: #4f9bf7;
+  --status-in_progress: #fb923c;
   --status-done: #47b181;
   --status-old: #716860;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32);
