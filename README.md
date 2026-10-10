@@ -2,7 +2,8 @@
 
 University todo app with an Airtable-inspired Kanban board (To do / Doing Today /
 Done), drag & drop, semester-based course management, deadline highlighting, a
-light/dark theme, task search, table view, confetti when a task is completed,
+light/dark theme, a command-style search bar, table and calendar views, the
+canteen menu, confetti when a task is completed,
 and multi-user accounts with end-to-end encrypted, tamper-evident sync to a
 Cloudflare Worker backed by D1.
 
@@ -51,23 +52,14 @@ accounts are device profiles and nothing is sent anywhere.
 - Kanban and table views with drag & drop, animated card movement, resizable
   table columns (persisted)
 - Airtable-style layout: collapsible sidebar, dark/light theme
-- Finder-style search bar (top centre, `/` or Ctrl/Cmd+K): quick links first
-  (courses with a Moodle id, plain links, global links like the canteen), then
-  courses, then tasks by title, course, status, description or deadline. Courses,
+- Finder-style search bar (top centre, `/` or Ctrl/Cmd+K) that finds links,
+  courses, tasks and Mensa dishes and also runs actions, with inline chips,
+  suggestions and quick answers; see [Search bar](#search-bar). Courses,
   semesters, links and Moodle ids are managed in one settings-style dialog: a
   course just gets a Moodle id (the title is the course name), plain links are
   global or per semester, tags act as aliases. All of it lives in the encrypted vault
-- Search help: type `?` (or press the Help button in the panel) for a clickable
-  cheat sheet, and open the full Search guide (every command, chip and syntax,
-  `components/SearchGuide.tsx`) from there; keep the guide in sync when adding search features
-- Search-bar actions: `task Title, course, date` creates a task (dates like `fri`,
-  `16 oct`, `in 3 days`; a course or task argument must be picked as a chip,
-  via Tab or the suggestion rows); `done|doing|reopen <task>`
-  changes a status; `move <task> to <date>` reschedules (`postpone <task> by 2 days` shifts it); `table`, `calendar`,
-  `dark`, `lock`, … run app commands; quick answers appear as a gray tag:
-  `1+1`, `days until 24 dec`, `friday + 2 weeks`, and task counts (`overdue`,
-  `today`, `this week`, `todo`, `done`). Dates and statuses can be chips too
-  (`task abc, [Fri 16 Oct] [Doing Today]`)
+- Calendar view (tasks by deadline) and Mensa view (HTWG canteen menu from a
+  cached feed proxy, with diet icons and prices)
 - Task fields: title, description, deadline, status, course (optional); descriptions
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber
@@ -93,9 +85,40 @@ accounts are device profiles and nothing is sent anywhere.
   (keep my changes / load their version) instead of silently losing edits.
   Tab switches and hides flush unsaved changes immediately (keepalive request)
 
+## Search bar
+
+Press `/` or Ctrl/Cmd+K. With nothing typed it lists the quick links of the
+active semester. Type `?` (or press **Help** in the panel) for a clickable cheat
+sheet, and open the full **Search guide** from there.
+
+| Type                                   | Result                                                        |
+| -------------------------------------- | ------------------------------------------------------------- |
+| any words                              | links, Moodle courses, courses, tasks (fuzzy, any order)      |
+| `mensa [day] [diet] [text]`            | canteen dishes, e.g. `mensa fri vegan curry`                  |
+| `task Title, course date status`       | creates a task: `task Read ch 5, [Databases] fri doing`       |
+| `done` / `doing` / `reopen` + task     | changes the status of the chosen task                         |
+| `move` / `postpone` + task + date      | `move [Read ch 5] to friday`, `postpone … by 2 days`          |
+| `@course`                              | pins a course; results and new tasks are limited to it        |
+| `table`, `calendar`, `dark`, `lock`, … | app commands                                                  |
+| `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
+| `overdue`, `today`, `this week`, `done` | task counts, with the matching tasks listed                  |
+
+**Chips.** A course, task, date or status you choose becomes a tag inside the
+text (course/task chips use the card colors, date and status chips are gray, the
+status one with the column dot). Course and task arguments only count as chips,
+so a typed `db` never silently resolves to the wrong course; dates and statuses
+may also be typed. Tab accepts the gray suggestion; Backspace deletes a chip.
+A gray tag after the text shows what Enter does for the highlighted row
+(`— open`, `— create`).
+
+Dates accept `today`, `tomorrow`, weekdays, `in 3 days`, `2026-10-20`, `24.10.`,
+`16 oct` (English and German). The parsers are `src/search/quickTask.ts`,
+`src/lib/dateParse.ts` and `src/search/calc.ts`; the full documentation is
+`src/components/SearchGuide.tsx` (keep it in sync with the sources).
+
 ## Importing tasks
 
-The **Import** button in the top bar opens a paste box for bulk task creation.
+**Settings → Tasks: import / export** has a paste box for bulk task creation.
 One task per line, fields separated by `|`:
 
 ```
@@ -119,7 +142,7 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
 - Any line with an error blocks the import and is reported with its line
   number; valid input imports exactly what was parsed.
 
-The **Export** button next to Import downloads every task (across all
+The **Export** row on the same page downloads every task (across all
 semesters) as a file in this format, so exports can be re-imported. Export is
 slightly lossy: newlines become spaces, `|` becomes `¦`, and course colors and
 task ids/order are not preserved.
@@ -151,6 +174,8 @@ HttpOnly, SameSite=Strict cookie; non-GET requests must send
 | `/api/vault`          | PUT    | Append one signed entry; 409 with the head on mismatch        |
 | `/api/vault/history`  | GET    | `?before=N`: entries newest first, for the history dialog     |
 | `/api/vault/at`       | GET    | `?seq=N`: snapshot + deltas to rebuild the state after N      |
+| `/api/auth/resume`    | POST   | Renews the session (silent reload)                            |
+| `/api/mensa`          | GET    | Cached HTWG canteen menu (fetched at most once per 24 h)      |
 | `/api/health`         | GET    | Liveness probe                                                |
 
 Each account's vault is a hash chain of entries (`shared/protocol.ts`):

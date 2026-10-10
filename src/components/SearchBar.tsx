@@ -130,6 +130,14 @@ export default function SearchBar({
       }
       return;
     }
+    // No gray suggestion: Tab accepts the highlighted row if it is a completion
+    // (a task or course to turn into a chip), like choosing it with Enter.
+    const row = flat[cursor];
+    if (e.key === 'Tab' && !e.shiftKey && !ghost && row?.complete !== undefined && row.complete !== query) {
+      e.preventDefault();
+      run(row);
+      return;
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       setOpen(true);
@@ -251,7 +259,7 @@ export default function SearchBar({
           <div className="finder__foot">
             <span className="finder__hints">
               <kbd>↑</kbd>
-              <kbd>↓</kbd> navigate <kbd>↵</kbd> open {ghost && <><kbd>tab</kbd> complete </>}<kbd>esc</kbd> close
+              <kbd>↓</kbd> navigate <kbd>↵</kbd> open {(ghost || (flat[cursor]?.complete !== undefined && flat[cursor].complete !== query)) && <><kbd>tab</kbd> complete </>}<kbd>esc</kbd> close
             </span>
             <span className="finder__foot-actions">
               <button

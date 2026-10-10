@@ -73,7 +73,7 @@ const SECTIONS: Section[] = [
           <Ex code="/  ·  Ctrl/Cmd+K">Focus the search bar from anywhere (not while typing in another field for <kbd>/</kbd>).</Ex>
           <Ex code="↑  ↓">Move through the results.</Ex>
           <Ex code="Enter">Run the highlighted row. Rows that need more input (a course, a task) fill it in instead and keep the bar open.</Ex>
-          <Ex code="Tab  ·  →">Accept the gray suggestion (→ only when the cursor is at the end).</Ex>
+          <Ex code="Tab  ·  →">Accept the gray suggestion (→ only when the cursor is at the end). With no gray suggestion, Tab picks the highlighted suggestion row, for example a task card, and turns it into a chip.</Ex>
           <Ex code="Backspace">Deletes a chip as one unit. On an empty bar it removes the course scope chip.</Ex>
           <Ex code="Esc">Clears the text; press again to drop the course scope chip; press again to close.</Ex>
         </div>

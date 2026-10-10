@@ -48,17 +48,32 @@ src/
   App.tsx               gate: accounts/unlock, sync core, conflict handling
   components/
     Workspace.tsx       the whole app UI once unlocked; ALL data mutations
+                       (also builds the SearchActions the search bar calls)
     Board/Column/       kanban drag & drop (@dnd-kit), collapsible columns
-    TaskCard/TableView  task rendering (markdown in descriptions)
+    TaskCard/TableView/CalendarView/MensaView   task + canteen rendering
     TaskDialog/         create & edit (custom controls only)
-    ImportDialog/       bulk paste import (see README format docs)
-    CourseManager/      semesters + courses, per-course colors
+    SettingsDialog      panes: General, Global links, per-semester courses/links,
+                       Tasks import/export (ImportDialog is the embedded paste form)
     SecurityDialog/     account dialog: password change, lock, sign out, delete
     HistoryDialog       server version history + restore
+    SearchBar.tsx       renders what src/search returns; keyboard + chip state
+    RichInput.tsx       the bar's contenteditable: inline chips, ghost text, answer tag
+    SearchGuide.tsx     full search documentation (hand-written, keep in sync)
     VaultGate.tsx       sign-in / sign-up screen
     Select/DatePicker/ColorPicker   custom dropdown-style controls (portaled)
     Markdown.tsx        inline markdown for descriptions (React nodes only)
     Icons.tsx           inline SVG icon set — add new icons to PATHS here
+  search/               the search bar's logic (see "Search bar" below)
+    index.ts            SOURCES order, useSearch, scoping, ghost/answer picking
+    types.ts            SearchSource/SearchItem/SearchContext/SearchActions/InlinePin
+    chips.ts            chip helpers (date/status chips, positions, stripping)
+    quickTask.ts        parser for `task Title, course date status`
+    calc.ts             calculator (recursive descent, no eval)
+    score.ts            fuzzy scoring, course abbreviation matching
+    mensaQuery.ts       `mensa` query language
+    sources/            one file per source (links, courses, tasks, mensa,
+                       newTask, taskActions, commands, coursePin, calculator,
+                       dateMath, counts, help)
   lib/
     crypto.ts           ALL browser crypto: password -> auth key + KEK, key
                        bundle (DEK + Ed25519), entry seal/open, local cache
@@ -70,18 +85,23 @@ src/
     remote.ts           /api client; 401 -> SessionExpiredError,
                        409 -> SyncConflictError, network -> OfflineError
     sync.ts             id-keyed diff/apply/overlap + history descriptions
+    tasks.ts            createTask() factory: the only place task defaults live
+    dateParse.ts        natural-language dates (import `due:`, quick-add, search)
     importParse.ts      parser for the line-based import format
     exportTasks.ts      serializer producing import-compatible text
+    links.ts/mensa.ts   link helpers; canteen feed client (useMensa)
     sort.ts             table ordering (open -> done -> old, by deadline)
     dates.ts            overdue/due-soon logic
     usePopover.ts       popover anchor hook shared by all custom controls
 shared/
   protocol.ts           wire format used by browser AND worker: entry
                        header/message/hash, limits, username rules
+  mensa.ts              canteen menu types shared by worker and browser
 worker/
   index.ts              router, CSRF header check, error mapping
   auth.ts               signup/login/sessions/password/delete, peppered verifiers
   vault.ts              signed-chain storage, history, pruning, quota
+  mensa.ts              GET /api/mensa: cached proxy for the HTWG feed (D1, 24 h)
   ratelimit.ts          D1 fixed-window counters
   migrations/           D1 SQL migrations
 ```
@@ -137,7 +157,48 @@ worker/
   Links stop propagation so they don't open the edit dialog.
 - **Import/export format** is documented in the README and parsed by
   `lib/importParse.ts`. Export (`lib/exportTasks.ts`) must stay parseable by
-  import — if you extend one, extend and test the other.
+  import — if you extend one, extend and test the other. Import maps `course:`
+  onto an existing course only for strong matches (word start / initials,
+  score >= 65 in `search/score.ts`); anything else creates a new course.
+- **Dates:** parse natural-language dates only through `lib/dateParse.ts`
+  (`parseDateAt` / `parseDateText`), never with a new ad-hoc parser.
+- **New tasks:** build them with `createTask()` (`lib/tasks.ts`) so defaults
+  stay in one place; apply them through `Workspace`'s `update()` like any
+  other mutation.
+
+## Search bar
+
+The bar is data-driven: `SearchBar.tsx` only renders; behavior lives in
+`src/search`.
+
+- **Sources.** A source (`SearchSource`) is one file in `search/sources` plus an
+  entry in `SOURCES` (`search/index.ts`; order = group order). It can provide
+  `search` (rows), `ghosts` (gray completions), `answer` (inline gray result
+  tag), `chip` (default outcome label for its rows) and `useData` (lazy data,
+  called every render in stable order). `hideWhenScoped` hides it while a course
+  scope chip is set.
+- **Actions.** Anything a row does to the app goes through `SearchActions`
+  (`search/types.ts`), implemented once as `searchActions` in `Workspace.tsx`.
+  Add an action there, not as a new SearchBar prop.
+- **Chips.** `InlinePin` kinds: `course`, `task`, `date`, `status`. A chip's
+  `title` is the text it occupies in the query string, so sources still get a
+  plain string plus `ctx.chips`; parsers must remove chip titles from the text
+  they parse (`stripChips`) and use the chip's value (`id`) instead. Course and
+  task arguments must be chips (free text only produces suggestion rows,
+  `complete` + `inline` on a `SearchItem`); dates and statuses may also be
+  typed. One chip per kind. `RichInput` is the only component that renders them
+  and reads them back from the DOM on input; programmatic changes go through
+  `value` + `chips` props. The `@course` scope chip is separate state in
+  `SearchBar` and is applied once in `useSearch` (it narrows `tasks`, `links`,
+  `semesters`), so sources need no scope logic.
+- **Keep docs in sync.** When search behavior changes, update
+  `components/SearchGuide.tsx`, the topic list in `sources/help.tsx` and the
+  README "Search bar" section.
+- **No eval.** Quick answers use `search/calc.ts`; keep it a parser.
+- **Verifying.** There is no test runner. Parsers (`quickTask`, `calc`,
+  `dateParse`, `importParse`, `dateMath`) are pure: exercise them with a throwaway
+  `npx tsx` script. The rich input needs a browser check (caret around chips,
+  Tab accept, paste); typecheck alone does not cover it.
 
 ## Configuration & secrets
 
@@ -165,7 +226,7 @@ worker/
 - Adding a D1 schema change: create `worker/migrations/NNNN_*.sql`, then run
   both `pnpm db:migrate:local` and `pnpm db:migrate:remote` before deploying.
 - Data tables: `users`, `sessions`, `vault_entries` (PK `user_id, seq`),
-  `rate_limits`. The pre-accounts `vaults`/`vault_deltas` tables (migrations
+  `rate_limits`, `mensa_cache`. The pre-accounts `vaults`/`vault_deltas` tables (migrations
   0001/0002) are no longer read by any code.
 - Wrong-password detection relies on AES-GCM auth failure when unwrapping the
   key bundle (`WrongPasswordError`); the server answers a wrong auth key with
@@ -174,6 +235,9 @@ worker/
 - Free-plan Workers have a 10 ms CPU budget; keep per-request work
   O(entry) — validate big ciphertext with `isBase64Text` (regex), not by
   decoding it.
+- The Mensa feed (`worker/mensa.ts`) is fetched server-side at most once per
+  24 h and cached in D1 (the Cache API does not work on workers.dev); the
+  browser only calls `/api/mensa`, so no new CSP origin is needed.
 - Boot calls `purgeObsoleteStorage()`, which deletes what pre-accounts
   versions left in browser storage (`study-kanban.vault`, `study-kanban.v1`,
   the old `study-kanban.key` session cache).
