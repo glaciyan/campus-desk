@@ -93,7 +93,7 @@ sheet, and open the full **Search guide** from there.
 
 | Type                                   | Result                                                        |
 | -------------------------------------- | ------------------------------------------------------------- |
-| any words                              | links, Moodle courses, courses, tasks (fuzzy, any order)      |
+| any words                              | app commands, links, Moodle courses, courses, tasks (fuzzy, any order) |
 | `mensa [day] [diet] [text]`            | canteen dishes, e.g. `mensa fri vegan curry`                  |
 | `task Title ⇥ course ⇥ date`           | creates a To do task: `task Read ch 5` Tab `db` Tab `fri`     |
 | `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |

@@ -43,7 +43,7 @@ const SECTIONS: Section[] = [
         <h3>What you see while typing</h3>
         <ul>
           <li>
-            <strong>Result groups.</strong> Quick answers and commands come first, then links, courses, app commands, tasks
+            <strong>Result groups.</strong> Quick answers and commands come first, then app commands, links, courses, tasks
             and the Mensa. Move with <kbd>↑</kbd> <kbd>↓</kbd>, run with <kbd>Enter</kbd>.
           </li>
           <li>

@@ -20,8 +20,8 @@ export { autoPill, backspaceAtEnd } from './commands';
 
 /**
  * Groups appear in this order: help, quick answers, scope and command
- * suggestions first, then links (top priority), courses, app commands, tasks
- * and the Mensa. A command pill replaces all of them with the command's rows.
+ * suggestions first, then app commands, links, courses, tasks and the Mensa.
+ * A command pill replaces all of them with the command's rows.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const SOURCES: SearchSource<any>[] = [
@@ -32,9 +32,9 @@ const SOURCES: SearchSource<any>[] = [
   verbsSource,
   countsSource,
   coursePinSource,
+  commandsSource,
   linksSource,
   coursesSource,
-  commandsSource,
   tasksSource,
   mensaSource,
 ];
