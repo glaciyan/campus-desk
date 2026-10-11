@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
+import type { IconName } from '../components/Icons';
 import type { Course, Link, Semester, Task, View } from '../types';
+import type { Token } from './tokens';
 
 /**
- * Search is a list of sources (see ./index.ts). Each source turns the query
- * into ready-to-render items; the search bar knows nothing about links,
- * tasks or the Mensa. To add a source: write one file in ./sources and add it
- * to SOURCES.
+ * The query is a list of tokens (./tokens.ts). Without a command pill, every
+ * search source turns the query into rows (./sources). With one, the command
+ * owns the whole result (./commands): a preview row that Enter runs plus
+ * suggestions for the argument being typed. The search bar only renders.
  */
 
 /** One row in the result list. */
@@ -23,36 +25,23 @@ export interface SearchItem {
   preview?: ReactNode;
   /** Right-aligned tags (course pill, price, semester). */
   meta?: ReactNode;
-  /** Short outcome label ("open", "create") shown as a gray chip in the bar while this row is selected. */
+  /** Short outcome label ("open", "create") shown as a gray tag in the bar while this row is selected. */
   chip?: string;
-  /** Runs on click / Enter; the bar clears the query and closes afterwards. */
-  onSelect: () => void;
-  /** Autocomplete: instead of running, Enter replaces the query with this text and keeps the bar open. */
-  complete?: string;
-  /** With `complete`: pins a course as a scope chip (see SearchContext.pinnedCourse). */
-  pinCourse?: CoursePin;
-  /** With `complete`: the completed text spells out this entity; it becomes an inline chip. */
-  inline?: InlinePin;
-}
-
-/**
- * An entity argument inside the query (`task abc, [Databases] tomorrow`,
- * `done [Prepare tutorial]`). Arguments of these kinds only count once they
- * are chips, so a typed name never silently resolves to the wrong course/task.
- */
-export interface InlinePin {
-  kind: 'course' | 'task' | 'date' | 'status';
-  id: string;
-  /** The text the chip stands for (its course name / task title). */
-  title: string;
-  color: string;
-}
-
-/** A course chosen as a chip: everything else in the query is scoped to it. */
-export interface CoursePin {
-  id: string;
-  title: string;
-  color: string;
+  /** Enter / click: runs and closes the bar. */
+  onSelect?: () => void;
+  /** Tab (and Enter when there is no onSelect): the query becomes these tokens and the bar stays open. */
+  fill?: Token[];
+  /** Gray text after the query while this row is highlighted: what Tab completes. */
+  ghost?: string;
+  /**
+   * A command row's own icon: while the row is highlighted (the best match by
+   * default) it replaces the search icon in the bar, before the command is a pill.
+   */
+  barIcon?: IconName;
+  /** Shown but not runnable yet (e.g. a course that matches nothing). */
+  disabled?: boolean;
+  /** What Tab does, for the footer ("complete" by default). */
+  tabLabel?: string;
 }
 
 /** What the app lets a search result do. */
@@ -76,39 +65,30 @@ export interface SearchAppState {
 }
 
 export interface SearchContext {
-  /** The raw query, for sources with their own syntax. */
+  /** The whole query. */
+  tokens: Token[];
+  /** Typed text after the scope pill (pills left out), for sources with their own syntax. */
   query: string;
+  /** Lower-cased words of `query`. Empty means the bar was just opened. */
+  words: string[];
   /**
-   * Course chip, or null. While set, useSearch already narrows `tasks`, `links`
-   * and `semesters` to this course, so sources need no scope logic of their own;
-   * only sources that create things (quick-add) use it as the default course.
+   * A course pill at the very start scopes the query. While set, useSearch
+   * already narrows `tasks`, `links` and `semesters` to it, so sources need no
+   * scope logic; commands that create things use it as the default course.
    */
-  pinnedCourse: Course | null;
-  /** Chips inside the query text, resolved to the real objects (null if absent). */
-  chips: InlinePin[];
-  inlineCourse: Course | null;
-  inlineTask: Task | null;
-  /** Lower-cased words of the query. Empty means the bar was just opened. */
-  tokens: string[];
+  scope: Course | null;
+  /** Pills before the typed text (the scope pill), for rows that rewrite the text. */
+  lead: Token[];
   links: Link[];
   semesters: Semester[];
   activeSemesterId: string;
+  /** Courses of the active semester (unscoped). */
+  courses: Course[];
   /** Tasks of the active semester (plus course-less ones). */
   tasks: Task[];
   courseById: Map<string, Course>;
   actions: SearchActions;
   app: SearchAppState;
-}
-
-/** Text the whole query could be completed to (shown as gray ghost text, Tab accepts). */
-export interface Ghost {
-  text: string;
-  /** What the query becomes when accepted, if not `text` (a date chip shows "Fri 16 Oct" for the typed "friday"). */
-  insert?: string;
-  /** The completion spells out this entity; accepting it turns the name into an inline chip. */
-  inline?: InlinePin;
-  /** Lower wins; verbs use 2 so names and titles are suggested first. Default 1. */
-  rank?: number;
 }
 
 export interface SearchSource<Data = undefined> {
@@ -124,10 +104,60 @@ export interface SearchSource<Data = undefined> {
   useData?: (active: boolean) => Data;
   /** Returns this source's items, sorted and already limited. */
   search: (ctx: SearchContext, data: Data) => SearchItem[];
-  /** Completions of the query, each the full replacement text (must start with the query). */
-  ghosts?: (ctx: SearchContext) => Ghost[];
-  /** Hide this source while a course chip is set (it has nothing course-specific to offer). */
+  /** Hide this source while a course scope is set (it has nothing course-specific to offer). */
   hideWhenScoped?: boolean;
   /** A quick answer shown inline after the query (e.g. a calculation result). */
   answer?: (ctx: SearchContext) => string | null;
+}
+
+/** A placeholder for an argument still missing, drawn after the text (`‹course›`). */
+export interface HintPart {
+  label: string;
+  /** Text before the placeholder (", "). */
+  lead?: string;
+  optional?: boolean;
+  /** Plain gray text instead of a placeholder box. */
+  plain?: boolean;
+}
+
+export interface SearchGroup {
+  id: string;
+  title: string;
+  items: SearchItem[];
+}
+
+/** What a command shows for the current query. */
+export interface CommandResult {
+  /** The preview / run row first, then suggestions for the argument being typed. */
+  groups: SearchGroup[];
+  hint: HintPart[];
+}
+
+/** One argument of a command, filled through its slot (see commands/slots.ts). */
+export interface Param {
+  name: string;
+  /** text: free text (committed as a text pill); when: a date or a duration like "by 2 days". */
+  kind: 'text' | 'course' | 'date' | 'task' | 'when';
+  /** Shown in the empty slot ("Title", "course"). */
+  placeholder: string;
+  optional?: boolean;
+}
+
+/**
+ * A command with arguments, entered as a pill: typing one of its aliases
+ * followed by a space or comma turns the word into the pill, and its first
+ * slot opens.
+ */
+export interface Command {
+  id: string;
+  aliases: string[];
+  /** "Create a task" */
+  title: string;
+  /** "Title ⇥ course ⇥ date" — shown on the command's row before it is a pill. */
+  usage: string;
+  icon: IconName;
+  /** In slot order. */
+  params: Param[];
+  /** `at` is the index of the command pill in `ctx.tokens`. */
+  run: (ctx: SearchContext, at: number) => CommandResult;
 }

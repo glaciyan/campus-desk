@@ -70,24 +70,23 @@ export const commandsSource: SearchSource = {
   hideWhenScoped: true,
   title: () => 'Commands',
   search(ctx) {
-    const { tokens } = ctx;
-    if (tokens.length === 0 || ctx.query.trim().length < 2) return [];
+    const { words } = ctx;
+    if (words.length === 0 || ctx.query.trim().length < 2) return [];
     return COMMANDS.filter((c) => !c.hidden?.(ctx))
       .filter((c) => {
-        const words = c.words.split(' ');
-        return tokens.every((t) => words.some((w) => w.startsWith(t)));
+        const keys = c.words.split(' ');
+        return words.every((t) => keys.some((w) => w.startsWith(t)));
       })
       .map((c) => ({
         key: c.key,
         score: 1,
         icon: <Icon name={c.icon} size={15} />,
+        iconClass: 'finder__icon--command',
+        barIcon: c.icon,
         title: c.title,
         subtitle: c.subtitle,
         chip: c.chip,
         onSelect: () => c.run(ctx),
       }));
-  },
-  ghosts(ctx) {
-    return COMMANDS.filter((c) => !c.hidden?.(ctx)).map((c) => ({ text: c.words.split(' ')[0], rank: 2 }));
   },
 };

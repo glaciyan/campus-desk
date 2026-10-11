@@ -57,23 +57,24 @@ src/
     SecurityDialog/     account dialog: password change, lock, sign out, delete
     HistoryDialog       server version history + restore
     SearchBar.tsx       renders what src/search returns; keyboard + chip state
-    RichInput.tsx       the bar's contenteditable: inline chips, ghost text, answer tag
+    RichInput.tsx       the bar's contenteditable: renders/reads tokens (pills), ghost, slots, tag
     SearchGuide.tsx     full search documentation (hand-written, keep in sync)
     VaultGate.tsx       sign-in / sign-up screen
     Select/DatePicker/ColorPicker   custom dropdown-style controls (portaled)
     Markdown.tsx        inline markdown for descriptions (React nodes only)
     Icons.tsx           inline SVG icon set — add new icons to PATHS here
   search/               the search bar's logic (see "Search bar" below)
-    index.ts            SOURCES order, useSearch, scoping, ghost/answer picking
-    types.ts            SearchSource/SearchItem/SearchContext/SearchActions/InlinePin
-    chips.ts            chip helpers (date/status chips, positions, stripping)
-    quickTask.ts        parser for `task Title, course date status`
+    index.ts            SOURCES order, useSearch (command vs sources), scoping, title ghosts
+    types.ts            SearchSource/SearchItem/SearchContext/SearchActions/Command
+    tokens.ts           query model: Token (text | Pill), pill factories, span replace
+    args.ts             argument candidates: dates (incl. prefixes), courses, tasks
+    commands/           commands with arguments (task, done/doing/reopen, move), autoPill
     calc.ts             calculator (recursive descent, no eval)
     score.ts            fuzzy scoring, course abbreviation matching
     mensaQuery.ts       `mensa` query language
     sources/            one file per source (links, courses, tasks, mensa,
-                       newTask, taskActions, commands, coursePin, calculator,
-                       dateMath, counts, help)
+                       verbs, commands, coursePin, calculator, dateMath,
+                       counts, help)
   lib/
     crypto.ts           ALL browser crypto: password -> auth key + KEK, key
                        bundle (DEK + Ed25519), entry seal/open, local cache
@@ -171,34 +172,53 @@ worker/
 The bar is data-driven: `SearchBar.tsx` only renders; behavior lives in
 `src/search`.
 
-- **Sources.** A source (`SearchSource`) is one file in `search/sources` plus an
-  entry in `SOURCES` (`search/index.ts`; order = group order). It can provide
-  `search` (rows), `ghosts` (gray completions), `answer` (inline gray result
-  tag), `chip` (default outcome label for its rows) and `useData` (lazy data,
-  called every render in stable order). `hideWhenScoped` hides it while a course
-  scope chip is set.
+- **Query model.** The query is `Token[]` (`search/tokens.ts`): text and pills
+  (`command`, `text`, `course`, `task`, `date`) and `input` tokens. A command
+  declares `params` (`types.ts` `Param`); after its pill come the filled
+  arguments as pills, then the open slot as one `input` token: an editable
+  box in the contenteditable that holds the caret (a zero-width space gives an
+  empty one a text node; it is stripped on read; its placeholder and ghost are
+  CSS `::after` from data attributes). `commands/slots.ts` (`runSlots`) builds
+  every command's rows: candidates for the open slot, Tab = `commit` (or skip),
+  Enter resolves typed slot text to its top candidate, never an empty slot. A pill's identity is its
+  position, never its text. `RichInput` is the only component that renders
+  tokens and reads them back from the DOM; programmatic changes go through the
+  `tokens` prop. Every change passes `autoPill` (`commands/index.ts`), which
+  turns a leading command alias + space/comma into the command pill and keeps
+  the slots in shape (`withSlots`: one open slot for the first unfilled param,
+  stray text moved into it). Backspace at the end goes through
+  `backspaceAtEnd` (reopens the previous pill as a slot). A course
+  pill at index 0 is the scope: `useSearch` narrows `tasks`, `links`,
+  `semesters` to it, so sources and commands need no scope logic.
+- **Two states, one layout.** With a command pill, that `Command`
+  (`search/commands`) owns the whole result: a preview/run row first, then
+  suggestions for the argument being typed, plus `hint` slots for missing
+  arguments. Without one, every `SearchSource` in `SOURCES` (order = group
+  order) returns rows; `verbs` offers the commands while their name is typed.
+- **Enter vs Tab.** Enter runs `onSelect`; a command resolves typed argument
+  text to its top candidate (`search/args.ts`), and the preview must show
+  exactly that. Rows without `onSelect` only `fill` (new tokens). Tab applies
+  the highlighted row's `fill`; its `ghost` is the gray completion. In source
+  mode `useSearch` derives ghost + fill from a row title that extends the
+  query, so the ghost always belongs to the highlighted row.
+- **Arguments.** Resolve slot text only with the candidate helpers in
+  `args.ts` / `candidatesFor` (they wrap `lib/dateParse.ts` and
+  `search/score.ts`). New commands: one file in `search/commands` with
+  `params` and a `run` that calls `runSlots`, added to `COMMANDS`.
 - **Actions.** Anything a row does to the app goes through `SearchActions`
   (`search/types.ts`), implemented once as `searchActions` in `Workspace.tsx`.
   Add an action there, not as a new SearchBar prop.
-- **Chips.** `InlinePin` kinds: `course`, `task`, `date`, `status`. A chip's
-  `title` is the text it occupies in the query string, so sources still get a
-  plain string plus `ctx.chips`; parsers must remove chip titles from the text
-  they parse (`stripChips`) and use the chip's value (`id`) instead. Course and
-  task arguments must be chips (free text only produces suggestion rows,
-  `complete` + `inline` on a `SearchItem`); dates and statuses may also be
-  typed. One chip per kind. `RichInput` is the only component that renders them
-  and reads them back from the DOM on input; programmatic changes go through
-  `value` + `chips` props. The `@course` scope chip is separate state in
-  `SearchBar` and is applied once in `useSearch` (it narrows `tasks`, `links`,
-  `semesters`), so sources need no scope logic.
 - **Keep docs in sync.** When search behavior changes, update
   `components/SearchGuide.tsx`, the topic list in `sources/help.tsx` and the
   README "Search bar" section.
 - **No eval.** Quick answers use `search/calc.ts`; keep it a parser.
-- **Verifying.** There is no test runner. Parsers (`quickTask`, `calc`,
-  `dateParse`, `importParse`, `dateMath`) are pure: exercise them with a throwaway
-  `npx tsx` script. The rich input needs a browser check (caret around chips,
-  Tab accept, paste); typecheck alone does not cover it.
+- **Verifying.** There is no test runner. Parsers and commands are pure apart
+  from JSX previews: exercise them with a throwaway `npx tsx` script (build
+  tokens with `autoPill([text('task ')])`, type into the trailing `input`
+  token, apply a row's `fill` for Tab, `backspaceAtEnd` for Backspace, call
+  `commandById(id).run(ctx, at)` and `onSelect` with stub actions). The rich
+  input needs a browser check (caret inside slots, ghost in the box, Tab,
+  Backspace, paste); typecheck alone does not cover it.
 
 ## Configuration & secrets
 

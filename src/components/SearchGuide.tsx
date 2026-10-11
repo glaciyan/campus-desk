@@ -43,19 +43,21 @@ const SECTIONS: Section[] = [
         <h3>What you see while typing</h3>
         <ul>
           <li>
-            <strong>Result groups.</strong> Actions come first (create, update), then links, courses, commands, tasks and
-            the Mensa. Move with <kbd>↑</kbd> <kbd>↓</kbd>, run with <kbd>Enter</kbd>.
+            <strong>Result groups.</strong> Quick answers and commands come first, then links, courses, app commands, tasks
+            and the Mensa. Move with <kbd>↑</kbd> <kbd>↓</kbd>, run with <kbd>Enter</kbd>.
           </li>
           <li>
-            <strong>Gray suggestion.</strong> Faint text after your cursor is a completion. <kbd>Tab</kbd> accepts it.
+            <strong>Gray completion.</strong> Faint text after your cursor completes the highlighted row, like Spotlight.{' '}
+            <kbd>Tab</kbd> accepts it.
+          </li>
+          <li>
+            <strong>Commands.</strong> <code>task</code>, <code>done</code>, <code>move</code> … followed by a space become a
+            pill, the search icon turns into the command's icon, and boxes take its arguments. See{' '}
+            <em>Commands and pills</em>.
           </li>
           <li>
             <strong>Gray tag after your text.</strong> It tells you what <kbd>Enter</kbd> will do for the highlighted row
             (<code>— open</code>, <code>— create</code>), or shows a quick answer (<code>= 14</code>, <code>3 tasks</code>).
-          </li>
-          <li>
-            <strong>Chips.</strong> Courses, tasks, dates and statuses you choose become tags inside the text. See{' '}
-            <em>Chips and suggestions</em>.
           </li>
         </ul>
         <p>Type <code>?</code> at any time for a short, clickable cheat sheet.</p>
@@ -72,10 +74,10 @@ const SECTIONS: Section[] = [
         <div className="guide__table">
           <Ex code="/  ·  Ctrl/Cmd+K">Focus the search bar from anywhere (not while typing in another field for <kbd>/</kbd>).</Ex>
           <Ex code="↑  ↓">Move through the results.</Ex>
-          <Ex code="Enter">Run the highlighted row. Rows that need more input (a course, a task) fill it in instead and keep the bar open.</Ex>
-          <Ex code="Tab  ·  →">Accept the gray suggestion (→ only when the cursor is at the end). With no gray suggestion, Tab picks the highlighted suggestion row, for example a task card, and turns it into a chip.</Ex>
-          <Ex code="Backspace">Deletes a chip as one unit. On an empty bar it removes the course scope chip.</Ex>
-          <Ex code="Esc">Clears the text; press again to drop the course scope chip; press again to close.</Ex>
+          <Ex code="Enter">Run the highlighted row. A command runs right away: what you typed in the open box uses its top suggestion, exactly as the preview shows. Rows that only choose something (a command name, a task to pick) fill it in and keep the bar open.</Ex>
+          <Ex code="Tab  ·  →">In a command: fill the open box with the highlighted suggestion (or the typed title) and open the next one; on an empty optional box, skip it. Elsewhere: accept the gray completion (→ only when the cursor is at the end).</Ex>
+          <Ex code="Backspace">In an empty box: the previous pill opens as a box again, with its text; before the first box, the command turns back into its word.</Ex>
+          <Ex code="Esc">Clears the bar (pills included); press again to close.</Ex>
         </div>
       </>
     ),
@@ -121,49 +123,58 @@ const SECTIONS: Section[] = [
   {
     id: 'chips',
     group: 'Search',
-    title: 'Chips and suggestions',
+    title: 'Commands and pills',
     icon: 'plus',
     body: (
       <>
         <p>
-          A <strong>chip</strong> is a piece of the query that stands for an object. It looks like the same thing on a
-          card or column, and it is exact: it can never silently resolve to the wrong course or task.
+          Type a command word and a space (or a comma): <code>task</code>, <code>done</code>, <code>doing</code>,{' '}
+          <code>reopen</code>, <code>move</code>. The word becomes a <strong>command pill</strong> and its first argument
+          opens as a <strong>box</strong>: a tinted input with the cursor inside and a placeholder (<em>Title</em>,{' '}
+          <em>course</em>, <em>task</em>) while empty. The bar then only shows that command: one preview row with what{' '}
+          <kbd>Enter</kbd> will do, and suggestions for the open box. Dashed slots after it name the arguments still
+          missing (faint ones are optional).
+        </p>
+        <p>
+          <kbd>Tab</kbd> fills the box and opens the next one; Tab on an empty optional box skips it. <kbd>Backspace</kbd>{' '}
+          in an empty box opens the previous pill again.
+        </p>
+        <p>
+          A <strong>pill</strong> is an argument chosen exactly. It looks like the same thing on a card or column:
         </p>
         <div className="guide__table">
-          <Ex code="[Databases]">
-            <strong>Course</strong>, in the course's color. Required wherever a command takes a course.
+          <Ex code="[task]">
+            <strong>Command</strong>, a neutral outline. Backspace turns it back into text.
           </Ex>
           <Ex code="[Read chapter 5]">
-            <strong>Task</strong>, colored by its course. Required for <code>done</code>, <code>move</code> and friends.
+            <strong>Free text</strong> such as a task title, outlined.
+          </Ex>
+          <Ex code="[Databases]">
+            <strong>Course</strong>, in the course's color.
+          </Ex>
+          <Ex code="[Read chapter 5]">
+            <strong>Task</strong>, colored by its course.
           </Ex>
           <Ex code="[Fri 16 Oct]">
-            <strong>Date</strong>, gray. Optional: a typed date works too, the chip just shows how it was read.
-          </Ex>
-          <Ex code="[● Doing Today]">
-            <strong>Status</strong>, gray with the column's colored dot. Optional like dates.
+            <strong>Date</strong>, gray.
           </Ex>
         </div>
-        <h3>Making a chip</h3>
+        <h3>Typed text or pills</h3>
         <ul>
           <li>
-            Type the start of a name; when a gray suggestion appears, press <kbd>Tab</kbd>. The text becomes a chip.
+            You don't have to fill every box with Tab: what you typed in the open box (<code>pro</code>,{' '}
+            <code>tomo</code>, <code>tut</code>) resolves to its top suggestion, the preview shows the result, and{' '}
+            <kbd>Enter</kbd> runs it. An empty box is never guessed.
           </li>
           <li>
-            Or pick a suggestion row such as <em>Course: Databases</em> or a task card; the row fills the chip in.
+            <kbd>Tab</kbd> turns what you typed into its pill (the gray completion in the box shows which one) and moves
+            on.
           </li>
           <li>
-            A typed date such as <code>16 oct</code> gets a <em>Date</em> row below the create row that turns it into a
-            chip.
+            To use another suggestion than the top one, move to its row: <kbd>Enter</kbd> runs with it, <kbd>Tab</kbd> makes
+            it the pill.
           </li>
-        </ul>
-        <h3>Rules</h3>
-        <ul>
-          <li>One chip per kind in a query. Choosing a second date replaces the first.</li>
-          <li>
-            A chip lasts while its text is in the bar. Edit or delete the text and the chip is gone; Backspace next to it
-            deletes it whole.
-          </li>
-          <li>Chips are cleared after a command runs.</li>
+          <li>Text that matches nothing (a course that does not exist) disables the preview row until you fix it.</li>
         </ul>
       </>
     ),
@@ -176,7 +187,7 @@ const SECTIONS: Section[] = [
     body: (
       <>
         <p>
-          Type <code>@</code> and a course name, then choose the course. It becomes a chip at the start of the bar and
+          Type <code>@</code> and a course name, then choose the course. It becomes a pill at the start of the bar and
           everything is limited to that course until you remove it.
         </p>
         <div className="guide__table">
@@ -185,8 +196,8 @@ const SECTIONS: Section[] = [
           <Ex code="[Databases] task Finish sheet, friday">New tasks go into the pinned course without naming it.</Ex>
         </div>
         <Note>
-          Commands and the Mensa are hidden while a course is pinned, since they have nothing course specific. Remove the
-          chip (Backspace on an empty bar, or the clear button) to pin another one.
+          App commands and the Mensa are hidden while a course is pinned, since they have nothing course specific. Remove
+          the pill (Backspace right after it, or the clear button) to pin another one.
         </Note>
       </>
     ),
@@ -199,37 +210,35 @@ const SECTIONS: Section[] = [
     body: (
       <>
         <p>
-          <code>task Title, course date status</code>: the title, a comma, and the optional parts in any order.{' '}
-          <code>new task</code> and <code>todo</code> work as the start word too.
+          <code>task</code> and a space open the title box. Type the title, <kbd>Tab</kbd>, then the course box opens,{' '}
+          <kbd>Tab</kbd> again for the date box. Course and date are optional: Tab on an empty box skips it, Enter creates
+          the task at any point. New tasks always start as <em>To do</em>.
         </p>
         <div className="guide__table">
-          <Ex code="task Read chapter 5">A task with no course and no deadline.</Ex>
-          <Ex code="task Read chapter 5, friday">With a deadline.</Ex>
-          <Ex code="task Problem set, [Analysis] tomorrow doing">Course chip, deadline and status together.</Ex>
-          <Ex code="task Buy milk, eggs">The comma is part of the title because nothing after it is a date, status or course.</Ex>
+          <Ex code="task Read chapter 5">A task with no course and no deadline (Enter right away).</Ex>
+          <Ex code="task Read chapter 5 ⇥ ⇥ friday">With a deadline, no course (the empty course box is skipped).</Ex>
+          <Ex code="task test ⇥ Programming ⇥ tomo">The preview shows Programming, due tomorrow; Enter creates it.</Ex>
+          <Ex code="task test ⇥ pro">Enter right away: the course box resolves <code>pro</code> to Programming.</Ex>
         </div>
-        <h3>The comma</h3>
+        <h3>The title</h3>
         <p>
-          The <em>last</em> comma ends the title, so titles may contain commas. If nothing after it is understood, it all
-          stays in the title.
+          Everything in the title box is the title, commas included. To change it later, press Backspace in the empty
+          boxes after it until it opens again.
         </p>
         <h3>Course</h3>
         <p>
-          Typing words that could be a course (<code>db</code>, <code>ana</code>) shows <em>Course:</em> rows; choose one to
-          continue. The task cannot be created until the course is a chip, or you remove those words. Courses come from
-          the active semester only.
+          The course box matches abbreviations (<code>db</code> → Databases, <code>tcs</code> → Theoretical CS); the best
+          match is used and the others are listed. Courses come from the active semester only. With a pinned course
+          there is no course box: the task goes into that course.
         </p>
         <h3>Date</h3>
         <p>
           <code>today</code>, <code>tomorrow</code>, weekday names (the <em>next</em> one, never today), <code>next friday</code> (the one in next week), <code>next week</code> (Monday), <code>in 3 days</code>, <code>in 2 weeks</code>, <code>in a month</code>,{' '}
           <code>2026-10-20</code>, <code>24.10.</code>, <code>16 oct</code>, <code>oct 16th</code>, or just a day number such as <code>16</code> (this month's 16th, or next month's once it has passed; quick-add only). German day and month
-          names work as well (<code>morgen</code>, <code>montag</code>, <code>okt</code>).
+          names work as well (<code>morgen</code>, <code>montag</code>, <code>okt</code>). The start of a word is enough while
+          typing: <code>tomo</code> means tomorrow, <code>fr</code> Friday.
         </p>
-        <h3>Status</h3>
-        <p>
-          <code>todo</code>, <code>doing</code> (or <code>wip</code>, <code>active</code>), <code>done</code>, <code>old</code>.
-          The default is <em>To do</em>. The preview card shows exactly what will be created.
-        </p>
+        <p>The preview card shows exactly what will be created.</p>
       </>
     ),
   },
@@ -242,26 +251,27 @@ const SECTIONS: Section[] = [
       <>
         <h3>Status</h3>
         <div className="guide__table">
-          <Ex code="done tutorial">Also <code>finish</code>, <code>complete</code>.</Ex>
+          <Ex code="done tutorial">Also <code>finish</code>.</Ex>
           <Ex code="doing tutorial">Also <code>start</code>. Moves the task to <em>Doing Today</em>.</Ex>
           <Ex code="reopen tutorial">Done and archived tasks only; moves them back to <em>To do</em>.</Ex>
         </div>
         <p>
-          Typing a name only shows task cards. Choose one: it becomes a chip (<code>done [Prepare tutorial]</code>) and a
-          single result row appears. <kbd>Enter</kbd> applies it. Marking a task done celebrates as usual.
+          Type part of the name in the task box. The best match is previewed as a card; <kbd>Enter</kbd> applies it, and
+          other matches are listed below. With the box empty, the list only picks a task (Enter fills it in, a second
+          Enter applies it). Marking a task done celebrates as usual.
         </p>
         <h3>Deadline</h3>
         <div className="guide__table">
-          <Ex code="move tutorial to friday">Also <code>postpone</code>, <code>reschedule</code>. Any date from the adding section.</Ex>
-          <Ex code="postpone tutorial by 2 days">Shifts the current deadline (or today if there is none). Also <code>1 week</code>, <code>3d</code>.</Ex>
+          <Ex code="move tutorial ⇥ friday">Also <code>postpone</code>, <code>reschedule</code>. Any date from the adding section.</Ex>
+          <Ex code="postpone tutorial ⇥ by 2 days">Shifts the current deadline (or today if there is none). Also <code>1 week</code>, <code>3d</code>.</Ex>
         </div>
         <p>
-          After choosing the task, type the date or pick the gray date suggestion. The row shows the change
-          (<code>due Oct 12 → due Oct 16</code>) before you press Enter.
+          The task box comes first; Tab (or Enter, since nothing can run without a date yet) picks the task and opens
+          the date box. The preview shows the change (<code>due Oct 12 → due Oct 16</code>) before you press Enter.
         </p>
         <Note>
-          Because the task is a chip, two tasks with the same name are never mixed up: the cards show course, status
-          and deadline so you can tell them apart. Archived tasks are excluded from <code>move</code>.
+          With a task pill, two tasks with the same name are never mixed up: the cards show course, status and deadline
+          so you can tell them apart. Done and archived tasks are excluded from <code>move</code>.
         </Note>
       </>
     ),
@@ -269,7 +279,7 @@ const SECTIONS: Section[] = [
   {
     id: 'commands',
     group: 'Actions',
-    title: 'Commands',
+    title: 'App commands',
     icon: 'sliders',
     body: (
       <>
@@ -339,7 +349,7 @@ const SECTIONS: Section[] = [
           <Ex code="this week">Open tasks due within the next 7 days.</Ex>
           <Ex code="open · todo · doing · done · old">By status. <em>Open</em> is to do plus doing.</Ex>
         </div>
-        <p>It counts the active semester, or only the pinned course when a course chip is set.</p>
+        <p>It counts the active semester, or only the pinned course when a course pill is set.</p>
       </>
     ),
   },
@@ -355,14 +365,15 @@ const SECTIONS: Section[] = [
             Everything done from the bar is a normal edit: it is saved automatically and appears in the version history.
           </li>
           <li>Tasks are created in the active semester, and only courses of that semester can be chosen.</li>
-          <li>Chips and the course scope are cleared after a command runs, so every command starts fresh.</li>
+          <li>Pills and the course scope are cleared after a command runs, so every command starts fresh.</li>
           <li>If a suggestion is not offered, the word probably does not match anything: check spelling, or press <kbd>?</kbd> for examples.</li>
-          <li>Dates in chips are shown in English (<code>Fri 16 Oct</code>); you can still type German words.</li>
+          <li>Date pills are shown in English (<code>Fri 16 Oct</code>); you can still type German words.</li>
         </ul>
         <h3>Not supported</h3>
         <ul>
-          <li>Chips are not created automatically while you type; use Tab or a suggestion row.</li>
-          <li>Switching the pinned course needs the chip removed first.</li>
+          <li>Only command words turn into pills by themselves; arguments become pills with Tab or a suggestion row (or are resolved when you press Enter).</li>
+          <li>Pasted text after a command goes into the open box as a whole (a pasted <code>task …</code> line becomes the title).</li>
+          <li>Typing <code>@course</code> again replaces the pinned course.</li>
           <li>Deleting tasks and editing descriptions are not available from the bar; open the task for that.</li>
         </ul>
       </>

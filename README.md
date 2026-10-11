@@ -95,26 +95,37 @@ sheet, and open the full **Search guide** from there.
 | -------------------------------------- | ------------------------------------------------------------- |
 | any words                              | links, Moodle courses, courses, tasks (fuzzy, any order)      |
 | `mensa [day] [diet] [text]`            | canteen dishes, e.g. `mensa fri vegan curry`                  |
-| `task Title, course date status`       | creates a task: `task Read ch 5, [Databases] fri doing`       |
-| `done` / `doing` / `reopen` + task     | changes the status of the chosen task                         |
-| `move` / `postpone` + task + date      | `move [Read ch 5] to friday`, `postpone … by 2 days`          |
+| `task Title ⇥ course ⇥ date`           | creates a To do task: `task Read ch 5` Tab `db` Tab `fri`     |
+| `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |
+| `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
 | `@course`                              | pins a course; results and new tasks are limited to it        |
 | `table`, `calendar`, `dark`, `lock`, … | app commands                                                  |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
 | `overdue`, `today`, `this week`, `done` | task counts, with the matching tasks listed                  |
 
-**Chips.** A course, task, date or status you choose becomes a tag inside the
-text (course/task chips use the card colors, date and status chips are gray, the
-status one with the column dot). Course and task arguments only count as chips,
-so a typed `db` never silently resolves to the wrong course; dates and statuses
-may also be typed. Tab accepts the gray suggestion; Backspace deletes a chip.
-A gray tag after the text shows what Enter does for the highlighted row
-(`— open`, `— create`).
+**Commands and slots.** A command word followed by a space (`task `, `done `,
+`move `) becomes a pill (and its icon replaces the search icon), and its first argument opens as a slot: a tinted box
+with the cursor inside and a placeholder while empty. Tab fills the slot with
+the highlighted suggestion (or the typed title) and opens the next one; Tab on
+an empty optional slot skips it. Dashed placeholders after the box name the
+arguments still missing. While a command is in the bar, the results are only
+that command: a preview row with exactly what Enter does, plus suggestions for
+the open slot. Enter runs at once, resolving what was typed in the open slot
+to its top suggestion (an empty slot is never guessed), so `task test` Tab
+`Programming` Tab `tomo` + Enter creates "test" in Programming due tomorrow.
+Backspace in an empty slot opens the previous pill as a slot again; before the
+first slot, the command turns back into its word. Course/task pills use the
+card colors, date pills are gray, free text (the title) is outlined.
+
+Without a command the bar works like Spotlight: the gray completion and the
+gray tag after the text (`— open`, `— create`) always describe the highlighted
+row, so Tab and Enter never disagree.
 
 Dates accept `today`, `tomorrow`, weekdays, `next friday`, `next week`, `in 3 days`, `in 2 weeks`, `2026-10-20`, `24.10.`,
-`16 oct` (English and German). The parsers are `src/search/quickTask.ts`,
-`src/lib/dateParse.ts` and `src/search/calc.ts`; the full documentation is
-`src/components/SearchGuide.tsx` (keep it in sync with the sources).
+`16 oct` (English and German), and word starts while typing (`tomo`, `fr`).
+The parsers are `src/search/commands/*`, `src/lib/dateParse.ts` and
+`src/search/calc.ts`; the full documentation is
+`src/components/SearchGuide.tsx` (keep it in sync with the commands and sources).
 
 ## Importing tasks
 

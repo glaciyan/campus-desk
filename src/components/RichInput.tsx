@@ -5,16 +5,9 @@ import {
   useRef,
   type CSSProperties,
   type KeyboardEvent,
-  type ReactNode,
 } from 'react';
-
-/** What an inline chip stands for; its `title` is the text it occupies. */
-export interface InlineChip {
-  kind: 'course' | 'task' | 'date' | 'status';
-  id: string;
-  title: string;
-  color: string;
-}
+import { normalize, signature, type Pill, type Token } from '../search/tokens';
+import type { HintPart } from '../search';
 
 export interface RichInputHandle {
   focus: () => void;
@@ -25,84 +18,101 @@ export interface RichInputHandle {
 }
 
 interface Props {
-  /** Plain text; every chip contributes its title to it. */
-  value: string;
-  /** Chips whose titles occur in `value`; positioned by finding those titles. */
-  chips: InlineChip[];
+  tokens: Token[];
   placeholder: string;
-  /** Gray completion shown after the text. */
+  /** Gray completion: inside the open slot when there is one, else after the text. */
   ghostRest: string;
-  /** Gray chip shown after the text instead of the completion (a quick answer or the selected row's outcome). */
-  answer: string | null;
-  onChange: (value: string, chips: InlineChip[]) => void;
+  /** Show the `tab` key cap (Tab does something for the highlighted row). */
+  tabHint: boolean;
+  /** Placeholders for missing arguments, after the ghost. */
+  hint: HintPart[];
+  /** Gray tag at the end (a quick answer or the selected row's outcome). */
+  tag: string | null;
+  onChange: (tokens: Token[]) => void;
   onKeyDown: (e: KeyboardEvent) => void;
   onFocus: () => void;
   expanded: boolean;
 }
 
-/** Classes and variables that make a chip look like its counterpart on a card or column. */
-function chipClass(kind: InlineChip['kind']) {
+/** Zero-width space: gives an empty input pill a text node for the caret. Never part of the value. */
+const ZWSP = '​';
+const stripZwsp = (s: string) => s.replace(/​/g, '');
+
+/** Classes that make a pill look like its counterpart on a card or column. */
+function pillClass(kind: Pill['kind']) {
   const base = 'card__course finder__editor-chip';
+  if (kind === 'command') return `${base} finder__chip--command`;
+  if (kind === 'text') return `${base} finder__chip--text`;
   if (kind === 'date') return `${base} finder__chip--gray`;
-  if (kind === 'status') return `${base} finder__chip--gray finder__chip--dot`;
   return base;
 }
 
-function chipStyle(chip: InlineChip): CSSProperties {
-  return { '--course-color': chip.kind === 'course' || chip.kind === 'task' ? chip.color : undefined, '--dot-color': chip.color } as CSSProperties;
+function pillStyle(p: Pill): CSSProperties {
+  return { '--course-color': p.kind === 'course' || p.kind === 'task' ? p.color : undefined, '--dot-color': p.color } as CSSProperties;
 }
 
-/** Chips in text order with their offsets in `value`. */
-function place(value: string, chips: InlineChip[]) {
-  const found: { chip: InlineChip; start: number }[] = [];
-  for (const chip of chips) {
-    const start = value.indexOf(chip.title);
-    if (start < 0) continue;
-    const end = start + chip.title.length;
-    if (found.some((f) => start < f.start + f.chip.title.length && end > f.start)) continue;
-    found.push({ chip, start });
-  }
-  return found.sort((x, y) => x.start - y.start);
-}
-
-function chipElement(chip: InlineChip): HTMLElement {
+function pillElement(p: Pill): HTMLElement {
   const tag = document.createElement('span');
-  tag.className = chipClass(chip.kind);
+  tag.className = pillClass(p.kind);
   tag.contentEditable = 'false';
-  tag.dataset.chip = '';
-  tag.dataset.kind = chip.kind;
-  tag.dataset.id = chip.id;
-  tag.dataset.color = chip.color;
-  tag.dataset.title = chip.title;
-  if (chip.kind === 'course' || chip.kind === 'task') tag.style.setProperty('--course-color', chip.color);
-  tag.style.setProperty('--dot-color', chip.color);
-  tag.textContent = chip.title;
+  tag.dataset.pill = '';
+  tag.dataset.kind = p.kind;
+  tag.dataset.id = p.id;
+  tag.dataset.color = p.color;
+  tag.dataset.label = p.label;
+  if (p.kind === 'course' || p.kind === 'task') tag.style.setProperty('--course-color', p.color);
+  tag.style.setProperty('--dot-color', p.color);
+  tag.textContent = p.label;
   return tag;
 }
 
-/** Replaces the editor's content: text, chip, text, chip, … */
-function fill(el: HTMLElement, value: string, chips: InlineChip[]) {
-  el.replaceChildren();
-  let at = 0;
-  for (const { chip, start } of place(value, chips)) {
-    el.append(document.createTextNode(value.slice(at, start)), chipElement(chip));
-    at = start + chip.title.length;
-  }
-  if (at < value.length || el.childNodes.length > 0) el.append(document.createTextNode(value.slice(at)));
-  else if (value) el.append(document.createTextNode(value));
+/** An input pill: an editable box (unlike pills) holding the parameter's text. */
+function inputElement(param: string, placeholder: string, value: string): HTMLElement {
+  const box = document.createElement('span');
+  box.className = 'finder__input';
+  box.dataset.input = param;
+  box.dataset.placeholder = placeholder;
+  box.append(document.createTextNode(ZWSP + value));
+  return box;
 }
 
-/** The chips currently in the DOM, in text order. */
-function readChips(el: HTMLElement): InlineChip[] {
-  return Array.from(el.querySelectorAll<HTMLElement>('[data-chip]')).map((n) => ({
-    kind: n.dataset.kind as InlineChip['kind'],
-    id: n.dataset.id ?? '',
-    color: n.dataset.color ?? '',
-    title: n.dataset.title ?? '',
-  }));
+/** Replaces the editor's content with the tokens. */
+function fill(el: HTMLElement, tokens: Token[]) {
+  el.replaceChildren(
+    ...tokens.map((t) =>
+      t.type === 'text'
+        ? document.createTextNode(t.text)
+        : t.type === 'input'
+          ? inputElement(t.param, t.placeholder, t.text)
+          : pillElement(t.pill)
+    )
+  );
 }
 
-const signature = (chips: InlineChip[]) => chips.map((c) => `${c.kind}:${c.id}:${c.title}`).join('|');
+/** The tokens currently in the DOM (browsers may wrap text in extra elements; those are flattened). */
+function readTokens(el: HTMLElement): Token[] {
+  const out: Token[] = [];
+  const walk = (node: Node) => {
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const value = stripZwsp(child.textContent ?? '');
+        if (value) out.push({ type: 'text', text: value });
+      } else if (child instanceof HTMLElement && child.dataset.pill !== undefined) {
+        const d = child.dataset;
+        out.push({ type: 'pill', pill: { kind: d.kind as Pill['kind'], id: d.id ?? '', label: d.label ?? '', color: d.color ?? '' } });
+      } else if (child instanceof HTMLElement && child.dataset.input !== undefined) {
+        out.push({
+          type: 'input',
+          param: child.dataset.input,
+          placeholder: child.dataset.placeholder ?? '',
+          text: stripZwsp(child.textContent ?? ''),
+        });
+      } else if (child instanceof HTMLElement && child.tagName !== 'BR') walk(child);
+    }
+  };
+  walk(el);
+  return normalize(out);
+}
 
 function caretOffset(el: HTMLElement): number | null {
   const sel = window.getSelection();
@@ -113,53 +123,58 @@ function caretOffset(el: HTMLElement): number | null {
   return range.toString().length;
 }
 
-function placeCaret(el: HTMLElement, offset: number) {
+/** Puts the caret at the end of the input pill if there is one (that is where typing goes), else at the end. */
+function placeCaret(el: HTMLElement) {
+  const box = el.querySelector<HTMLElement>('[data-input]');
+  const target = box ? box.lastChild : el.lastChild;
   const range = document.createRange();
-  let left = offset;
-  let placed = false;
-  for (const node of Array.from(el.childNodes)) {
-    const len = node.textContent?.length ?? 0;
-    if (node.nodeType === Node.TEXT_NODE) {
-      if (left <= len) {
-        range.setStart(node, left);
-        placed = true;
-        break;
-      }
-    } else if (left < len) {
-      // Inside a chip: land right after it.
-      range.setStartAfter(node);
-      placed = true;
-      break;
-    }
-    left -= len;
+  if (target?.nodeType === Node.TEXT_NODE) range.setStart(target, target.textContent?.length ?? 0);
+  else {
+    range.selectNodeContents(el);
+    range.collapse(false);
   }
-  if (!placed) range.selectNodeContents(el);
-  range.collapse(placed);
   const sel = window.getSelection();
   sel?.removeAllRanges();
   sel?.addRange(range);
 }
 
 /**
- * Single-line text field that can show chips inline (course, task, date,
- * status), drawn like their counterparts on cards and columns. A
- * contenteditable holds the real text (so typing, selection and IME stay
- * native); a chip is a non-editable atom whose text is its title, which keeps
- * `value` a plain string for the search sources. A hidden mirror behind it
- * draws the ghost completion / answer at the right x offset.
+ * Keeps the open slot's placeholder and ghost (both drawn by CSS after the
+ * caret) in step; typing doesn't rebuild the DOM, so this runs on every render
+ * and input.
+ */
+function markInputs(el: HTMLElement, ghost: string) {
+  for (const box of Array.from(el.querySelectorAll<HTMLElement>('[data-input]'))) {
+    box.toggleAttribute('data-empty', !stripZwsp(box.textContent ?? ''));
+    if (ghost) box.dataset.ghost = ghost;
+    else delete box.dataset.ghost;
+  }
+}
+
+/**
+ * Single-line field that shows pills inline (command, title, course, task,
+ * date), drawn like their counterparts on cards and columns. A
+ * contenteditable holds the real content (so typing, selection and IME stay
+ * native); a pill is a non-editable atom, an input pill an editable box the
+ * caret sits in. A mirror behind it draws the ghost completion, argument
+ * placeholders and tag at the right x offset.
  */
 const RichInput = forwardRef<RichInputHandle, Props>(function RichInput(
-  { value, chips, placeholder, ghostRest, answer, onChange, onKeyDown, onFocus, expanded },
+  { tokens, placeholder, ghostRest, tabHint, hint, tag, onChange, onKeyDown, onFocus, expanded },
   ref
 ) {
   const el = useRef<HTMLDivElement>(null);
+  // An open slot is always last; its ghost is drawn inside it.
+  const slotGhost = tokens[tokens.length - 1]?.type === 'input' ? ghostRest : '';
+  const ghostRef = useRef(slotGhost);
+  ghostRef.current = slotGhost;
 
   useImperativeHandle(ref, () => ({
     focus: () => {
       const node = el.current;
       if (!node) return;
       node.focus();
-      if (caretOffset(node) === null) placeCaret(node, value.length);
+      if (caretOffset(node) === null) placeCaret(node);
     },
     select: () => {
       const node = el.current;
@@ -183,14 +198,15 @@ const RichInput = forwardRef<RichInputHandle, Props>(function RichInput(
   useLayoutEffect(() => {
     const node = el.current;
     if (!node) return;
-    const wanted = place(value, chips).map((p) => p.chip);
-    if (node.textContent === value && signature(readChips(node)) === signature(wanted)) return;
-    const focused = document.activeElement === node;
-    fill(node, value, chips);
-    if (focused) placeCaret(node, value.length);
+    if (signature(readTokens(node)) !== signature(tokens)) {
+      const focused = document.activeElement === node;
+      fill(node, tokens);
+      if (focused) placeCaret(node);
+    }
+    markInputs(node, slotGhost);
   });
 
-  const placed = place(value, chips);
+  const showMirror = ghostRest || tabHint || hint.length > 0 || tag || tokens.some((t) => t.type !== 'text');
   return (
     <span className="finder__field">
       <div
@@ -209,7 +225,8 @@ const RichInput = forwardRef<RichInputHandle, Props>(function RichInput(
           if (!node) return;
           // A lone <br> can linger after deleting everything and would hide the placeholder.
           if (!node.textContent) node.replaceChildren();
-          onChange(node.textContent ?? '', readChips(node));
+          markInputs(node, ghostRef.current);
+          onChange(readTokens(node));
         }}
         onPaste={(e) => {
           e.preventDefault();
@@ -218,32 +235,49 @@ const RichInput = forwardRef<RichInputHandle, Props>(function RichInput(
         onFocus={onFocus}
         onKeyDown={onKeyDown}
       />
-      {(answer || ghostRest || placed.length > 0) && (
+      {showMirror && (
         <span className="finder__ghost" aria-hidden>
-          {(() => {
-            const parts: ReactNode[] = [];
-            let at = 0;
-            for (const { chip, start } of placed) {
-              parts.push(<span key={`t${start}`} className="finder__ghost-typed">{value.slice(at, start)}</span>);
-              parts.push(
-                <span key={`c${start}`} className={`${chipClass(chip.kind)} finder__ghost-typed`} style={chipStyle(chip)}>
-                  {chip.title}
-                </span>
-              );
-              at = start + chip.title.length;
-            }
-            parts.push(<span key="end" className="finder__ghost-typed">{value.slice(at)}</span>);
-            return parts;
-          })()}
-          {answer ? (
-            <span className="card__course finder__editor-chip finder__chip--gray finder__answer">{answer}</span>
-          ) : (
-            ghostRest && (
-              <>
-                <span className="finder__ghost-rest">{ghostRest}</span>
-                <kbd className="finder__ghost-tab">tab</kbd>
-              </>
+          {tokens.map((t, i) =>
+            t.type === 'text' ? (
+              <span key={i} className="finder__ghost-typed">
+                {t.text}
+              </span>
+            ) : t.type === 'input' ? (
+              // Same box as the real one, so what follows lines up.
+              <span
+                key={i}
+                className="finder__input finder__ghost-typed"
+                data-placeholder={t.placeholder}
+                data-empty={t.text ? undefined : ''}
+                data-ghost={slotGhost || undefined}
+              >
+                {t.text}
+              </span>
+            ) : (
+              <span key={i} className={`${pillClass(t.pill.kind)} finder__ghost-typed`} style={pillStyle(t.pill)}>
+                {t.pill.label}
+              </span>
             )
+          )}
+          {ghostRest && !slotGhost && <span className="finder__ghost-rest">{ghostRest}</span>}
+          {(tabHint || hint.length > 0 || tag) && (
+            // Everything after the text sits in one row with even gaps.
+            <span className="finder__after">
+              {tabHint && <kbd className="finder__ghost-tab">tab</kbd>}
+              {hint.map((part, i) =>
+                part.plain ? (
+                  <span key={i} className="finder__hint-plain">
+                    {part.label}
+                  </span>
+                ) : (
+                  <span key={i} className="finder__hint">
+                    {part.lead && <span className="finder__hint-lead">{part.lead}</span>}
+                    <span className={`finder__param${part.optional ? ' finder__param--optional' : ''}`}>{part.label}</span>
+                  </span>
+                )
+              )}
+              {tag && <span className="card__course finder__editor-chip finder__chip--gray finder__answer">{tag}</span>}
+            </span>
           )}
         </span>
       )}

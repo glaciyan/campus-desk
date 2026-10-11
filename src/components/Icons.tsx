@@ -28,7 +28,10 @@ export type IconName =
   | 'globe'
   | 'corner-down-left'
   | 'calculator'
-  | 'help';
+  | 'help'
+  | 'play'
+  | 'undo'
+  | 'arrow-right';
 
 interface Props {
   name: IconName;
@@ -169,4 +172,7 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" />
     </>
   ),
+  play: <path d="M7 4.5v15l12-7.5-12-7.5Z" />,
+  undo: <path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />,
+  'arrow-right': <path d="M5 12h14m-6-6 6 6-6 6" />,
 };

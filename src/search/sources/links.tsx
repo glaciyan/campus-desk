@@ -11,10 +11,10 @@ import type { SearchItem, SearchSource } from '../types';
 export const linksSource: SearchSource = {
   id: 'links',
   chip: 'open',
-  title: ({ tokens }) => (tokens.length ? 'Links' : 'Quick links'),
-  search({ tokens, links, semesters, activeSemesterId, courseById }) {
+  title: ({ words }) => (words.length ? 'Links' : 'Quick links'),
+  search({ words, links, semesters, activeSemesterId, courseById }) {
     const semesterById = new Map(semesters.map((s) => [s.id, s]));
-    const launcher = tokens.length === 0;
+    const launcher = words.length === 0;
     const moodle: SearchItem[] = [];
     const other: SearchItem[] = [];
 
@@ -25,7 +25,7 @@ export const linksSource: SearchSource = {
         if (!href || (launcher && !current)) continue;
         const score = launcher
           ? 0
-          : scoreFields(tokens, [
+          : scoreFields(words, [
               { text: course.name, weight: 3 },
               { text: (course.tags ?? '').replace(/[,\s]+/g, ' '), weight: 2.5 },
               { text: course.moodleId ?? '', weight: 2 },
@@ -56,7 +56,7 @@ export const linksSource: SearchSource = {
       const title = linkTitle(link, course);
       const score = launcher
         ? 0
-        : scoreFields(tokens, [
+        : scoreFields(words, [
             { text: title, weight: 3 },
             { text: link.tags.replace(/[,\s]+/g, ' '), weight: 2.5 },
             { text: course?.name ?? '', weight: 1.5 },
@@ -91,8 +91,5 @@ export const linksSource: SearchSource = {
 
     const items = [...moodle, ...other];
     return launcher ? items.slice(0, 12) : items.sort((a, b) => b.score - a.score).slice(0, 8);
-  },
-  ghosts({ links }) {
-    return links.filter((l) => l.title.trim()).map((l) => ({ text: l.title.trim() }));
   },
 };

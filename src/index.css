@@ -2324,6 +2324,46 @@ button {
   white-space: nowrap;
 }
 
+/* The bar's leading icon: search, or the active command's icon. */
+.finder__lead {
+  flex: none;
+  width: 22px;
+  display: inline-flex;
+  justify-content: center;
+  animation: finder-lead-in 0.16s ease;
+}
+
+/* A command's icon: filled tile like the settings navigation icons, in the command pill's color. */
+.finder__lead--command,
+.finder__bar--open .finder__lead--command,
+.finder__bar:focus-within .finder__lead--command {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #fff;
+}
+
+.finder__icon--command {
+  background: var(--accent);
+  color: #fff;
+}
+
+@keyframes finder-lead-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finder__lead {
+    animation: none;
+  }
+}
+
 .finder__field {
   position: relative;
   flex: 1;
@@ -2353,7 +2393,6 @@ button {
 }
 
 .finder__ghost-tab {
-  margin-left: 10px;
   align-self: center;
   font-size: 10.5px;
   line-height: 1.5;
@@ -2373,19 +2412,100 @@ button {
   --course-color: var(--faint);
 }
 
-/* Status chip: gray, with the column's colored dot. */
-.finder__chip--dot::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 6px;
-  border-radius: 999px;
-  background: var(--dot-color, var(--status-todo));
+.finder__ghost .card__course.finder__answer {
+  margin: 0;
 }
 
-.finder__ghost .card__course.finder__answer {
+/* Command pill: unfilled and neutral, so the arguments (colored course/task pills) stand out. */
+.card__course.finder__chip--command {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+/* Free text committed to a command parameter (a task title): reads like text, boxed like an input. */
+.card__course.finder__chip--text {
+  margin-left: 4px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+/* Input pill: a command's free-text parameter while it is typed. Editable; the caret sits inside. */
+/* inline-block with the chip's line-height and padding, so it is exactly as tall as the pills beside it
+   (an inline box would take its height from the font instead). */
+.finder__input {
+  display: inline-block;
+  margin: 0 0 0 4px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  line-height: 20px;
+  vertical-align: top;
+  white-space: pre;
+}
+
+.finder__input[data-empty]::after {
+  content: attr(data-placeholder);
+  color: var(--faint);
+  pointer-events: none;
+}
+
+/* The completion of what is typed in the slot, right after the caret. */
+.finder__input[data-ghost]::after {
+  content: attr(data-ghost);
+  color: color-mix(in srgb, var(--text) 32%, transparent);
+  pointer-events: none;
+}
+
+/* The mirror copy only keeps the width. */
+.finder__ghost .finder__input {
+  background: none;
+  box-shadow: none;
+}
+
+/* Missing arguments: dashed slots after the text, optional ones fainter. */
+.finder__hint {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* What follows the typed text (tab key cap, argument slots, answer tag): one row, even gaps. */
+.finder__after {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-left: 6px;
+}
+
+.finder__hint-lead {
+  margin-right: 6px;
+}
+
+.finder__param {
+  /* A fixed 22px box, as tall as the pills: the dashed border snaps to device pixels at
+     fractional zoom, so it must not decide the height. */
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px dashed color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.finder__param--optional {
+  opacity: 0.7;
+}
+
+
+.finder__item--disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .finder__help {
@@ -2432,7 +2552,8 @@ button {
   min-width: 0;
   outline: none;
   font-size: 14.5px;
-  line-height: 24px;
+  /* Exactly the pill height: pills fill the line, so they sit at the field's center like the mirror's slots and tags. */
+  line-height: 22px;
   color: var(--text);
   white-space: pre;
   overflow: hidden;
@@ -2451,7 +2572,7 @@ button {
   margin: 0 1px;
   padding: 1px 8px;
   line-height: 20px;
-  vertical-align: baseline;
+  vertical-align: top;
   user-select: all;
 }
 

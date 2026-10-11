@@ -1,34 +1,37 @@
 import { useMemo } from 'react';
-import { commandsSource } from './sources/commands';
-import { dateMathSource } from './sources/dateMath';
-import { findChip } from './chips';
+import { commandById, findCommand, scopeOf } from './commands';
 import { calculatorSource } from './sources/calculator';
+import { commandsSource } from './sources/commands';
 import { countsSource } from './sources/counts';
 import { coursePinSource } from './sources/coursePin';
 import { coursesSource } from './sources/courses';
+import { dateMathSource } from './sources/dateMath';
 import { helpSource, HELP_QUERY } from './sources/help';
 import { linksSource } from './sources/links';
-import { newTaskSource } from './sources/newTask';
 import { mensaSource } from './sources/mensa';
-import { taskActionsSource } from './sources/taskActions';
 import { tasksSource } from './sources/tasks';
-import type { Ghost, InlinePin, SearchContext, SearchItem, SearchSource } from './types';
+import { verbsSource } from './sources/verbs';
+import { normalize, text, type Token } from './tokens';
+import type { IconName } from '../components/Icons';
+import type { HintPart, SearchContext, SearchGroup, SearchItem, SearchSource } from './types';
 
-export type { CoursePin, Ghost, InlinePin, SearchActions, SearchAppState, SearchContext, SearchItem, SearchSource } from './types';
+export type { HintPart, SearchActions, SearchAppState, SearchContext, SearchItem, SearchSource } from './types';
+export { autoPill, backspaceAtEnd } from './commands';
 
 /**
- * Groups appear in this order. The quick-add action comes first, then links come first (top priority), then courses,
- * tasks and the Mensa.
+ * Groups appear in this order: help, quick answers, scope and command
+ * suggestions first, then links (top priority), courses, app commands, tasks
+ * and the Mensa. A command pill replaces all of them with the command's rows.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const SOURCES: SearchSource<any>[] = [
   helpSource,
   calculatorSource,
   dateMathSource,
+  // Commands before counts: `done` / `doing` are both, and the command is the better match.
+  verbsSource,
   countsSource,
   coursePinSource,
-  newTaskSource,
-  taskActionsSource,
   linksSource,
   coursesSource,
   commandsSource,
@@ -36,92 +39,101 @@ const SOURCES: SearchSource<any>[] = [
   mensaSource,
 ];
 
-export interface SearchGroup {
-  id: string;
-  title: string;
-  items: (SearchItem & { id: string })[];
+export type ResultItem = SearchItem & { id: string };
+
+export interface ResultGroup extends SearchGroup {
+  items: ResultItem[];
 }
 
 export interface SearchResult {
-  groups: SearchGroup[];
-  /** Best completion of the query ('' if none). */
-  ghost: string;
-  /** Set when accepting the ghost should turn a name into an inline chip. */
-  ghostInline: InlinePin | null;
-  /** Query text after accepting the ghost (differs from `ghost` for date chips). */
-  ghostInsert: string;
+  groups: ResultGroup[];
+  /** Placeholders for the arguments still missing (command), or a plain hint. */
+  hint: HintPart[];
   /** Inline quick answer, or null. */
   answer: string | null;
-}
-
-/** First ghost (lowest rank, then source order) that strictly extends the query. */
-function pickGhost(candidates: Ghost[], query: string): Ghost | null {
-  const q = query.toLowerCase();
-  let best: Ghost | null = null;
-  for (const g of candidates) {
-    if (g.text.length <= query.length || !g.text.toLowerCase().startsWith(q)) continue;
-    if (!best || (g.rank ?? 1) < (best.rank ?? 1)) best = g;
-  }
-  return best;
+  /** The active command's icon, shown in place of the search icon; null while searching (rows may bring their own, `barIcon`). */
+  icon: IconName | null;
 }
 
 export function tokenize(query: string): string[] {
   return query.toLowerCase().split(/\s+/).filter(Boolean);
 }
 
-/**
- * Runs every source. `active` (panel open) lets sources load data lazily.
- * SOURCES is a constant, so the hooks inside it run in a stable order.
- */
-export type SearchInput = Omit<SearchContext, 'tokens' | 'query' | 'pinnedCourse' | 'inlineCourse' | 'inlineTask'> & {
-  pinnedCourseId: string | null;
-};
+/** Spotlight-style completion: a row whose title extends the typed text offers the rest as ghost; Tab types it. */
+function withTitleGhost(item: SearchItem, query: string, lead: Token[]): SearchItem {
+  if (item.ghost !== undefined || !query || /\s$/.test(query)) return item;
+  if (item.title.length <= query.length || !item.title.toLowerCase().startsWith(query.toLowerCase())) return item;
+  return {
+    ...item,
+    ghost: item.title.slice(query.length),
+    fill: item.fill ?? normalize([...lead, text(lead.length ? ' ' : ''), text(item.title)]),
+  };
+}
 
-export function useSearch(ctx: SearchInput, query: string, active: boolean): SearchResult {
+export type SearchInput = Omit<SearchContext, 'tokens' | 'query' | 'words' | 'scope' | 'lead' | 'courses'>;
+
+/**
+ * Runs the command in the query, or every source. `active` (panel open) lets
+ * sources load data lazily. SOURCES is a constant, so the hooks inside it run
+ * in a stable order.
+ */
+export function useSearch(input: SearchInput, tokens: Token[], active: boolean): SearchResult {
   const data = SOURCES.map((s) => s.useData?.(active));
-  const { links, semesters, activeSemesterId, tasks, courseById, actions, app, pinnedCourseId, chips } = ctx;
+  const { links, semesters, activeSemesterId, tasks, courseById, actions, app } = input;
   return useMemo(() => {
-    const pinnedCourse = (pinnedCourseId && courseById.get(pinnedCourseId)) || null;
-    // A course chip narrows what every source sees to that course.
-    const full: SearchContext = {
+    const { scope: scopePill, rest } = scopeOf(tokens);
+    const scope = (scopePill && courseById.get(scopePill.id)) || null;
+    const lead = tokens.slice(0, rest);
+    const query = tokens
+      .slice(rest)
+      .map((t) => (t.type === 'pill' ? '' : t.text))
+      .join('')
+      .trimStart();
+    // A scope pill narrows what every source and command sees to that course.
+    const ctx: SearchContext = {
+      tokens,
       query,
-      tokens: tokenize(query),
-      links: pinnedCourse ? links.filter((l) => l.courseId === pinnedCourse.id) : links,
-      semesters: pinnedCourse
-        ? semesters.map((s) => ({ ...s, courses: s.courses.filter((c) => c.id === pinnedCourse.id) }))
-        : semesters,
+      words: tokenize(query),
+      scope,
+      lead,
+      links: scope ? links.filter((l) => l.courseId === scope.id) : links,
+      semesters: scope ? semesters.map((s) => ({ ...s, courses: s.courses.filter((c) => c.id === scope.id) })) : semesters,
       activeSemesterId,
-      tasks: pinnedCourse ? tasks.filter((t) => t.courseId === pinnedCourse.id) : tasks,
+      courses: semesters.find((s) => s.id === activeSemesterId)?.courses ?? [],
+      tasks: scope ? tasks.filter((t) => t.courseId === scope.id) : tasks,
       courseById,
       actions,
       app,
-      pinnedCourse,
-      chips,
-      inlineCourse: courseById.get(findChip(chips, 'course')?.id ?? '') ?? null,
-      inlineTask: tasks.find((t) => t.id === findChip(chips, 'task')?.id) ?? null,
     };
-    // `?` shows only the help topics; otherwise a course chip hides sources with nothing course-specific.
+    const withIds = (group: SearchGroup, map: (item: SearchItem) => SearchItem = (i) => i): ResultGroup => ({
+      ...group,
+      items: group.items.map((item) => ({ ...map(item), id: `${group.id}:${item.key}` })),
+    });
+
+    const at = findCommand(tokens);
+    const command = at >= 0 ? commandById((tokens[at] as { pill: { id: string } }).pill.id) : null;
+    if (command) {
+      const result = command.run(ctx, at);
+      const groups = result.groups.filter((g) => g.items.length > 0).map((g) => withIds(g));
+      return { groups, hint: result.hint, answer: null, icon: command.icon };
+    }
+
+    // `?` shows only the help topics; otherwise a scope hides sources with nothing course-specific.
     const helping = HELP_QUERY.test(query);
-    const active = SOURCES.map((source) => (helping ? source === helpSource : !(pinnedCourse && source.hideWhenScoped)));
+    const live = SOURCES.map((source) => (helping ? source === helpSource : !(scope && source.hideWhenScoped)));
+    const answer = SOURCES.reduce<string | null>((found, source, i) => found ?? (live[i] ? source.answer?.(ctx) : null) ?? null, null);
     const groups = SOURCES.flatMap((source, i) =>
-      active[i]
+      live[i]
         ? [
-            {
-              id: source.id,
-              title: source.title(full),
-              items: source
-                .search(full, data[i])
-                .map((item) => ({ ...item, chip: item.chip ?? source.chip, id: `${source.id}:${item.key}` })),
-            },
+            withIds({ id: source.id, title: source.title(ctx), items: source.search(ctx, data[i]) }, (item) => {
+              const withChip = { ...item, chip: item.chip ?? source.chip };
+              return answer ? withChip : withTitleGhost(withChip, query, lead);
+            }),
           ]
         : []
     ).filter((g) => g.items.length > 0);
-    const answer = SOURCES.reduce<string | null>((found, source, i) => found ?? (active[i] ? source.answer?.(full) : null) ?? null, null);
-    const picked =
-      answer || !query.trim()
-        ? null
-        : pickGhost(SOURCES.flatMap((source, i) => (active[i] ? source.ghosts?.(full) ?? [] : [])), query);
-    return { groups, ghost: picked?.text ?? '', ghostInline: picked?.inline ?? null, ghostInsert: picked?.insert ?? picked?.text ?? '', answer };
+    const hint: HintPart[] = scope && !query.trim() ? [{ label: `Search ${scope.name}, or type a command`, plain: true }] : [];
+    return { groups, hint, answer, icon: null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, links, semesters, activeSemesterId, tasks, courseById, actions, app, pinnedCourseId, chips, ...data]);
+  }, [tokens, links, semesters, activeSemesterId, tasks, courseById, actions, app, ...data]);
 }

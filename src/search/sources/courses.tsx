@@ -6,12 +6,12 @@ export const coursesSource: SearchSource = {
   id: 'courses',
   chip: 'filter',
   title: () => 'Courses',
-  search({ tokens, semesters, activeSemesterId, actions }) {
-    if (tokens.length === 0) return [];
+  search({ words, semesters, activeSemesterId, actions }) {
+    if (words.length === 0) return [];
     const active = semesters.find((s) => s.id === activeSemesterId);
     return (active?.courses ?? [])
       .flatMap((course) => {
-        const score = scoreFields(tokens, [{ text: course.name, weight: 3 }]);
+        const score = scoreFields(words, [{ text: course.name, weight: 3 }]);
         if (score === null) return [];
         return {
           key: course.id,
@@ -24,9 +24,5 @@ export const coursesSource: SearchSource = {
       })
       .sort((a, b) => b.score - a.score)
       .slice(0, 4);
-  },
-  ghosts({ semesters, activeSemesterId }) {
-    const active = semesters.find((s) => s.id === activeSemesterId);
-    return (active?.courses ?? []).map((c) => ({ text: c.name }));
   },
 };

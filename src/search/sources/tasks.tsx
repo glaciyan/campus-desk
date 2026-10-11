@@ -9,12 +9,12 @@ export const tasksSource: SearchSource = {
   chip: 'edit',
   title: () => 'Tasks',
   search(ctx) {
-    const { tokens, tasks, courseById, actions } = ctx;
-    if (tokens.length === 0 || isCountQuery(ctx)) return [];
+    const { words, tasks, courseById, actions } = ctx;
+    if (words.length === 0 || isCountQuery(ctx)) return [];
     return tasks
       .flatMap((task) => {
         const course = courseById.get(task.courseId);
-        const score = scoreFields(tokens, [
+        const score = scoreFields(words, [
           { text: task.title, weight: 3 },
           { text: course?.name ?? '', weight: 2 },
           { text: STATUS_LABELS[task.status], weight: 1.5 },
@@ -41,8 +41,5 @@ export const tasksSource: SearchSource = {
       })
       .sort((a, b) => b.score - a.score)
       .slice(0, 8);
-  },
-  ghosts({ tasks }) {
-    return tasks.map((t) => ({ text: t.title }));
   },
 };

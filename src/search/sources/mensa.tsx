@@ -27,9 +27,9 @@ export const mensaSource: SearchSource<MensaDay[] | undefined> = {
     const { result } = useMensa(active && isRemoteConfigured());
     return result.state === 'ready' ? result.menu.days : undefined;
   },
-  search({ tokens, actions }, days) {
-    if (tokens.length === 0 || !days) return [];
-    const { hits, listing } = searchMensa(tokens, days);
+  search({ words, actions }, days) {
+    if (words.length === 0 || !days) return [];
+    const { hits, listing } = searchMensa(words, days);
     return hits.slice(0, listing ? 12 : 5).map(({ dish, date, key, score }) => ({
       key,
       score,
