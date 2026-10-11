@@ -111,7 +111,7 @@ may also be typed. Tab accepts the gray suggestion; Backspace deletes a chip.
 A gray tag after the text shows what Enter does for the highlighted row
 (`— open`, `— create`).
 
-Dates accept `today`, `tomorrow`, weekdays, `in 3 days`, `2026-10-20`, `24.10.`,
+Dates accept `today`, `tomorrow`, weekdays, `next friday`, `next week`, `in 3 days`, `in 2 weeks`, `2026-10-20`, `24.10.`,
 `16 oct` (English and German). The parsers are `src/search/quickTask.ts`,
 `src/lib/dateParse.ts` and `src/search/calc.ts`; the full documentation is
 `src/components/SearchGuide.tsx` (keep it in sync with the sources).

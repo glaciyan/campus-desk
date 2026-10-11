@@ -3,7 +3,7 @@
  * bar's quick-add. English and German; always local time, `yyyy-mm-dd` out.
  *
  * Accepted: today/tomorrow, weekday names (next occurrence, never today),
- * `in 3 days`, `2026-10-20`, `24.10.`, `16 oct`, `16th oct`, `oct 16`; with `bareDay` also a lone
+ * `next friday`, `next week`, `in 3 days`/`in 2 weeks`/`in a month` (a month is 30 days), `2026-10-20`, `24.10.`, `16 oct`, `16th oct`, `oct 16`; with `bareDay` also a lone
  * day number (`16`, `16th`).
  */
 
@@ -31,6 +31,27 @@ const MONTHS = [
   ['nov', 'november'],
   ['dec', 'december', 'dez', 'dezember'],
 ];
+
+const NEXT_WORDS = ['next', 'nächsten', 'nächste', 'nächster'];
+const THIS_WORDS = ['this', 'coming', 'diesen', 'kommenden'];
+
+/** Units of `in N <unit>`: English and German, singular and plural, in days. */
+const UNIT_DAYS: [RegExp, number, string][] = [
+  [/^(?:days?|tage?n?)$/i, 1, 'day'],
+  [/^(?:weeks?|wochen?)$/i, 7, 'week'],
+  [/^(?:months?|monate?n?)$/i, 30, 'month'],
+];
+const NUMBER_WORDS: Record<string, number> = {
+  a: 1, an: 1, one: 1, ein: 1, eine: 1, einen: 1, two: 2, zwei: 2, three: 3, drei: 3, four: 4, vier: 4,
+  five: 5, fünf: 5, six: 6, sechs: 6, seven: 7, sieben: 7, eight: 8, acht: 8, nine: 9, neun: 9, ten: 10, zehn: 10,
+};
+/** The count in `in <count> <unit>`: digits or a small number word; null otherwise. */
+const countWord = (w: string) => (/^\d+$/.test(w) ? Number(w) : NUMBER_WORDS[w.toLowerCase()] ?? null);
+
+/** English unit names a partial `in N <frag>` can still become, singular for 1. */
+export function relativeUnits(count: number): string[] {
+  return UNIT_DAYS.map(([, , name]) => (count === 1 ? name : `${name}s`));
+}
 
 export function toLocalISO(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -74,8 +95,23 @@ export function parseDateAt(words: string[], i: number, bareDay = false): { date
   const w = words[i].toLowerCase().replace(/,$/, '');
   if (w === 'today' || w === 'heute') return { date: inDays(0), used: 1 };
   if (w === 'tomorrow' || w === 'morgen') return { date: inDays(1), used: 1 };
-  if (w === 'in' && /^\d+$/.test(words[i + 1] ?? '') && /^days?$|^tage?n?$/i.test(words[i + 2] ?? '')) {
-    return { date: inDays(Number(words[i + 1])), used: 3 };
+  if (w === 'in') {
+    const count = countWord(words[i + 1] ?? '');
+    const unit = UNIT_DAYS.find(([re]) => re.test((words[i + 2] ?? '').replace(/,$/, '')));
+    if (count !== null && unit) return { date: inDays(count * unit[1]), used: 3 };
+  }
+  // "next wednesday" is the one in next week; "this friday" the coming one; "next week" is next Monday.
+  if (NEXT_WORDS.includes(w) || THIS_WORDS.includes(w)) {
+    const target = (words[i + 1] ?? '').toLowerCase().replace(/,$/, '');
+    const wd = WEEKDAYS.findIndex((names) => names.includes(target));
+    if (wd >= 0) {
+      const ahead = ((wd - new Date().getDay() + 6) % 7) + 1;
+      const sameWeek = new Date().getDay() !== 0 && new Date().getDay() + ahead <= 7;
+      return { date: inDays(NEXT_WORDS.includes(w) && sameWeek ? ahead + 7 : ahead), used: 2 };
+    }
+    if (NEXT_WORDS.includes(w) && /^(?:week|woche)$/.test(target)) {
+      return { date: inDays(((8 - new Date().getDay()) % 7) || 7), used: 2 };
+    }
   }
   const day = WEEKDAYS.findIndex((names) => names.includes(w));
   if (day >= 0) {

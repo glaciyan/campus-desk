@@ -1,5 +1,5 @@
 import { STATUS_LABELS, type Status } from '../types';
-import { parseDateAt, toLocalISO } from '../lib/dateParse';
+import { parseDateAt, relativeUnits, toLocalISO } from '../lib/dateParse';
 import type { Ghost, InlinePin } from './types';
 
 /**
@@ -52,10 +52,54 @@ export function stripChips(text: string, chips: InlinePin[]): string {
 
 export const findChip = (chips: InlinePin[], kind: InlinePin['kind']) => chips.find((c) => c.kind === kind) ?? null;
 
-const DATE_WORDS = ['today', 'tomorrow', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+/** A relative date still being typed at the end of `text` ("in 3", "in 3 da"); its text, or null. */
+export function partialDate(text: string): string | null {
+  const rel = /(?:^|[\s,])(in\s+\d+(?:\s+[a-zäöüß]*)?)$/i.exec(text);
+  if (rel) return rel[1];
+  // "next we" / "this fr": only when the fragment can still become a weekday or "week".
+  const dir = /(?:^|[\s,])((?:next|this)\s+([a-z]+))$/i.exec(text);
+  const frag = dir?.[2].toLowerCase();
+  return dir && frag && [...WEEKDAY_NAMES, 'week'].some((d) => d.startsWith(frag)) ? dir[1] : null;
+}
+
+/**
+ * What the end of the quick-add tail can only be. Once the user is mid-date the
+ * object is known, so other sources (courses, statuses) must stay out of it.
+ */
+export const typingKind = (query: string): 'date' | 'any' => (partialDate(query) ? 'date' : 'any');
+
+const WEEKDAY_NAMES = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+const DATE_WORDS = ['today', 'tomorrow', ...WEEKDAY_NAMES];
 
 /** Ghosts that complete the word being typed at the end of `query` to a date chip ("fri" -> "Fri 16 Oct"). */
 export function dateGhosts(query: string): Ghost[] {
+  // "in 3 da" -> "in 3 days", "in 2 we" -> "in 2 weeks"
+  const rel = /(?:^|[\s,])(in\s+(\d+)(?:\s+([a-z]*))?)$/i.exec(query);
+  if (rel) {
+    const typed = (rel[3] ?? '').toLowerCase();
+    const base = query.slice(0, query.length - rel[1].length);
+    const out: Ghost[] = [];
+    for (const unit of relativeUnits(Number(rel[2]))) {
+      const hit = parseDateAt(['in', rel[2], unit], 0);
+      if (!hit || !unit.startsWith(typed)) continue;
+      const chip = dateChip(hit.date);
+      out.push({ text: `${base}in ${rel[2]} ${unit}`, insert: base + chip.title, inline: chip });
+    }
+    return out;
+  }
+  const dir = /(?:^|[\s,])((next|this)\s+([a-z]+))$/i.exec(query);
+  if (dir) {
+    const out: Ghost[] = [];
+    const base = query.slice(0, query.length - dir[1].length);
+    for (const word of [...WEEKDAY_NAMES, 'week']) {
+      if (word.length <= dir[3].length || !word.startsWith(dir[3].toLowerCase())) continue;
+      const hit = parseDateAt([dir[2], word], 0);
+      if (!hit) continue;
+      const chip = dateChip(hit.date);
+      out.push({ text: `${base}${dir[2]} ${word}`, insert: base + chip.title, inline: chip });
+    }
+    return out;
+  }
   const frag = query.split(/[\s,]+/).pop() ?? '';
   if (!frag) return [];
   const out: Ghost[] = [];

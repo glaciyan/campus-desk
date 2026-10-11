@@ -221,7 +221,7 @@ const SECTIONS: Section[] = [
         </p>
         <h3>Date</h3>
         <p>
-          <code>today</code>, <code>tomorrow</code>, weekday names (the <em>next</em> one, never today), <code>in 3 days</code>,{' '}
+          <code>today</code>, <code>tomorrow</code>, weekday names (the <em>next</em> one, never today), <code>next friday</code> (the one in next week), <code>next week</code> (Monday), <code>in 3 days</code>, <code>in 2 weeks</code>, <code>in a month</code>,{' '}
           <code>2026-10-20</code>, <code>24.10.</code>, <code>16 oct</code>, <code>oct 16th</code>, or just a day number such as <code>16</code> (this month's 16th, or next month's once it has passed; quick-add only). German day and month
           names work as well (<code>morgen</code>, <code>montag</code>, <code>okt</code>).
         </p>

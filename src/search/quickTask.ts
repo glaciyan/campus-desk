@@ -2,7 +2,7 @@ import type { Course } from '../types';
 import { parseDateAt } from '../lib/dateParse';
 import { STATUS_ALIASES } from '../lib/importParse';
 import type { Status } from '../types';
-import { findChip, stripChips } from './chips';
+import { findChip, partialDate, stripChips } from './chips';
 import { rankCourses } from './score';
 import type { InlinePin } from './types';
 
@@ -68,7 +68,10 @@ export function parseQuickTask(
   const statusChipHere = findChip(chips, 'status');
   const inTail = (c: InlinePin | null) => !!c && rest.slice(comma + 1).includes(c.title);
 
-  const words = tail.split(/[\s,]+/).filter(Boolean);
+  let words = tail.split(/[\s,]+/).filter(Boolean);
+  // A half-typed date ("in 3 da") is not course text; leave it out of the suggestions.
+  const partial = partialDate(tail);
+  if (partial && !parseDateAt(partial.split(/\s+/), 0)) words = words.slice(0, words.length - partial.split(/\s+/).length);
   let deadline = inTail(dateChipHere) ? dateChipHere!.id : '';
   let status: Status | null = inTail(statusChipHere) ? (statusChipHere!.id as Status) : null;
   const dateWords: string[] = [];

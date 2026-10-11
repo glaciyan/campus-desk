@@ -2,7 +2,7 @@ import { CardView } from '../../components/TaskCard';
 import Icon from '../../components/Icons';
 import { createTask } from '../../lib/tasks';
 import { STATUS_LABELS } from '../../types';
-import { dateChip, dateGhosts, findChip, statusGhosts } from '../chips';
+import { dateChip, dateGhosts, findChip, statusGhosts, typingKind } from '../chips';
 import { parseQuickTask } from '../quickTask';
 import type { Ghost, SearchItem, SearchSource } from '../types';
 
@@ -20,6 +20,8 @@ export const newTaskSource: SearchSource = {
     if (comma < 0) return [];
     const courses = semesters.find((s) => s.id === activeSemesterId)?.courses ?? [];
     const tail = query.slice(comma + 1).trimStart();
+    // Mid-date ("in 3 da"): the object is known, so only date completions apply.
+    if (typingKind(query) === 'date') return dateGhosts(query);
     const out: Ghost[] = [];
     // Courses may have several words: try the whole tail ("Theo" -> "Theoretical CS").
     for (const c of courses) {
