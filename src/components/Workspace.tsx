@@ -6,7 +6,6 @@ import Board from './Board';
 import type { ColumnAction } from './Column';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
-import TableView from './TableView';
 import CalendarView from './CalendarView';
 import MensaView from './MensaView';
 import SecurityDialog from './SecurityDialog';
@@ -25,7 +24,7 @@ import type { SearchActions } from '../search';
 /** Import maps `course: db` onto an existing course from word starts and initials, not looser guesses. */
 const FUZZY_COURSE_MIN_SCORE = 65;
 
-const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', table: 'Table', calendar: 'Calendar', mensa: 'Mensa' };
+const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', calendar: 'Calendar', mensa: 'Mensa' };
 
 const CONFETTI_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ef4444'];
 
@@ -481,12 +480,6 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
               onMove={moveTask}
               onReorder={reorderTask}
               columnActions={columnActions}
-            />
-          ) : view === 'table' ? (
-            <TableView
-              tasks={visibleTasks}
-              courseById={courseById}
-              onEdit={(t) => setDialogTask(t)}
             />
           ) : view === 'mensa' ? (
             <MensaView selected={mensaDate} onSelect={setMensaDate} />

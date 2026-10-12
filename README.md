@@ -2,7 +2,7 @@
 
 University todo app with an Airtable-inspired Kanban board (To do / Doing Today /
 Done), drag & drop, semester-based course management, deadline highlighting, a
-light/dark theme, a command-style search bar, table and calendar views, the
+light/dark theme, a command-style search bar, calendar view, the
 canteen menu, confetti when a task is completed,
 and multi-user accounts with end-to-end encrypted, tamper-evident sync to a
 Cloudflare Worker backed by D1.
@@ -49,8 +49,7 @@ accounts are device profiles and nothing is sent anywhere.
 
 ## Features
 
-- Kanban and table views with drag & drop, animated card movement, resizable
-  table columns (persisted)
+- Kanban view with drag & drop and animated card movement
 - Airtable-style layout: collapsible sidebar, dark/light theme
 - Finder-style search bar (top centre, `/` or Ctrl/Cmd+K) that finds links,
   courses, tasks and Mensa dishes and also runs actions, with inline chips,
@@ -99,7 +98,7 @@ sheet, and open the full **Search guide** from there.
 | `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |
 | `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
 | `@course`                              | pins a course; results and new tasks are limited to it        |
-| `table`, `calendar`, `dark`, `lock`, … | app commands                                                  |
+| `calendar`, `dark`, `lock`, … | app commands                                                  |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
 | `overdue`, `today`, `this week`, `done` | task counts, with the matching tasks listed                  |
 

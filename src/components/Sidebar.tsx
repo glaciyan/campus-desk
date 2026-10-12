@@ -58,14 +58,6 @@ export default function Sidebar({
         </button>
         <button
           type="button"
-          className={`nav-item${view === 'table' ? ' nav-item--active' : ''}`}
-          onClick={() => onViewChange('table')}
-        >
-          <Icon name="table" size={15} />
-          <span className="sidebar__label">Table</span>
-        </button>
-        <button
-          type="button"
           className={`nav-item${view === 'calendar' ? ' nav-item--active' : ''}`}
           onClick={() => onViewChange('calendar')}
         >

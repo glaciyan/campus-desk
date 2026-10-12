@@ -14,7 +14,6 @@ export type IconName =
   | 'chevrons-right'
   | 'calendar'
   | 'kanban'
-  | 'table'
   | 'calendar-view'
   | 'mensa'
   | 'sliders'
@@ -97,12 +96,6 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   kanban: <path d="M5 5v14M12 5v8M19 5v11" />,
-  table: (
-    <>
-      <rect x="3" y="3" width="18" height="18" rx="2" />
-      <path d="M3 9h18M9 3v18" />
-    </>
-  ),
   'calendar-view': (
     <>
       <rect x="3" y="4" width="18" height="17" rx="2" />

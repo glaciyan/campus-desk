@@ -15,7 +15,7 @@ const ACCOUNTS_KEY = 'study-kanban.accounts';
 const LAST_USER_KEY = 'study-kanban.last-user';
 const STATE_PREFIX = 'study-kanban.state.';
 // Storage written by versions before accounts existed.
-const OBSOLETE_LOCAL_KEYS = ['study-kanban.vault', 'study-kanban.v1'];
+const OBSOLETE_LOCAL_KEYS = ['study-kanban.vault', 'study-kanban.v1', 'study-kanban.table.v1'];
 const OBSOLETE_LOCAL_PREFIX = 'study-kanban.legacy-dismissed.';
 const OBSOLETE_SESSION_KEYS = ['study-kanban.key'];
 

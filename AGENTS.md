@@ -50,7 +50,7 @@ src/
     Workspace.tsx       the whole app UI once unlocked; ALL data mutations
                        (also builds the SearchActions the search bar calls)
     Board/Column/       kanban drag & drop (@dnd-kit), collapsible columns
-    TaskCard/TableView/CalendarView/MensaView   task + canteen rendering
+    TaskCard/CalendarView/MensaView   task + canteen rendering
     TaskDialog/         create & edit (custom controls only)
     SettingsDialog      panes: General, Global links, per-semester courses/links,
                        Tasks import/export (ImportDialog is the embedded paste form)

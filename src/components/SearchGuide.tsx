@@ -284,7 +284,7 @@ const SECTIONS: Section[] = [
     body: (
       <>
         <div className="guide__table">
-          <Ex code="kanban · table · calendar · mensa">Switch the view. The current view is hidden.</Ex>
+          <Ex code="kanban · calendar · mensa">Switch the view. The current view is hidden.</Ex>
           <Ex code="dark · light">Switch the theme. Hidden when it is already active.</Ex>
           <Ex code="lock">Clears the vault key from this device; your password is needed next time.</Ex>
         </div>

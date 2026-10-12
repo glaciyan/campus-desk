@@ -66,4 +66,4 @@ export const STATUS_COLORS: Record<Status, string> = {
   old: '#8b8b98',
 };
 
-export type View = 'kanban' | 'table' | 'calendar' | 'mensa';
+export type View = 'kanban' | 'calendar' | 'mensa';

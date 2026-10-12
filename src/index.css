@@ -1312,221 +1312,6 @@ button {
   outline-offset: 2px;
 }
 
-/* ---------- table view ---------- */
-
-.tablewrap {
-  padding: 14px 20px 28px;
-  min-height: 100%;
-}
-
-.table {
-  position: relative;
-  width: fit-content;
-  max-width: none;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.table__head,
-.table__row {
-  display: grid;
-  gap: 12px;
-  align-items: center;
-  padding: 9px 24px 9px 14px;
-}
-
-.table__head {
-  border-bottom: 1px solid var(--border);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--faint);
-}
-
-.table__row {
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-  transition: background-color 0.12s ease;
-}
-
-.table__row:last-child {
-  border-bottom: none;
-}
-
-.table__row:hover {
-  background-color: var(--panel-hover);
-}
-
-.table__task {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.table__title {
-  font-size: 13.5px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.table__desc {
-  font-size: 12px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.table .card__course {
-  margin-bottom: 0;
-  justify-self: start;
-}
-
-.table__muted {
-  color: var(--faint);
-  font-size: 12.5px;
-}
-
-.table__deadline {
-  display: flex;
-  flex-direction: column;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.table__deadline-rel {
-  font-size: 11.5px;
-  color: var(--faint);
-}
-
-.table__deadline[data-deadline='overdue'],
-.table__deadline[data-deadline='overdue'] .table__deadline-rel {
-  color: var(--red);
-}
-
-.table__deadline[data-deadline='soon'],
-.table__deadline[data-deadline='soon'] .table__deadline-rel {
-  color: var(--amber);
-}
-
-.table__status {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-}
-
-.table__status-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: var(--status-todo);
-  flex: none;
-}
-
-.table__row[data-status='in_progress'] .table__status-dot {
-  background: var(--status-in_progress);
-}
-
-.table__row[data-status='done'] .table__status-dot {
-  background: var(--status-done);
-}
-
-.table__empty {
-  margin: 0;
-  padding: 24px 14px;
-  text-align: center;
-  color: var(--faint);
-  font-size: 13px;
-}
-
-/* table column / total width resize handles */
-
-.table__head > span {
-  position: relative;
-}
-
-.table__resize {
-  position: absolute;
-  left: -8px;
-  top: 0;
-  bottom: 0;
-  width: 16px;
-  cursor: col-resize;
-  touch-action: none;
-  z-index: 2;
-}
-
-.table__resize::after {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--border-strong);
-  opacity: 0;
-  transition: opacity 0.12s ease, background 0.12s ease;
-}
-
-.table__head:hover .table__resize::after,
-.table__resize:hover::after,
-.table__resize--active::after {
-  opacity: 1;
-  background: var(--accent);
-}
-
-.table__resize-total {
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 12px;
-  cursor: ew-resize;
-  touch-action: none;
-  z-index: 3;
-}
-
-.table__resize-total::after {
-  content: '';
-  position: absolute;
-  right: 3px;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--border-strong);
-  opacity: 0;
-  transition: opacity 0.12s ease, background 0.12s ease;
-}
-
-.table:hover .table__resize-total::after,
-.table__resize-total:hover::after,
-.table__resize-total--active::after {
-  opacity: 1;
-  background: var(--accent);
-}
-
-
-/* right-edge variant of the column resize handle (last column) */
-
-.table__resize--right {
-  left: auto;
-  right: -8px;
-}
-
-.table__resize--right::after {
-  left: auto;
-  right: 7px;
-}
-
 /* delete action in the edit dialog footer */
 
 .modal__foot .btn--danger {
@@ -1858,20 +1643,17 @@ button {
 
 /* ---------- inline markdown in descriptions ---------- */
 
-.card__desc a,
-.table__desc a {
+.card__desc a {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-.card__desc a:hover,
-.table__desc a:hover {
+.card__desc a:hover {
   color: var(--accent-hover);
 }
 
-.card__desc code,
-.table__desc code {
+.card__desc code {
   background: var(--hover);
   border-radius: 4px;
   padding: 0 4px;
@@ -1879,8 +1661,7 @@ button {
   font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 }
 
-.card__desc strong,
-.table__desc strong {
+.card__desc strong {
   font-weight: 600;
 }
 
@@ -1985,14 +1766,8 @@ button {
   color: var(--red);
 }
 
-.column[data-status='old'] .column__dot,
-.table__row[data-status='old'] .table__status-dot {
+.column[data-status='old'] .column__dot {
   background: var(--status-old);
-}
-
-.table__row[data-status='done'] .table__title,
-.table__row[data-status='old'] .table__title {
-  color: var(--faint);
 }
 
 /* ---------- calendar view ---------- */

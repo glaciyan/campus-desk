@@ -31,7 +31,6 @@ const view = (id: View, title: string, icon: IconName, words: string): Command =
 
 const COMMANDS: Command[] = [
   view('kanban', 'Kanban board', 'kanban', 'kanban board columns'),
-  view('table', 'Table', 'table', 'table list'),
   view('calendar', 'Calendar', 'calendar-view', 'calendar month'),
   view('mensa', 'Mensa', 'mensa', 'mensa canteen menu'),
   {
