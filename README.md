@@ -105,11 +105,13 @@ sheet, and open the full **Search guide** from there.
 **Commands and slots.** A command word followed by a space (`task `, `done `,
 `move `) becomes a pill (and its icon replaces the search icon), and its first argument opens as a slot: a tinted box
 with the cursor inside and a placeholder while empty. Tab fills the slot with
-the highlighted suggestion (or the typed title) and opens the next one; Tab on
+the highlighted suggestion (or the typed title) and opens the next one (so does
+clicking a suggestion); Tab on
 an empty optional slot skips it. Dashed placeholders after the box name the
 arguments still missing. While a command is in the bar, the results are only
 that command: a preview row with exactly what Enter does, plus suggestions for
-the open slot. Enter runs at once, resolving what was typed in the open slot
+the open slot. Enter (or a click on the preview row) runs at once, resolving
+what was typed in the open slot
 to its top suggestion (an empty slot is never guessed), so `task test` Tab
 `Programming` Tab `tomo` + Enter creates "test" in Programming due tomorrow.
 Backspace in an empty slot opens the previous pill as a slot again; before the

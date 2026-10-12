@@ -75,6 +75,7 @@ const SECTIONS: Section[] = [
           <Ex code="/  ·  Ctrl/Cmd+K">Focus the search bar from anywhere (not while typing in another field for <kbd>/</kbd>).</Ex>
           <Ex code="↑  ↓">Move through the results.</Ex>
           <Ex code="Enter">Run the highlighted row. A command runs right away: what you typed in the open box uses its top suggestion, exactly as the preview shows. Rows that only choose something (a command name, a task to pick) fill it in and keep the bar open.</Ex>
+          <Ex code="Click">Runs the row — except a command's argument suggestions, which pick the pill (like Tab) so you can keep typing. The row's icon shows which: an arrow runs, a chevron picks.</Ex>
           <Ex code="Tab  ·  →">In a command: fill the open box with the highlighted suggestion (or the typed title) and open the next one; on an empty optional box, skip it. Elsewhere: accept the gray completion (→ only when the cursor is at the end).</Ex>
           <Ex code="Backspace">In an empty box: the previous pill opens as a box again, with its text; before the first box, the command turns back into its word.</Ex>
           <Ex code="Esc">Clears the bar (pills included); press again to close.</Ex>
@@ -171,8 +172,8 @@ const SECTIONS: Section[] = [
             on.
           </li>
           <li>
-            To use another suggestion than the top one, move to its row: <kbd>Enter</kbd> runs with it, <kbd>Tab</kbd> makes
-            it the pill.
+            To use another suggestion than the top one, move to its row: <kbd>Enter</kbd> runs with it, <kbd>Tab</kbd> or a
+            click makes it the pill.
           </li>
           <li>Text that matches nothing (a course that does not exist) disables the preview row until you fix it.</li>
         </ul>

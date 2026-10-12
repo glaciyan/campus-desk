@@ -83,8 +83,13 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
   };
 
   /** Enter / click: run, or fill in what the row completes. */
-  const run = (item: ResultItem | undefined) => {
+  const run = (item: ResultItem | undefined, via: 'enter' | 'click' = 'enter') => {
     if (!item || item.disabled) return;
+    if (via === 'click' && item.clickFills && item.fill) {
+      setTokens(item.fill);
+      inputRef.current?.focus();
+      return;
+    }
     if (item.onSelect) {
       item.onSelect();
       setRawTokens([]);
@@ -149,7 +154,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
             aria-disabled={item.disabled || undefined}
             className={`finder__item${i === cursor ? ' finder__item--active' : ''}${item.disabled ? ' finder__item--disabled' : ''}`}
             onMouseMove={() => setCursor(i)}
-            onClick={() => run(item)}
+            onClick={() => run(item, 'click')}
           >
             <span className={`finder__icon${item.iconClass ? ` ${item.iconClass}` : ''}`}>{item.icon}</span>
             <span className="finder__main">
@@ -161,7 +166,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
               )}
             </span>
             {item.meta && <span className="finder__meta">{item.meta}</span>}
-            {!item.disabled && <Icon name={item.onSelect ? 'corner-down-left' : 'chevron-right'} size={13} />}
+            {!item.disabled && <Icon name={item.onSelect && !item.clickFills ? 'corner-down-left' : 'chevron-right'} size={13} />}
           </button>
         );
       })}

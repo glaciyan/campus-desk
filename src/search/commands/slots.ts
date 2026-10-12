@@ -165,6 +165,8 @@ export function runSlots(ctx: SearchContext, at: number, spec: SlotSpec): Comman
         ...look,
         onSelect,
         fill: commit(tokens, params, slots, c.pill),
+        // Enter runs with this candidate, but a click picks it as a pill so the bar stays editable.
+        clickFills: true,
         ghost: ghostRest(open.text.trim(), c.completion),
         tabLabel: 'choose',
       };

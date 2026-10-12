@@ -27,10 +27,12 @@ export interface SearchItem {
   meta?: ReactNode;
   /** Short outcome label ("open", "create") shown as a gray tag in the bar while this row is selected. */
   chip?: string;
-  /** Enter / click: runs and closes the bar. */
+  /** Enter: runs and closes the bar (a click too, unless `clickFills` applies). */
   onSelect?: () => void;
   /** Tab (and Enter when there is no onSelect): the query becomes these tokens and the bar stays open. */
   fill?: Token[];
+  /** A mouse click applies `fill` instead of running (a command's argument suggestions: clicking picks the pill). */
+  clickFills?: boolean;
   /** Gray text after the query while this row is highlighted: what Tab completes. */
   ghost?: string;
   /**

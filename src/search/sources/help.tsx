@@ -29,7 +29,7 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'Commands',
-    text: 'Type a command and a space: task, done, doing, reopen, move. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab fills it and opens the next one.',
+    text: 'Type a command and a space: task, done, doing, reopen, move. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab (or a click on a suggestion) fills it and opens the next one.',
     example: 'task ',
     keywords: 'command pill verb slot argument',
   },
