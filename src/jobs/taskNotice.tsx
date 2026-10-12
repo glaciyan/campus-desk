@@ -56,5 +56,5 @@ export const taskNoticeJob: JobKind<TaskNoticeState> = {
 
 /** Pops the island open on a just-created task. */
 export function notifyTaskCreated(task: Task, course: Course | null, open: (task: Task) => void, ms = 6000) {
-  return startJob(taskNoticeJob, { task, course, open, expiresAt: Date.now() + ms }, { expand: true, ephemeral: true });
+  return startJob(taskNoticeJob, { task, course, open, expiresAt: Date.now() + ms }, { show: 'expanded', ephemeral: true });
 }

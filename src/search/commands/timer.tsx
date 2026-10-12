@@ -7,8 +7,8 @@ import { runSlots } from './slots';
 /**
  * `[timer] [duration] ⇥ [label]` (also countdown)
  *
- * Starts a countdown in the search bar's island (one at a time: a new one
- * replaces the running one). The duration slot takes
+ * Starts a countdown in the search bar's island. Several can run: the newest
+ * is in the island, the others float beside the bar as squares. The duration slot takes
  * `25`, `25 min`, `1h30`, `90s` or `25:00` (a bare number is minutes); the
  * optional label defaults to the pinned course. Enter starts it with what the
  * preview shows: the open slot's text resolves to its top suggestion.

@@ -82,6 +82,10 @@ src/
     ui.tsx              building blocks for a kind's expanded content
     notice.tsx          notify(): a message that pops the island open, then expires
     taskNotice.tsx      notifyTaskCreated(): the new card in the expanded island
+    undo.tsx            notifyUndo(): what a destructive change did, with Undo
+    focus.tsx           focus session on a task (countdown, mark done)
+    sync.tsx            sync trouble status (App -> Workspace syncTrouble)
+    overdue.tsx         the daily deadline nudge (red cards, then orange: due soon)
     index.ts            KINDS registry, kindOf
   lib/
     crypto.ts           ALL browser crypto: password -> auth key + KEK, key
@@ -250,6 +254,32 @@ expanding it closes the result panel. New job: a kind in `src/jobs`, added to
 `KINDS`, started from an action. The motion is CSS transitions on
 `.island--open/--pressed/--expanded/--folding`: growing and expanding spring,
 shrinking does not.
+
+Several jobs can run. The front one (expanded, else finished, else highest
+`priority`, newest first) is in the island; the rest float beside the bar as
+squares (`bringToFront` on click). When the front job ends and another one
+takes over, the island first shrinks behind the bar with the ending job's
+content (`handoff` in Island.tsx, ~0.5 s), then grows out with the next one;
+never swap content inside an open shell. Expanded content that needs the app uses
+`useJobApp()` (tasks, courses, openTask, updateTask, setDeadlines,
+retrySync), provided by Workspace; persisted jobs keep ids only and look the
+rest up there.
+
+**How a job enters** (`startJob(..., { show })`): `folded` for background jobs
+(timers, focus); `expanded` for urgent things about what you just did (undo,
+task created): opens at once and stays until it ends or is folded;
+`announce` for things to notice but not act on (offline): queued, opened by
+the island when nothing else is expanded and the search has no focus, folded
+by itself after `ANNOUNCE_MS` (not while hovered), then shown by priority, so
+sync sits behind a running timer as a square.
+
+**Undo instead of confirms.** Destructive changes go through `undoable()` in
+`Workspace.tsx`: apply at once, then `notifyUndo` with the reverse delta
+(`diffAppData(after, before)`, applied with `applyDelta`), so Undo restores
+only what that change touched. Don't add `window.confirm` for anything undo
+can restore; only irreversible things (account deletion, signing out with
+unsynced edits) still ask. While expanded, the top bar is lifted above modals
+so an undo after deleting in Settings is reachable.
 
 ## Configuration & secrets
 

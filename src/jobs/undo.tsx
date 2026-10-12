@@ -1,0 +1,86 @@
+import Icon, { type IconName } from '../components/Icons';
+import { CardView } from '../components/TaskCard';
+import type { Course, Task } from '../types';
+import { startJob, type JobKind } from './store';
+import { IslandButton, IslandMessage } from './ui';
+
+/**
+ * After a destructive change (deleting a task, course, semester or link,
+ * clearing the archive): the island opens on what was done (the card itself
+ * for one task) with an Undo button. Ephemeral: `undo` is a callback.
+ */
+
+export interface UndoState {
+  icon: IconName;
+  /** "Deleted task", "Deleted 4 archived tasks" */
+  heading: string;
+  /** Shown when there is no single task to show as a card. */
+  message: string;
+  task: Task | null;
+  course: Course | null;
+  undo: () => void;
+  expiresAt: number;
+}
+
+const RED = '#ff6961';
+
+export const undoJob: JobKind<UndoState> = {
+  id: 'undo',
+  view: (s) => ({
+    glyph: (
+      <span className="island__badge" style={{ color: RED }}>
+        <Icon name={s.icon} size={13} />
+      </span>
+    ),
+    text: 'Undo',
+    textColor: '#f2f2f2',
+    color: RED,
+    label: `${s.heading}${s.task ? `: ${s.task.title}` : s.message ? `: ${s.message}` : ''}`,
+    expiresAt: s.expiresAt,
+  }),
+  Expanded: ({ state: s, job }) => {
+    const undo = () => {
+      s.undo();
+      job.end();
+    };
+    return (
+      <div className="island__task">
+        {s.task ? (
+          <>
+            <span className="island__message-heading">{s.heading}</span>
+            <div className="island__task-row">
+              <div className="island__task-card island__task-card--gone">
+                <CardView task={s.task} course={s.course ?? undefined} />
+              </div>
+              <IslandButton label="Undo" primary onClick={undo}>
+                <Icon name="undo" size={22} />
+              </IslandButton>
+            </div>
+          </>
+        ) : (
+          <div className="island__task-row">
+            <IslandMessage heading={s.heading} message={s.message} />
+            <IslandButton label="Undo" primary onClick={undo}>
+              <Icon name="undo" size={22} />
+            </IslandButton>
+          </div>
+        )}
+      </div>
+    );
+  },
+};
+
+export interface UndoNotice {
+  heading: string;
+  message?: string;
+  icon?: IconName;
+  task?: Task | null;
+  course?: Course | null;
+  undo: () => void;
+  ms?: number;
+}
+
+/** Opens the island on a change that can be undone. */
+export function notifyUndo({ heading, message = '', icon = 'trash', task = null, course = null, undo, ms = 8000 }: UndoNotice) {
+  return startJob(undoJob, { icon, heading, message, task, course, undo, expiresAt: Date.now() + ms }, { show: 'expanded', ephemeral: true });
+}

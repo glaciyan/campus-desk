@@ -26,7 +26,6 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
   const [rows, setRows] = useState<HistoryRow[]>([]);
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [confirming, setConfirming] = useState<number | null>(null);
   const [restoring, setRestoring] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,29 +90,15 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
               <span className="history__desc">{row.description}</span>
               {i === 0 ? (
                 <span className="history__current">Current</span>
-              ) : confirming === row.seq ? (
-                <span className="history__confirm">
-                  <button type="button" className="btn btn--small" onClick={() => setConfirming(null)}>
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn--small btn--primary"
-                    disabled={restoring !== null}
-                    onClick={() => void restore(row.seq)}
-                  >
-                    {restoring === row.seq ? 'Restoring...' : 'Restore'}
-                  </button>
-                </span>
               ) : (
                 <button
                   type="button"
                   className="btn btn--small"
-                  disabled={!row.verified}
-                  onClick={() => setConfirming(row.seq)}
-                  title="Go back to the state right after this change"
+                  disabled={!row.verified || restoring !== null}
+                  onClick={() => void restore(row.seq)}
+                  title="Go back to the state right after this change (the island offers Undo)"
                 >
-                  Restore…
+                  {restoring === row.seq ? 'Restoring…' : 'Restore'}
                 </button>
               )}
             </li>

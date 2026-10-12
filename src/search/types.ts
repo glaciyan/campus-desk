@@ -58,8 +58,10 @@ export interface SearchActions {
   toggleTheme: () => void;
   openGuide: () => void;
   lock: () => void;
-  /** Starts a countdown in the search bar's island (src/jobs), replacing a running one. */
+  /** Starts a countdown in the search bar's island (src/jobs); several can run. */
   startTimer: (ms: number, label: string) => void;
+  /** Starts a focus session on a task (moves it from To do to Doing). */
+  startFocus: (taskId: string, ms: number) => void;
 }
 
 /** App state the command sources need to decide what to offer. */

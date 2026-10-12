@@ -29,7 +29,7 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'Commands',
-    text: 'Type a command and a space: task, done, doing, reopen, move, timer. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab (or a click on a suggestion) fills it and opens the next one.',
+    text: 'Type a command and a space: task, done, doing, reopen, move, timer, focus. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab (or a click on a suggestion) fills it and opens the next one.',
     example: 'task ',
     keywords: 'command pill verb slot argument',
   },
@@ -60,6 +60,13 @@ const TOPICS: Topic[] = [
     example: 'timer 25',
     tokens: [pill(commandPill('timer', 'timer')), input('duration', 'duration', '25')],
     keywords: 'timer countdown pomodoro stopwatch alarm minutes island background',
+  },
+  {
+    title: 'Focus on a task',
+    text: 'focus (or pomodoro), the task, optionally Tab and a length (25 min by default). The island counts down in the course colour with the task under the clock and a button to mark it done; when time is up it opens and asks what is next. A To do task moves to Doing.',
+    example: 'focus tutorial',
+    tokens: [pill(commandPill('focus', 'focus')), input('task', 'task', 'tutorial')],
+    keywords: 'focus pomodoro session concentrate work timer island',
   },
   {
     title: 'Limit to one course',

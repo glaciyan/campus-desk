@@ -98,6 +98,7 @@ sheet, and open the full **Search guide** from there.
 | `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |
 | `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
 | `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
+| `focus` / `pomodoro` + task ⇥ duration | focus session on a task (25 min default); mark it done from the island |
 | `@course`                              | pins a course; results and new tasks are limited to it        |
 | `calendar`, `dark`, `lock`, … | app commands                                                  |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
@@ -119,13 +120,20 @@ Backspace in an empty slot opens the previous pill as a slot again; before the
 first slot, the command turns back into its word. Course/task pills use the
 card colors, date pills are gray, free text (the title) is outlined.
 
-**Island.** Background jobs (`src/jobs`: the timer, and notices) show in a
+**Island.** Background jobs (`src/jobs`: timers, focus sessions, sync status,
+notices) show in a
 black shell behind the bar that grows out of both ends while one runs: the
 job's glyph on the left, its text on the right. A click drops it down into the
 expanded island with the job's controls and a large value; a click outside,
 into the search, or Esc folds it. Actions can pop it open themselves: a task
 created from the search bar drops it down further and shows the new card,
-which opens the task on click. Jobs
+which opens the task on click. Destructive actions (deleting a task, the
+archive, a course, a semester, a link; restoring a version) no longer ask
+first: the island shows what was done with Undo. Once a day it lists overdue
+tasks and those due soon (the red and orange cards), and when edits are not reaching the server it opens for a few seconds
+to say so, then stays in the background (behind a running timer). Several jobs can
+run: the one in front is in the island, the others float beside the bar as
+small squares (click one to bring it forward). Jobs
 live in sessionStorage for the tab and account (notices not at all), never in
 the vault.
 

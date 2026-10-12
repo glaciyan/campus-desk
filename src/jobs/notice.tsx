@@ -92,6 +92,6 @@ export function notify({ heading, message, icon = 'check', short = 'New', color 
   return startJob(
     noticeJob,
     { icon, heading, message, short, color, actions, dismiss, expiresAt: Date.now() + ms },
-    { expand: true, ephemeral: true }
+    { show: 'expanded', ephemeral: true }
   );
 }

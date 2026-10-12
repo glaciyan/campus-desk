@@ -1,5 +1,6 @@
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 import { uid } from '../seed';
+import type { Course, Task } from '../types';
 
 /**
  * Background jobs shown in the island behind the search bar
@@ -60,6 +61,40 @@ export interface JobView {
   finished?: boolean;
   /** The job ends by itself at this time (not while the pointer rests on the island). */
   expiresAt?: number;
+  /** Finishing opens the island (a focus session asks what's next). */
+  expandOnFinish?: boolean;
+  /**
+   * Which job the folded island shows when several run (higher first, then
+   * newest; default 0). A status like sync uses a negative one so it never
+   * hides a running timer.
+   */
+  priority?: number;
+}
+
+/**
+ * What expanded content may read and do in the app (Workspace provides it).
+ * Persisted jobs keep only ids in their state and look everything else up
+ * here, so no task titles end up in sessionStorage.
+ */
+export interface JobApp {
+  tasks: Task[];
+  courseById: Map<string, Course>;
+  openTask: (task: Task) => void;
+  /** Like any task edit (marking done celebrates). */
+  updateTask: (id: string, patch: Partial<Omit<Task, 'id'>>) => void;
+  /** Gives several tasks one deadline, with an undo notice. */
+  setDeadlines: (ids: string[], deadline: string) => void;
+  /** Pushes unsynced edits now. */
+  retrySync: () => void;
+}
+
+export const JobAppContext = createContext<JobApp | null>(null);
+
+/** The app, for a kind's Expanded component (always rendered inside Workspace). */
+export function useJobApp(): JobApp {
+  const app = useContext(JobAppContext);
+  if (!app) throw new Error('useJobApp outside JobAppContext');
+  return app;
 }
 
 export interface JobKind<S> {
@@ -76,12 +111,23 @@ export interface JobKind<S> {
 let jobs: readonly Job[] = [];
 /** The job the island shows expanded, if any. */
 let expanded: string | null = null;
+/** When the expanded job is an announcement: the time it folds by itself. */
+let foldAt: number | null = null;
+/** Announcements waiting for the island (something else is expanded, or the search has focus). */
+let queue: readonly { id: string; ms: number }[] = [];
+
+/** How long an announcement stays expanded before it folds into the background. */
+export const ANNOUNCE_MS = 4500;
 let storageKey: string | null = null;
 const listeners = new Set<() => void>();
 
 function commit(next: readonly Job[]) {
   jobs = next;
-  if (expanded && !next.some((j) => j.id === expanded)) expanded = null;
+  if (expanded && !next.some((j) => j.id === expanded)) {
+    expanded = null;
+    foldAt = null;
+  }
+  if (queue.some((q) => !next.some((j) => j.id === q.id))) queue = queue.filter((q) => next.some((j) => j.id === q.id));
   const saved = next.filter((j) => !j.ephemeral);
   try {
     if (storageKey && saved.length) sessionStorage.setItem(storageKey, JSON.stringify(saved));
@@ -110,31 +156,83 @@ export function closeJobs() {
   storageKey = null;
   jobs = [];
   expanded = null;
+  foldAt = null;
+  queue = [];
   listeners.forEach((l) => l());
 }
 
+/**
+ * How a job enters the island:
+ * - folded: in the background (a timer): its lobes, or a square behind others.
+ * - expanded: urgent, about what you just did (undo, task created): opens at
+ *   once, over anything else, and stays until it ends or is folded.
+ * - announce: something you must notice but not act on now (offline): opens
+ *   for a few seconds, then folds to wherever its priority puts it. It waits
+ *   while something else is expanded or the search has focus.
+ */
+export type Show = 'folded' | 'expanded' | 'announce';
+
 export interface StartOptions {
-  /** End the running jobs of the same kind first (one timer at a time). */
+  /** End the running jobs of the same kind first (one focus session at a time). */
   replace?: boolean;
-  /** Pop the island open on it (a notice). */
-  expand?: boolean;
+  show?: Show;
   /** Keep it out of sessionStorage (state with callbacks). */
   ephemeral?: boolean;
 }
 
-export function startJob<S>(kind: JobKind<S>, state: S, { replace = false, expand = false, ephemeral = false }: StartOptions = {}): string {
+export function startJob<S>(kind: JobKind<S>, state: S, { replace = false, show = 'folded', ephemeral = false }: StartOptions = {}): string {
   const id = uid('job');
   const job: Job = { id, kind: kind.id, state, ...(ephemeral && { ephemeral }) };
-  if (expand) expanded = id;
+  if (show === 'expanded') {
+    // An announcement it interrupts gets the rest of its turn afterwards.
+    if (expanded && foldAt !== null) queue = [{ id: expanded, ms: Math.max(1500, foldAt - Date.now()) }, ...queue];
+    expanded = id;
+    foldAt = null;
+  } else if (show === 'announce') {
+    queue = [...queue, { id, ms: ANNOUNCE_MS }];
+  }
   commit([...jobs.filter((j) => !replace || j.kind !== kind.id), job]);
   return id;
 }
 
-/** Shows the job in the expanded island, or folds it (null). */
+/** Shows the job in the expanded island (it stays: the user asked), or folds it (null). */
 export function expandJob(id: string | null) {
-  if (id === expanded || (id && !jobs.some((j) => j.id === id))) return;
+  if ((id === expanded && foldAt === null) || (id && !jobs.some((j) => j.id === id))) return;
   expanded = id;
+  foldAt = null;
   listeners.forEach((l) => l());
+}
+
+/** Opens the next waiting announcement (the island calls it when it is free); false if none. */
+export function nextAnnouncement(): boolean {
+  const next = queue.find((q) => jobs.some((j) => j.id === q.id));
+  queue = queue.filter((q) => q !== next && jobs.some((j) => j.id === q.id));
+  if (!next) return false;
+  expanded = next.id;
+  foldAt = Date.now() + next.ms;
+  listeners.forEach((l) => l());
+  return true;
+}
+
+/**
+ * A click on a square: the job trades places with the one in front (`front`),
+ * so it takes the front's place in the order and the front job drops into the
+ * square it came from; then it expands. Without `front` it just becomes the
+ * newest.
+ */
+export function bringToFront(id: string, front?: string) {
+  const at = jobs.findIndex((j) => j.id === id);
+  if (at < 0) return;
+  expanded = id;
+  foldAt = null;
+  const other = front && front !== id ? jobs.findIndex((j) => j.id === front) : -1;
+  if (other < 0) {
+    commit([...jobs.filter((j) => j.id !== id), jobs[at]]);
+    return;
+  }
+  const next = [...jobs];
+  [next[at], next[other]] = [next[other], next[at]];
+  commit(next);
 }
 
 export function setJobState(id: string, state: unknown) {
@@ -155,3 +253,9 @@ export const useJobs = () => useSyncExternalStore(subscribe, () => jobs);
 
 /** The id of the job shown expanded, or null. */
 export const useExpandedJob = () => useSyncExternalStore(subscribe, () => expanded);
+
+/** When the expanded announcement folds by itself (null: it stays). */
+export const useFoldAt = () => useSyncExternalStore(subscribe, () => foldAt);
+
+/** How many announcements wait for the island. */
+export const useQueuedAnnouncements = () => useSyncExternalStore(subscribe, () => queue.length);

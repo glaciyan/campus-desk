@@ -130,7 +130,7 @@ const SECTIONS: Section[] = [
       <>
         <p>
           Type a command word and a space (or a comma): <code>task</code>, <code>done</code>, <code>doing</code>,{' '}
-          <code>reopen</code>, <code>move</code>, <code>timer</code>. The word becomes a <strong>command pill</strong> and its first argument
+          <code>reopen</code>, <code>move</code>, <code>timer</code>, <code>focus</code>. The word becomes a <strong>command pill</strong> and its first argument
           opens as a <strong>box</strong>: a tinted input with the cursor inside and a placeholder (<em>Title</em>,{' '}
           <em>course</em>, <em>task</em>) while empty. The bar then only shows that command: one preview row with what{' '}
           <kbd>Enter</kbd> will do, and suggestions for the open box. Dashed slots after it name the arguments still
@@ -296,10 +296,26 @@ const SECTIONS: Section[] = [
           the island goes away after a moment; open, it stays (restart or stop) until you fold it.
         </p>
         <Note>
-          One timer at a time: starting another replaces it. The timer lives in this tab, survives a reload, and is never
-          synced. Locking hides it until you unlock again. With a course pinned, the course name is the default label. A
-          task created from the search bar also opens the island for a few seconds and shows the new card; click it to
-          open the task.
+          Several timers can run: the newest is in the island, the others float beside the bar as small squares; click one
+          to bring it to the front. Timers live in this tab, survive a reload, and are never synced. Locking hides them
+          until you unlock again. With a course pinned, the course name is the default label. A task created from the
+          search bar also opens the island for a few seconds and shows the new card; click it to open the task.
+        </Note>
+        <h3>Focus</h3>
+        <div className="guide__table">
+          <Ex code="focus tutorial">Also <code>pomodoro</code>. 25 minutes on the best matching task.</Ex>
+          <Ex code="focus tutorial ⇥ 50">Any length the timer takes.</Ex>
+        </div>
+        <p>
+          A focus session counts down in the course's colour. Opened, the island shows the task under the clock (click it
+          to open the task) and a button to mark it done. When the time is up the island opens by itself: mark it done,
+          add five minutes, or stop. Starting a session moves a To do task to Doing.
+        </p>
+        <Note>
+          Deleting something (a task, the archive, a course, a semester, a link) or restoring an older version no longer
+          asks first: the island shows what was done with an Undo button for a few seconds. Sync trouble (offline, or the
+          server not taking changes) shows in the island too, with a button to try again, and once a day it lists overdue
+          tasks and those due soon (the red and orange cards), with a button to move the overdue ones to tomorrow.
         </Note>
       </>
     ),

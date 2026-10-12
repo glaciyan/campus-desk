@@ -1,5 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { endJob, expandJob, kindOf, setJobState, useExpandedJob, useJobs, type Job, type JobHandle, type JobKind, type JobView } from '../jobs';
+import {
+  bringToFront,
+  endJob,
+  expandJob,
+  kindOf,
+  nextAnnouncement,
+  setJobState,
+  useExpandedJob,
+  useFoldAt,
+  useJobs,
+  useQueuedAnnouncements,
+  type Job,
+  type JobHandle,
+  type JobKind,
+  type JobView,
+} from '../jobs';
 
 /**
  * The search bar's dynamic island: a black shell behind the bar. While a
@@ -8,11 +23,16 @@ import { endJob, expandJob, kindOf, setJobState, useExpandedJob, useJobs, type J
  * on the right. Pressing either lobe swells it a little; a click drops it down
  * from behind the bar into the expanded island, whose content the job's kind
  * renders (JobKind.Expanded). A click outside, into the search, or Esc folds it back.
- * Any action can pop it open (`notify`, or startJob with `expand`).
+ * Jobs enter folded (timers), expanded (undo, task created: urgent, stays),
+ * or as an announcement (offline: expanded for a few seconds, then folded to
+ * wherever its priority puts it; it waits while something else is expanded or
+ * the search has focus). See `Show` in src/jobs/store.ts.
  *
- * One job shows: the expanded one, else a finished one, else the newest. A
- * finished job chimes; folded it ends after a moment, expanded it stays
- * until the island folds.
+ * One job is in front: the expanded one, else a finished one, else the one
+ * with the highest priority, newest first. Every other job floats beside the
+ * bar as a small square with its glyph; clicking one brings it to the front,
+ * expanded. A finished job chimes; folded it ends after a moment, expanded it
+ * stays until the island folds.
  */
 
 interface Entry {
@@ -27,6 +47,10 @@ const LINGER_MS = 2600;
 const GRACE_MS = 1500;
 /** How long the fold back from expanded runs on the no-overshoot curve (matches the CSS). */
 const FOLD_MS = 600;
+/** When the front job ends and another takes over: how long the old one shrinks behind the bar first. */
+const HANDOFF_MS = 480;
+/** Then the next job's square merges into the growing island (matches the CSS animation). */
+const MERGE_MS = 320;
 
 function entriesOf(jobs: readonly Job[], now: number): Entry[] {
   return jobs.flatMap((job) => {
@@ -35,14 +59,15 @@ function entriesOf(jobs: readonly Job[], now: number): Entry[] {
   });
 }
 
+/** Highest priority first, newest first within one. */
+const ranked = (entries: Entry[]) => [...entries].reverse().sort((a, b) => (b.view.priority ?? 0) - (a.view.priority ?? 0));
+
 function pick(entries: Entry[], expandedId: string | null): Entry | null {
-  return (
-    entries.find((e) => e.job.id === expandedId) ??
-    entries.find((e) => e.view.finished) ??
-    entries[entries.length - 1] ??
-    null
-  );
+  return entries.find((e) => e.job.id === expandedId) ?? entries.find((e) => e.view.finished) ?? ranked(entries)[0] ?? null;
 }
+
+/** Squares beside the bar (more would crowd it; the rest come forward as these end). */
+const MAX_SQUARES = 4;
 
 const handleFor = (id: string): JobHandle<unknown> => ({
   update: (state) => setJobState(id, state),
@@ -81,12 +106,13 @@ function chime() {
 export default function Island() {
   const jobs = useJobs();
   const expandedId = useExpandedJob();
+  const foldAt = useFoldAt();
+  const queued = useQueuedAnnouncements();
   const [, setTick] = useState(0);
   const [pressed, setPressed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const leftAt = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
-  // The shell grows to whatever the kind's expanded content needs.
 
   const entries = entriesOf(jobs, Date.now());
   const primary = pick(entries, expandedId);
@@ -118,7 +144,39 @@ export default function Island() {
   useLayoutEffect(() => {
     if (primary) last.current = primary;
   });
-  const shown = primary ?? last.current;
+
+  // Handoff: when the job in front ends and another one takes over, the island first shrinks
+  // back behind the bar with the old content, and only then grows out with the next job
+  // (which stays a square meanwhile). Set during render so no frame shows the swap.
+  // `wasExpanded` keeps the squares where they were meanwhile.
+  const [handoff, setHandoff] = useState<{ entry: Entry; wasExpanded: boolean } | null>(null);
+  const primaryId = primary?.job.id ?? null;
+  const [prevPrimaryId, setPrevPrimaryId] = useState(primaryId);
+  if (primaryId !== prevPrimaryId) {
+    setPrevPrimaryId(primaryId);
+    const ended = !!prevPrimaryId && !jobs.some((j) => j.id === prevPrimaryId);
+    if (ended && primaryId && last.current?.job.id === prevPrimaryId) {
+      setHandoff({ entry: last.current, wasExpanded: prevExpanded });
+    }
+  }
+  // After the handoff, the next job's square merges into the island as it grows.
+  const [merging, setMerging] = useState<string | null>(null);
+  useEffect(() => {
+    if (!handoff) return;
+    const t = setTimeout(() => {
+      setHandoff(null);
+      setMerging(primaryId);
+    }, HANDOFF_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handoff]);
+  useEffect(() => {
+    if (!merging) return;
+    const t = setTimeout(() => setMerging(null), MERGE_MS);
+    return () => clearTimeout(t);
+  }, [merging]);
+
+  const shown = handoff?.entry ?? primary ?? last.current;
 
   // The shell grows to whatever the kind's expanded content needs.
   const panelRef = useRef<HTMLDivElement>(null);
@@ -134,22 +192,30 @@ export default function Island() {
     return () => ro.disconnect();
   }, [shownId]);
 
-  // Chime once per finish (a restarted timer chimes again).
+  // Every job chimes once per finish (a restarted timer chimes again); some open the island.
   const chimed = useRef(new Set<string>());
   for (const e of entries) if (!e.view.finished) chimed.current.delete(e.job.id);
-  const finishedId = primary?.view.finished ? primary.job.id : null;
+  const finishedKey = entries
+    .filter((e) => e.view.finished)
+    .map((e) => e.job.id)
+    .join(' ');
   useEffect(() => {
-    if (!finishedId || chimed.current.has(finishedId)) return;
-    chimed.current.add(finishedId);
+    const fresh = entries.filter((e) => e.view.finished && !chimed.current.has(e.job.id));
+    if (!fresh.length) return;
+    fresh.forEach((e) => chimed.current.add(e.job.id));
     chime();
-  }, [finishedId]);
+    const opener = fresh.find((e) => e.view.expandOnFinish);
+    if (opener) bringToFront(opener.job.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finishedKey]);
 
   // Folded, a finished job goes after a moment; expanded, it waits for the fold.
   useEffect(() => {
-    if (!finishedId || expanded) return;
-    const t = setTimeout(() => endJob(finishedId), LINGER_MS);
+    const ids = finishedKey.split(' ').filter((id) => id && id !== expandedId);
+    if (!ids.length) return;
+    const t = setTimeout(() => ids.forEach(endJob), LINGER_MS);
     return () => clearTimeout(t);
-  }, [finishedId, expanded]);
+  }, [finishedKey, expandedId]);
 
   // Folding a finished job ends it.
   const wasExpanded = useRef<string | null>(null);
@@ -178,6 +244,28 @@ export default function Island() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expiryKey, hovered]);
 
+  // An announcement folds by itself on time, but not while the pointer rests on the island.
+  useEffect(() => {
+    if (!foldAt || !expandedId || hovered) return;
+    const at = Math.max(foldAt, leftAt.current + GRACE_MS);
+    const t = setTimeout(() => expandJob(null), Math.max(0, at - Date.now()));
+    return () => clearTimeout(t);
+  }, [foldAt, expandedId, hovered]);
+
+  // Waiting announcements open once nothing is expanded and the search is not in use
+  // (opening would close its results), checked again when focus leaves it.
+  useEffect(() => {
+    if (expandedId || !queued || handoff) return;
+    const searching = () => !!document.activeElement?.closest('.finder__bar');
+    if (!searching()) {
+      nextAnnouncement();
+      return;
+    }
+    const onFocusOut = () => setTimeout(() => !searching() && nextAnnouncement(), 0);
+    document.addEventListener('focusout', onFocusOut);
+    return () => document.removeEventListener('focusout', onFocusOut);
+  }, [expandedId, queued, handoff]);
+
   useEffect(() => {
     if (!expanded) return;
     const onDown = (e: MouseEvent) => {
@@ -195,7 +283,7 @@ export default function Island() {
     };
   }, [expanded]);
 
-  const open = !!primary;
+  const open = !!primary && !handoff;
   const press = {
     onPointerDown: () => setPressed(true),
     onPointerUp: () => setPressed(false),
@@ -206,15 +294,24 @@ export default function Island() {
       if (primary) expandJob(primary.job.id);
     },
   };
-  const state = expanded
-    ? ' island--open island--expanded'
-    : `${!open ? '' : pressed ? ' island--open island--pressed' : ' island--open'}${folding ? ' island--folding' : ''}`;
+  // During a handoff the next job is still a square; right after, its square merges away.
+  const mergingSquare = merging && primary?.job.id === merging ? primary : null;
+  const squares = [
+    ...(mergingSquare ? [mergingSquare] : []),
+    ...ranked(entries).filter((e) => handoff || e !== primary),
+  ].slice(0, MAX_SQUARES + (mergingSquare ? 1 : 0));
+  // Closed (nothing runs, or a handoff) shrinks on the base transitions, which never overshoot.
+  const state = !open
+    ? ''
+    : expanded
+      ? ' island--open island--expanded'
+      : `${pressed ? ' island--open island--pressed' : ' island--open'}${folding ? ' island--folding' : ''}`;
   const view = shown?.view;
 
   return (
     <div
       ref={rootRef}
-      className={`island${state}`}
+      className={`island${state}${handoff?.wasExpanded ? ' island--handoff-expanded' : ''}`}
       style={{ '--job-color': view?.color, '--island-panel-h': `${panelHeight}px` } as CSSProperties}
       inert={!open}
       onPointerEnter={() => setHovered(true)}
@@ -248,9 +345,27 @@ export default function Island() {
             {view.text}
           </button>
           <div ref={panelRef} className="island__panel" role="group" aria-label={view.label} inert={!expanded}>
-            <shown.kind.Expanded state={shown.job.state} now={Date.now()} job={handleFor(shown.job.id)} />
+            <shown.kind.Expanded key={shown.job.id} state={shown.job.state} now={Date.now()} job={handleFor(shown.job.id)} />
           </div>
         </>
+      )}
+      {squares.length > 0 && (
+        <div className="island__squares">
+          {squares.map((e) => (
+            <button
+              key={e.job.id}
+              type="button"
+              className={`island__square${e === mergingSquare ? ' island__square--merging' : ''}`}
+              style={{ '--job-color': e.view.color } as CSSProperties}
+              aria-label={`Show: ${e.view.label}`}
+              title={e.view.label}
+              inert={e === mergingSquare}
+              onClick={() => bringToFront(e.job.id, primary?.job.id)}
+            >
+              {e.view.glyph}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

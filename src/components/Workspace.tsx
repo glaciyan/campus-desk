@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import confetti from 'canvas-confetti';
 import type { AppData, Course, Semester, Status, Task, View } from '../types';
 import { nextCourseColor, uid } from '../seed';
@@ -26,7 +26,29 @@ import { createTask } from '../lib/tasks';
 import { byDeadline } from '../lib/sort';
 import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
-import { closeJobs, notifyTaskCreated, openJobs, startJob, timerJob, timerState } from '../jobs';
+import {
+  closeJobs,
+  endJob,
+  FOCUS_PURPLE,
+  focusJob,
+  focusState,
+  JobAppContext,
+  notifyTaskCreated,
+  notifyUndo,
+  nudgeDeadlines,
+  openJobs,
+  setJobState,
+  startJob,
+  syncJob,
+  timerJob,
+  timerState,
+  type JobApp,
+  type SyncState,
+  type UndoNotice,
+} from '../jobs';
+import { applyDelta, diffAppData } from '../lib/sync';
+import { inDays } from '../lib/dateParse';
+import { deadlineState } from '../lib/dates';
 
 /** Import maps `course: db` onto an existing course from word starts and initials, not looser guesses. */
 const FUZZY_COURSE_MIN_SCORE = 65;
@@ -35,6 +57,19 @@ const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', calendar: 'Calenda
 
 const CONFETTI_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ef4444'];
 
+
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
+/** “Read ch 5”, “Tutorial 3” and 2 more */
+function titles(tasks: Task[]): string {
+  const named = tasks.slice(0, 2).map((t) => `“${t.title}”`);
+  const rest = tasks.length - named.length;
+  return rest > 0 ? `${named.join(', ')} and ${rest} more` : named.join(' and ');
+}
+
+/** Once a day per account, after unlocking, the island lists the red (overdue) and orange (due soon) cards. */
+const NUDGE_KEY = 'study-kanban.nudge.';
+const NUDGE_DELAY_MS = 1500;
 
 function fireConfetti() {
   confetti({
@@ -101,9 +136,25 @@ interface Props {
   conflict: ConflictInfo | null;
   onConflictKeepMine: () => void;
   onConflictTakeTheirs: () => void;
+  /** Edits the server has not taken yet (shown in the island), or null when in sync. */
+  syncTrouble: SyncState | null;
+  onRetrySync: () => void;
 }
 
-export default function Workspace({ data, setData, theme, onToggleTheme, account, history, onDraggingChange, conflict, onConflictKeepMine, onConflictTakeTheirs }: Props) {
+export default function Workspace({
+  data,
+  setData,
+  theme,
+  onToggleTheme,
+  account,
+  history,
+  onDraggingChange,
+  conflict,
+  onConflictKeepMine,
+  onConflictTakeTheirs,
+  syncTrouble,
+  onRetrySync,
+}: Props) {
   const update = (fn: (d: AppData) => AppData) => setData((d) => (d === null ? d : fn(d)));
 
   /** A new task joins the bottom of its column, like dropping it there (moveTask). */
@@ -113,6 +164,19 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     const tasks = [...d.tasks];
     tasks.splice(at, 0, task);
     return { ...d, tasks };
+  };
+
+  /**
+   * A destructive change: applied at once (no "are you sure"), then the island
+   * shows what was done with an Undo button. Undo applies the reverse delta
+   * (lib/sync.ts), so only what this change touched comes back and edits made
+   * in the meantime stay.
+   */
+  const undoable = (fn: (d: AppData) => AppData, notice: Omit<UndoNotice, 'undo'>) => {
+    const revert = diffAppData(fn(data), data);
+    if (!revert) return;
+    update(fn);
+    notifyUndo({ ...notice, undo: () => update((d) => applyDelta(d, revert)) });
   };
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -202,8 +266,70 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
       setMensaDate(date);
       setView('mensa');
     },
-    startTimer: (ms, label) => startJob(timerJob, timerState(ms, label), { replace: true }),
+    startTimer: (ms, label) => startJob(timerJob, timerState(ms, label)),
+    startFocus: (taskId, ms) => {
+      const task = data.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+      // Focusing on a task means working on it: To do moves to Doing.
+      if (task.status === 'todo') saveTask({ ...task, status: 'in_progress' });
+      startJob(focusJob, focusState(taskId, ms, courseById.get(task.courseId)?.color ?? FOCUS_PURPLE), { replace: true });
+    },
   };
+
+  // --- island (src/jobs) ---
+
+  /** What a job's expanded content may read and do. */
+  const jobApp: JobApp = {
+    tasks: data.tasks,
+    courseById,
+    openTask: (t) => setDialogTask(t),
+    updateTask: searchActions.updateTask,
+    setDeadlines: (ids, deadline) => setDeadlines(ids, deadline),
+    retrySync: onRetrySync,
+  };
+
+  // Sync trouble shows in the island for as long as it lasts.
+  const syncJobId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!syncTrouble) {
+      if (syncJobId.current) endJob(syncJobId.current);
+      syncJobId.current = null;
+    } else if (syncJobId.current) {
+      setJobState(syncJobId.current, syncTrouble);
+    } else {
+      // Being offline must be noticed: it announces itself, then waits behind timers.
+      syncJobId.current = startJob(syncJob, syncTrouble, { ephemeral: true, show: 'announce' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncTrouble?.pending, syncTrouble?.offline]);
+
+  // The daily deadline nudge (red cards, then orange ones), a moment after unlocking.
+  useEffect(() => {
+    const key = `${NUDGE_KEY}${account.username}`;
+    const today = inDays(0);
+    try {
+      if (localStorage.getItem(key) === today) return;
+    } catch {
+      return;
+    }
+    const timer = setTimeout(() => {
+      const by = (state: string) => semesterTasks.filter((t) => deadlineState(t.deadline, t.status) === state).sort(byDeadline);
+      const late = by('overdue');
+      const soon = by('soon');
+      if (late.length === 0 && soon.length === 0) return;
+      try {
+        localStorage.setItem(key, today);
+      } catch {
+        // Without storage it may nudge again next time; harmless.
+      }
+      nudgeDeadlines(
+        late.map((t) => t.id),
+        soon.map((t) => t.id)
+      );
+    }, NUDGE_DELAY_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account.username]);
 
   const importTasks = (tasks: ParsedTask[]) => {
     update((d) => {
@@ -260,7 +386,9 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
   };
   // Moves every Done task of the active semester into the Old column.
   const archiveDone = () => {
-    update((d) => {
+    const count = semesterTasks.filter((t) => t.status === 'done').length;
+    if (count === 0) return;
+    undoable((d) => {
       const semester = d.semesters.find((s) => s.id === d.activeSemesterId) ?? d.semesters[0];
       const doneIds = new Set(
         d.tasks
@@ -278,7 +406,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
           doneIds.has(t.id) ? { ...t, status: 'old' as const } : t
         ),
       };
-    });
+    }, { icon: 'archive', heading: `Archived ${plural(count, 'done task')}`, message: `${activeSemester?.name ?? 'This semester'} · moved to Old` });
   };
 
   // Deletes every archived (Old) task of the active semester.
@@ -287,9 +415,12 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
       semesterTasks.filter((t) => t.status === 'old').map((t) => t.id)
     );
     if (oldIds.size === 0) return;
-    if (!window.confirm(`Delete all ${oldIds.size} archived task${oldIds.size === 1 ? '' : 's'}?`))
-      return;
-    update((d) => ({ ...d, tasks: d.tasks.filter((t) => !oldIds.has(t.id)) }));
+    const gone = semesterTasks.filter((t) => oldIds.has(t.id));
+    undoable((d) => ({ ...d, tasks: d.tasks.filter((t) => !oldIds.has(t.id)) }), {
+      heading: `Deleted ${plural(gone.length, 'archived task')}`,
+      message: titles(gone),
+      ...(gone.length === 1 && { task: gone[0], course: courseById.get(gone[0].courseId) ?? null }),
+    });
   };
 
   // Sorts one column by deadline (soonest first, none last) in place: the
@@ -342,8 +473,24 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
   };
 
   const deleteTask = (id: string) => {
-    if (!window.confirm('Delete this task?')) return;
-    update((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) }));
+    const task = data.tasks.find((t) => t.id === id);
+    if (!task) return;
+    undoable((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) }), {
+      heading: 'Deleted task',
+      task,
+      course: courseById.get(task.courseId) ?? null,
+    });
+  };
+
+  /** Several tasks get one deadline (the overdue nudge's "postpone all"). */
+  const setDeadlines = (ids: string[], deadline: string) => {
+    const set = new Set(ids);
+    if (set.size === 0) return;
+    undoable((d) => ({ ...d, tasks: d.tasks.map((t) => (set.has(t.id) ? { ...t, deadline } : t)) }), {
+      icon: 'arrow-right',
+      heading: `Moved ${plural(set.size, 'task')} to tomorrow`,
+      message: titles(data.tasks.filter((t) => set.has(t.id))),
+    });
   };
 
   const moveTask = (taskId: string, target: Status, overTaskId?: string, insertAfter = false) => {
@@ -395,8 +542,13 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
       links: (d.links ?? []).map((l) => (l.id === id ? { ...l, ...patch } : l)),
     }));
 
-  const removeLink = (id: string) =>
-    update((d) => ({ ...d, links: (d.links ?? []).filter((l) => l.id !== id) }));
+  const removeLink = (id: string) => {
+    const link = (data.links ?? []).find((l) => l.id === id);
+    undoable((d) => ({ ...d, links: (d.links ?? []).filter((l) => l.id !== id) }), {
+      heading: 'Deleted link',
+      message: link?.title || link?.url || '',
+    });
+  };
 
   // --- semester / course operations ---
 
@@ -419,15 +571,15 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     if (!semester || data.semesters.length <= 1 || id === data.activeSemesterId) return;
     const courseIds = new Set(semester.courses.map((c) => c.id));
     const affected = data.tasks.filter((t) => courseIds.has(t.courseId)).length;
-    if (affected > 0 && !window.confirm(`Delete "${semester.name}" and its ${affected} tasks?`)) {
-      return;
-    }
-    update((d) => ({
+    undoable((d) => ({
       tasks: d.tasks.filter((t) => !courseIds.has(t.courseId)),
       semesters: d.semesters.filter((s) => s.id !== id),
       ...(d.links && { links: d.links.filter((l) => l.semesterId !== id) }),
       activeSemesterId: d.activeSemesterId,
-    }));
+    }), {
+      heading: `Deleted semester “${semester.name}”`,
+      message: `${plural(semester.courses.length, 'course')}, ${plural(affected, 'task')}`,
+    });
   };
 
   const addCourse = (semesterId: string, name: string, moodleId: string) =>
@@ -461,10 +613,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     const course = semester?.courses.find((c) => c.id === courseId);
     if (!course) return;
     const affected = data.tasks.filter((t) => t.courseId === courseId).length;
-    if (affected > 0 && !window.confirm(`Delete "${course.name}" and its ${affected} tasks?`)) {
-      return;
-    }
-    update((d) => ({
+    undoable((d) => ({
       tasks: d.tasks.filter((t) => t.courseId !== courseId),
       semesters: d.semesters.map((s) =>
         s.id !== semesterId ? s : { ...s, courses: s.courses.filter((c) => c.id !== courseId) }
@@ -474,155 +623,160 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
         links: d.links.map((l) => (l.courseId === courseId ? { ...l, courseId: '' } : l)),
       }),
       activeSemesterId: d.activeSemesterId,
-    }));
+    }), {
+      heading: `Deleted course “${course.name}”`,
+      message: affected ? `and its ${plural(affected, 'task')}` : 'It had no tasks',
+    });
   };
 
   return (
-    <div className={`app${sidebarCollapsed ? ' app--collapsed' : ''}`}>
-      <Sidebar
-        collapsed={sidebarCollapsed}
-        onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
-        view={view}
-        onViewChange={setView}
-        courses={activeSemesterCourses}
-        courseFilter={courseFilter}
-        taskCountByCourse={taskCountByCourse}
-        onCourseFilterChange={toggleCourseFilter}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onOpenSecurity={() => setSecurityOpen(true)}
-        onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
-      />
-      <div className="app__body">
-        <TopBar
-          viewLabel={VIEW_LABELS[view]}
-          semesterName={activeSemester?.name ?? ''}
-          search={
-            <SearchBar
-              links={links}
-              semesters={data.semesters}
-              activeSemesterId={data.activeSemesterId}
-              tasks={semesterTasks}
-              courseById={courseById}
-              actions={searchActions}
-              app={{ view, theme }}
-              onOpenSettings={() => setSettingsOpen(true)}
-            />
-          }
+    <JobAppContext.Provider value={jobApp}>
+      <div className={`app${sidebarCollapsed ? ' app--collapsed' : ''}`}>
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
+          view={view}
+          onViewChange={setView}
+          courses={activeSemesterCourses}
+          courseFilter={courseFilter}
+          taskCountByCourse={taskCountByCourse}
+          onCourseFilterChange={toggleCourseFilter}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenSecurity={() => setSecurityOpen(true)}
+          onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
         />
-        {conflict && (
-          <div className="conflictbar" role="alert">
-            <span className="conflictbar__text">{CONFLICT_TEXT[conflict.reason]}</span>
-            {conflict.theirs && (
-              <button type="button" className="btn btn--small" onClick={onConflictTakeTheirs}>
-                Load server version
+        <div className="app__body">
+          <TopBar
+            viewLabel={VIEW_LABELS[view]}
+            semesterName={activeSemester?.name ?? ''}
+            search={
+              <SearchBar
+                links={links}
+                semesters={data.semesters}
+                activeSemesterId={data.activeSemesterId}
+                tasks={semesterTasks}
+                courseById={courseById}
+                actions={searchActions}
+                app={{ view, theme }}
+                onOpenSettings={() => setSettingsOpen(true)}
+              />
+            }
+          />
+          {conflict && (
+            <div className="conflictbar" role="alert">
+              <span className="conflictbar__text">{CONFLICT_TEXT[conflict.reason]}</span>
+              {conflict.theirs && (
+                <button type="button" className="btn btn--small" onClick={onConflictTakeTheirs}>
+                  Load server version
+                </button>
+              )}
+              <button type="button" className="btn btn--small btn--primary" onClick={onConflictKeepMine}>
+                {conflict.reason === 'overlap' ? 'Keep my changes' : 'Keep my copy'}
               </button>
-            )}
-            <button type="button" className="btn btn--small btn--primary" onClick={onConflictKeepMine}>
-              {conflict.reason === 'overlap' ? 'Keep my changes' : 'Keep my copy'}
-            </button>
-          </div>
-        )}
+            </div>
+          )}
 
-        <main className="app__main">
-          {view === 'kanban' ? (
-            <Board
-              tasks={visibleTasks}
-              courseById={courseById}
-              onEdit={(t) => setDialogTask(t)}
-              onAddTask={openNewTask}
-              onDraggingChange={onDraggingChange}
-              onMove={moveTask}
-              onReorder={reorderTask}
-              columnActions={columnActions}
-            />
-          ) : view === 'mensa' ? (
-            <Suspense fallback={null}>
-              <MensaView selected={mensaDate} onSelect={setMensaDate} />
-            </Suspense>
-          ) : (
-            <Suspense fallback={null}>
-              <CalendarView
+          <main className="app__main">
+            {view === 'kanban' ? (
+              <Board
                 tasks={visibleTasks}
                 courseById={courseById}
                 onEdit={(t) => setDialogTask(t)}
-                onMoveDeadline={moveDeadline}
-                onAddTask={(deadline) => openNewTask('todo', deadline)}
+                onAddTask={openNewTask}
                 onDraggingChange={onDraggingChange}
+                onMove={moveTask}
+                onReorder={reorderTask}
+                columnActions={columnActions}
               />
-            </Suspense>
-          )}
-        </main>
-      </div>
+            ) : view === 'mensa' ? (
+              <Suspense fallback={null}>
+                <MensaView selected={mensaDate} onSelect={setMensaDate} />
+              </Suspense>
+            ) : (
+              <Suspense fallback={null}>
+                <CalendarView
+                  tasks={visibleTasks}
+                  courseById={courseById}
+                  onEdit={(t) => setDialogTask(t)}
+                  onMoveDeadline={moveDeadline}
+                  onAddTask={(deadline) => openNewTask('todo', deadline)}
+                  onDraggingChange={onDraggingChange}
+                />
+              </Suspense>
+            )}
+          </main>
+        </div>
 
-      {dialogTask && (
-        <Suspense fallback={null}>
-          <TaskDialog
-            key={dialogTask === 'new' ? `new-${newTaskStatus}-${newTaskDeadline}` : dialogTask.id}
-            task={dialogTask === 'new' ? null : dialogTask}
-            initialStatus={newTaskStatus}
-            initialDeadline={newTaskDeadline}
+        {dialogTask && (
+          <Suspense fallback={null}>
+            <TaskDialog
+              key={dialogTask === 'new' ? `new-${newTaskStatus}-${newTaskDeadline}` : dialogTask.id}
+              task={dialogTask === 'new' ? null : dialogTask}
+              initialStatus={newTaskStatus}
+              initialDeadline={newTaskDeadline}
+              courses={activeSemesterCourses}
+              onDelete={deleteTask}
+              onClose={() => setDialogTask(null)}
+              onSave={saveTask}
+            />
+          </Suspense>
+        )}
+
+        {guideOpen && (
+          <Suspense fallback={null}>
+            <SearchGuide onClose={() => setGuideOpen(false)} />
+          </Suspense>
+        )}
+
+        {settingsOpen && (
+          <Suspense fallback={null}>
+            <SettingsDialog
+            semesters={data.semesters}
+            activeSemesterId={data.activeSemesterId}
+            links={links}
+            taskCountByCourse={taskCountByCourse}
+            theme={theme}
+            onToggleTheme={onToggleTheme}
+            onLock={account.onLock}
             courses={activeSemesterCourses}
-            onDelete={deleteTask}
-            onClose={() => setDialogTask(null)}
-            onSave={saveTask}
+            onImportTasks={importTasks}
+            onExport={exportAll}
+            onClose={() => setSettingsOpen(false)}
+            onActivateSemester={activateSemester}
+            onAddSemester={addSemester}
+            onRenameSemester={renameSemester}
+            onRemoveSemester={removeSemester}
+            onAddCourse={addCourse}
+            onUpdateCourse={updateCourse}
+            onRemoveCourse={removeCourse}
+            onAddLink={addLink}
+            onUpdateLink={updateLink}
+            onRemoveLink={removeLink}
           />
-        </Suspense>
-      )}
+          </Suspense>
+        )}
 
-      {guideOpen && (
-        <Suspense fallback={null}>
-          <SearchGuide onClose={() => setGuideOpen(false)} />
-        </Suspense>
-      )}
+        {securityOpen && (
+          <Suspense fallback={null}>
+            <SecurityDialog account={account} onClose={() => setSecurityOpen(false)} />
+          </Suspense>
+        )}
 
-      {settingsOpen && (
-        <Suspense fallback={null}>
-          <SettingsDialog
-          semesters={data.semesters}
-          activeSemesterId={data.activeSemesterId}
-          links={links}
-          taskCountByCourse={taskCountByCourse}
-          theme={theme}
-          onToggleTheme={onToggleTheme}
-          onLock={account.onLock}
-          courses={activeSemesterCourses}
-          onImportTasks={importTasks}
-          onExport={exportAll}
-          onClose={() => setSettingsOpen(false)}
-          onActivateSemester={activateSemester}
-          onAddSemester={addSemester}
-          onRenameSemester={renameSemester}
-          onRemoveSemester={removeSemester}
-          onAddCourse={addCourse}
-          onUpdateCourse={updateCourse}
-          onRemoveCourse={removeCourse}
-          onAddLink={addLink}
-          onUpdateLink={updateLink}
-          onRemoveLink={removeLink}
-        />
-        </Suspense>
-      )}
-
-      {securityOpen && (
-        <Suspense fallback={null}>
-          <SecurityDialog account={account} onClose={() => setSecurityOpen(false)} />
-        </Suspense>
-      )}
-
-      {historyOpen && history && (
-        <Suspense fallback={null}>
-          <HistoryDialog
-            history={history}
-            onClose={() => setHistoryOpen(false)}
-            onRestore={(restored) => {
-              update(() => restored);
-              setHistoryOpen(false);
-            }}
-          />
-        </Suspense>
-      )}
+        {historyOpen && history && (
+          <Suspense fallback={null}>
+            <HistoryDialog
+              history={history}
+              onClose={() => setHistoryOpen(false)}
+              onRestore={(restored) => {
+                setHistoryOpen(false);
+                undoable(() => restored, { icon: 'history', heading: 'Restored an older version', message: 'Undo goes back to what you had' });
+              }}
+            />
+          </Suspense>
+        )}
 
 
-    </div>
+      </div>
+    </JobAppContext.Provider>
   );
 }

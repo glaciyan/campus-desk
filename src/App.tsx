@@ -70,6 +70,7 @@ import {
 import { ChainBreakError, openChain } from './lib/chain';
 import {
   applyDelta,
+  changeCount,
   describeDelta,
   describeSnapshot,
   diffAppData,
@@ -80,6 +81,7 @@ import {
 import { syncDebug } from './lib/debug';
 import Workspace, { type ConflictInfo, type HistoryRow } from './components/Workspace';
 import VaultGate, { type GateMode } from './components/VaultGate';
+import type { SyncState } from './jobs';
 
 // A delta is replaced by a full snapshot when it grows to this share of the
 // whole payload, when this many deltas piled up since the last snapshot, or
@@ -88,6 +90,8 @@ import VaultGate, { type GateMode } from './components/VaultGate';
 const SNAPSHOT_SIZE_SHARE = 0.5;
 const SNAPSHOT_DELTA_LIMIT = 100;
 const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** While pushes fail (sync status in the island), retry this often. */
+const SYNC_RETRY_MS = 30_000;
 
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'study-kanban.theme';
@@ -160,6 +164,8 @@ export default function App() {
   // a chain that does not extend ours (rollback/fork) or failed integrity
   // checks. Local edits are kept until the user chooses.
   const [conflict, setConflictState] = useState<ConflictInfo | null>(null);
+  /** Edits the server has not taken (a failed push), for the island; null when in sync. */
+  const [syncTrouble, setSyncTrouble] = useState<SyncState | null>(null);
 
   const sessionRef = useRef<Session | null>(null);
   // Server chain head the locally applied state is based on.
@@ -406,11 +412,15 @@ export default function App() {
           baseRef.current = pushed;
           dirtyRef.current = dataRef.current !== pushed;
           setConflict(null);
+          setSyncTrouble(null);
           await persistLocal();
         } catch (err) {
           if (err instanceof SyncConflictError) await resolveConflict(pushed);
           else if (err instanceof SessionExpiredError) expireSession();
-          else syncDebug('save: push failed, retrying on the next save', err);
+          else {
+            syncDebug('save: push failed, retrying on the next save', err);
+            setSyncTrouble({ pending: delta ? changeCount(delta) : 0, offline: err instanceof OfflineError });
+          }
         }
       } catch (err) {
         // Encryption failure: keep the app usable in memory.
@@ -432,6 +442,18 @@ export default function App() {
     }, 600);
     return () => clearTimeout(timer);
   }, [data, dragging, runSave]);
+
+  // While a push is failing: retry when the connection comes back, and every 30 s.
+  useEffect(() => {
+    if (!syncTrouble) return;
+    const retry = () => void runSave();
+    window.addEventListener('online', retry);
+    const timer = setInterval(retry, SYNC_RETRY_MS);
+    return () => {
+      window.removeEventListener('online', retry);
+      clearInterval(timer);
+    };
+  }, [syncTrouble, runSave]);
 
   const keepMine = useCallback(async () => {
     const current = conflictRef.current;
@@ -953,6 +975,8 @@ export default function App() {
       conflict={conflict}
       onConflictKeepMine={() => void keepMine()}
       onConflictTakeTheirs={() => void takeTheirs()}
+      syncTrouble={syncTrouble}
+      onRetrySync={() => void runSave()}
     />
   );
 }

@@ -13,7 +13,7 @@ export interface TimerState {
 
 export const TIMER_ACCENT = '#ff9f0a';
 const PAUSED_RING = '#6b6b6b';
-const PAUSED_TEXT = `color-mix(in srgb, ${TIMER_ACCENT} 70%, #0a0a0a)`;
+export const pausedText = (accent: string) => `color-mix(in srgb, ${accent} 70%, #0a0a0a)`;
 /** Circumference of the ring (r = 8). */
 const RING = 50.27;
 
@@ -24,11 +24,12 @@ export const timerState = (ms: number, label: string, now = Date.now()): TimerSt
   pausedLeft: null,
 });
 
-const left = (s: TimerState, now: number) => s.pausedLeft ?? Math.max(0, s.endsAt - now);
+/** What is left of a countdown (`endsAt` running, `pausedLeft` paused). */
+export const left = (s: Pick<TimerState, 'endsAt' | 'pausedLeft'>, now: number) => s.pausedLeft ?? Math.max(0, s.endsAt - now);
 
 /** A stopwatch whose face is the progress ring; paused, the hand turns into pause bars. */
-export function TimerGlyph({ fraction, paused }: { fraction: number; paused: boolean }) {
-  const color = paused ? PAUSED_RING : TIMER_ACCENT;
+export function TimerGlyph({ fraction, paused, accent = TIMER_ACCENT }: { fraction: number; paused: boolean; accent?: string }) {
+  const color = paused ? PAUSED_RING : accent;
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <line x1="10" y1="2.5" x2="14" y2="2.5" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
@@ -53,27 +54,27 @@ export function TimerGlyph({ fraction, paused }: { fraction: number; paused: boo
   );
 }
 
-const PauseIcon = () => (
+export const PauseIcon = ({ color = TIMER_ACCENT }: { color?: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="5.5" y="4" width="4.4" height="16" rx="1.6" fill={TIMER_ACCENT} />
-    <rect x="14.1" y="4" width="4.4" height="16" rx="1.6" fill={TIMER_ACCENT} />
+    <rect x="5.5" y="4" width="4.4" height="16" rx="1.6" fill={color} />
+    <rect x="14.1" y="4" width="4.4" height="16" rx="1.6" fill={color} />
   </svg>
 );
 
-const PlayIcon = () => (
+export const PlayIcon = ({ color = TIMER_ACCENT }: { color?: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M7.5 4.6 L19.5 12 L7.5 19.4 Z" fill={TIMER_ACCENT} stroke={TIMER_ACCENT} strokeWidth="1.6" strokeLinejoin="round" />
+    <path d="M7.5 4.6 L19.5 12 L7.5 19.4 Z" fill={color} stroke={color} strokeWidth="1.6" strokeLinejoin="round" />
   </svg>
 );
 
-const StopIcon = () => (
+export const StopIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2f2f2" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
     <path d="M5 5l14 14M19 5 5 19" />
   </svg>
 );
 
 /** "05:00", "14:52", "1:02:03" */
-const timeText = (ms: number) => {
+export const timeText = (ms: number) => {
   const t = formatClock(ms);
   return t.length === 4 ? `0${t}` : t;
 };
@@ -97,7 +98,7 @@ export const timerJob: JobKind<TimerState> = {
     return {
       glyph: <TimerGlyph fraction={rest / s.duration} paused={paused} />,
       text: timeText(rest),
-      textColor: paused ? PAUSED_TEXT : TIMER_ACCENT,
+      textColor: paused ? pausedText(TIMER_ACCENT) : TIMER_ACCENT,
       color: TIMER_ACCENT,
       label: `${name}, ${paused ? 'paused, ' : ''}${formatClock(rest)} left`,
       ticking: !paused,

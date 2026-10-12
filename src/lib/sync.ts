@@ -161,6 +161,13 @@ export function overlaps(a: VaultDelta | null, b: VaultDelta[]): boolean {
   return false;
 }
 
+/** How many entities a delta adds, edits or removes (what "N changes waiting" counts). */
+export function changeCount(delta: VaultDelta): number {
+  if (delta.snapshot) return 0;
+  const count = (c?: EntityChanges<{ id: string }>) => (c?.added?.length ?? 0) + (c?.updated?.length ?? 0) + (c?.removed?.length ?? 0);
+  return count(delta.tasks) + count(delta.semesters) + count(delta.links);
+}
+
 /** Short human-readable summary of a delta, for debug logging. */
 export function summarizeDelta(delta: VaultDelta): string {
   if (delta.snapshot) {

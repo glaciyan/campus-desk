@@ -1563,11 +1563,6 @@ button {
   font-weight: 600;
 }
 
-.history__confirm {
-  display: inline-flex;
-  gap: 6px;
-}
-
 .history__status {
   font-size: 12.5px;
   color: var(--muted);
@@ -2916,7 +2911,183 @@ button {
   transition: stroke-dashoffset 0.9s linear, stroke 0.3s ease;
 }
 
-/* Full-width bar on small screens: it makes room for the lobes instead of pushing them off screen. */
+/* While expanded, the island floats over everything, modals included (an undo
+   notice after deleting in Settings must be reachable). */
+.topbar:has(.island--expanded) {
+  z-index: 70;
+}
+
+/* Other running jobs: small squares floating beside the bar; a click brings one to the front. */
+.island__squares {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  /* 10px beside the shell: past the time lobe, or past the expanded island's 8px edge. */
+  left: calc(100% + var(--island-text) + 10px);
+  display: flex;
+  gap: 8px;
+  transform: translateY(-50%);
+  transition: left 0.5s var(--island-ease);
+}
+
+.island--expanded .island__squares {
+  left: calc(100% + 18px);
+  transition: left 0.62s cubic-bezier(0.34, 1.3, 0.5, 1);
+}
+
+/* While the island shrinks to hand over to the next job, the squares stay put. */
+.island--handoff-expanded .island__squares {
+  left: calc(100% + 18px);
+  transition: none;
+}
+
+.island__square {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #262626;
+  border-radius: 12px;
+  background: #0a0a0a;
+  color: var(--job-color);
+  cursor: pointer;
+  animation: island-square-in 0.5s cubic-bezier(0.34, 1.5, 0.5, 1) both;
+  transition: transform 0.2s cubic-bezier(0.34, 1.5, 0.5, 1), border-color 0.2s ease;
+}
+
+.island__square:hover {
+  transform: scale(1.08);
+  border-color: #3a3a3a;
+}
+
+.island__square:active {
+  transform: scale(0.94);
+}
+
+.island__square:focus-visible {
+  outline: 2px solid #6b6b6b;
+  outline-offset: 2px;
+}
+
+/* The next job's square merging into the island as it grows. */
+.island__square--merging {
+  pointer-events: none;
+  animation: island-square-merge 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes island-square-merge {
+  to {
+    opacity: 0;
+    transform: translateX(-36px) scale(0.5);
+  }
+}
+
+@keyframes island-square-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* Focus session: controls and clock, the task underneath. */
+.island__focus {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0 4px;
+}
+
+.island__focus-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* A task as a line on the island (focus, overdue): dot, title, quiet detail. */
+.island__focus-task {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f2f2f2;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.island__focus-task:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.island__focus-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.island__focus-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.island__focus-course {
+  flex: none;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.island__focus-course--late {
+  color: #ff6961;
+}
+
+.island__focus-course--soon {
+  color: #ffb340;
+}
+
+.island__list {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.island__list-more {
+  padding: 0 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* A deleted card: shown as it was, slightly faded. */
+.island__task-card--gone .card {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.island__task-row--wide {
+  flex: 1;
+  justify-content: space-between;
+}
+
+/* Full-width bar on small screens: it makes room for the lobes (and the squares) instead of pushing them off screen. */
 @media (max-width: 900px) {
   .finder {
     transition: margin 0.62s cubic-bezier(0.34, 1.3, 0.5, 1);
@@ -2924,6 +3095,22 @@ button {
 
   .finder:has(.island--open) {
     margin: 0 calc(var(--island-text) - 8px) 0 calc(var(--island-glyph) - 8px);
+  }
+
+  .finder:has(.island__squares > :nth-child(1)) {
+    margin-right: calc(var(--island-text) + 40px);
+  }
+
+  .finder:has(.island__squares > :nth-child(2)) {
+    margin-right: calc(var(--island-text) + 88px);
+  }
+
+  .finder:has(.island__squares > :nth-child(3)) {
+    margin-right: calc(var(--island-text) + 136px);
+  }
+
+  .finder:has(.island__squares > :nth-child(4)) {
+    margin-right: calc(var(--island-text) + 184px);
   }
 }
 
@@ -2949,9 +3136,15 @@ button {
   .island__shell,
   .island__lobe,
   .island__panel,
+  .island__squares,
+  .island__square,
   .timer-glyph__ring,
   .finder {
     transition: none;
+  }
+
+  .island__square {
+    animation: none;
   }
 }
 
