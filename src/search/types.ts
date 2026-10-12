@@ -49,7 +49,6 @@ export interface SearchItem {
 /** What the app lets a search result do. */
 export interface SearchActions {
   openTask: (task: Task) => void;
-  selectCourse: (courseId: string) => void;
   openMensa: (date: string) => void;
   createTask: (task: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) => void;
   /** Patches one task (status, deadline, …); celebrates when it becomes done. */

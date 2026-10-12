@@ -182,7 +182,6 @@ export default function Workspace({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [view, setView] = useState<View>('kanban');
   const [mensaDate, setMensaDate] = useState<string | null>(null);
-  const [courseFilter, setCourseFilter] = useState('all');
   const [dialogTask, setDialogTask] = useState<Task | 'new' | null>(null);
   const [newTaskStatus, setNewTaskStatus] = useState<Status>('todo');
   const [newTaskDeadline, setNewTaskDeadline] = useState('');
@@ -221,19 +220,7 @@ export default function Workspace({
     [data.tasks, activeSemester]
   );
 
-  const visibleTasks = useMemo(
-    () => semesterTasks.filter((t) => courseFilter === 'all' || t.courseId === courseFilter),
-    [semesterTasks, courseFilter]
-  );
-
   const links = useMemo(() => data.links ?? [], [data.links]);
-
-  useEffect(() => {
-    setCourseFilter('all');
-  }, [data.activeSemesterId]);
-
-  const toggleCourseFilter = (courseId: string) =>
-    setCourseFilter((f) => (f === courseId ? 'all' : courseId));
 
   // --- task operations ---
 
@@ -252,7 +239,6 @@ export default function Workspace({
 
   const searchActions: SearchActions = {
     openTask: (t) => setDialogTask(t),
-    selectCourse: setCourseFilter,
     createTask: createQuickTask,
     updateTask: (id, patch) => {
       const task = data.tasks.find((t) => t.id === id);
@@ -637,10 +623,10 @@ export default function Workspace({
           onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
           view={view}
           onViewChange={setView}
-          courses={activeSemesterCourses}
-          courseFilter={courseFilter}
-          taskCountByCourse={taskCountByCourse}
-          onCourseFilterChange={toggleCourseFilter}
+          tasks={semesterTasks}
+          courseById={courseById}
+          onOpenTask={(t) => setDialogTask(t)}
+          onOpenMensa={searchActions.openMensa}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenSecurity={() => setSecurityOpen(true)}
           onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
@@ -679,7 +665,7 @@ export default function Workspace({
           <main className="app__main">
             {view === 'kanban' ? (
               <Board
-                tasks={visibleTasks}
+                tasks={semesterTasks}
                 courseById={courseById}
                 onEdit={(t) => setDialogTask(t)}
                 onAddTask={openNewTask}
@@ -695,7 +681,7 @@ export default function Workspace({
             ) : (
               <Suspense fallback={null}>
                 <CalendarView
-                  tasks={visibleTasks}
+                  tasks={semesterTasks}
                   courseById={courseById}
                   onEdit={(t) => setDialogTask(t)}
                   onMoveDeadline={moveDeadline}

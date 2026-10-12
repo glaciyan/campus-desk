@@ -101,7 +101,7 @@ const SECTIONS: Section[] = [
           the page in a new tab.
         </p>
         <h3>Courses</h3>
-        <p>A course of the active semester. Enter filters the board by it.</p>
+        <p>A course of the active semester. Enter or Tab pins it as the scope, like <code>@course</code>.</p>
         <h3>Tasks</h3>
         <p>
           Matches title, course, status, description and deadline of tasks in the active semester. Enter opens the task.

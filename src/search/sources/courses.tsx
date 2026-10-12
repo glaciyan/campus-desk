@@ -1,12 +1,14 @@
 import { scoreFields } from '../score';
+import { coursePill, pill, text } from '../tokens';
 import type { SearchSource } from '../types';
 
-/** Filters the board by a course of the active semester. */
+/** A course of the active semester; choosing it pins it as the scope (like `@course`). */
 export const coursesSource: SearchSource = {
   id: 'courses',
-  chip: 'filter',
+  chip: 'scope',
+  hideWhenScoped: true,
   title: () => 'Courses',
-  search({ words, semesters, activeSemesterId, actions }) {
+  search({ words, semesters, activeSemesterId }) {
     if (words.length === 0) return [];
     const active = semesters.find((s) => s.id === activeSemesterId);
     return (active?.courses ?? [])
@@ -18,8 +20,8 @@ export const coursesSource: SearchSource = {
           score,
           icon: <span className="finder__dot finder__dot--lg" style={{ background: course.color }} />,
           title: course.name,
-          subtitle: 'Filter the board by this course',
-          onSelect: () => actions.selectCourse(course.id),
+          subtitle: 'Search and add tasks within this course',
+          fill: [pill(coursePill(course)), text(' ')],
         };
       })
       .sort((a, b) => b.score - a.score)

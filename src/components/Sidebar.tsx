@@ -1,17 +1,23 @@
-import type { Course, View } from '../types';
+import type { Course, Task, View } from '../types';
 import Icon from './Icons';
 import Logo from './Logo';
+import SidebarMensa from './SidebarMensa';
+import TodayPanel from './TodayPanel';
 import { isRemoteConfigured } from '../lib/remote';
+
+const todayLabel = () =>
+  new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 
 interface Props {
   collapsed: boolean;
   onToggleCollapsed: () => void;
   view: View;
   onViewChange: (view: View) => void;
-  courses: Course[];
-  courseFilter: string;
-  taskCountByCourse: Map<string, number>;
-  onCourseFilterChange: (courseId: string) => void;
+  /** Tasks of the active semester, for the Today panel. */
+  tasks: Task[];
+  courseById: Map<string, Course>;
+  onOpenTask: (task: Task) => void;
+  onOpenMensa: (date: string) => void;
   onOpenSettings: () => void;
   onOpenSecurity: () => void;
   onOpenHistory?: () => void;
@@ -22,10 +28,10 @@ export default function Sidebar({
   onToggleCollapsed,
   view,
   onViewChange,
-  courses,
-  courseFilter,
-  taskCountByCourse,
-  onCourseFilterChange,
+  tasks,
+  courseById,
+  onOpenTask,
+  onOpenMensa,
   onOpenSettings,
   onOpenSecurity,
   onOpenHistory,
@@ -63,6 +69,7 @@ export default function Sidebar({
         >
           <Icon name="calendar-view" size={15} />
           <span className="sidebar__label">Calendar</span>
+          <span className="sidebar__label nav-item__count">{todayLabel()}</span>
         </button>
       </nav>
 
@@ -77,34 +84,12 @@ export default function Sidebar({
             <Icon name="mensa" size={15} />
             <span className="sidebar__label">Mensa</span>
           </button>
+          <SidebarMensa onOpen={onOpenMensa} />
         </nav>
       )}
 
       <div className="sidebar__section sidebar__section--grow">
-        <p className="sidebar__label sidebar__section-title">Courses</p>
-        <button
-          type="button"
-          className={`nav-item${courseFilter === 'all' ? ' nav-item--active' : ''}`}
-          onClick={() => onCourseFilterChange('all')}
-        >
-          <span className="nav-item__dot nav-item__dot--all" />
-          <span className="sidebar__label">All courses</span>
-        </button>
-        {courses.map((c) => (
-          <button
-            type="button"
-            key={c.id}
-            className={`nav-item${courseFilter === c.id ? ' nav-item--active' : ''}`}
-            onClick={() => onCourseFilterChange(c.id)}
-          >
-            <span className="nav-item__dot" style={{ background: c.color }} />
-            <span className="sidebar__label">{c.name}</span>
-            <span className="sidebar__label nav-item__count">
-              {taskCountByCourse.get(c.id) ?? 0}
-            </span>
-          </button>
-        ))}
-        {courses.length === 0 && <p className="sidebar__label sidebar__empty">No courses yet.</p>}
+        <TodayPanel tasks={tasks} courseById={courseById} onOpenTask={onOpenTask} />
       </div>
 
       <div className="sidebar__foot">

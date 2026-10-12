@@ -14,8 +14,9 @@ const BERLIN_DATE = new Intl.DateTimeFormat('en-CA', {
 /** Today as yyyy-mm-dd in Europe/Berlin (the menu's timezone, not the user's). */
 export const berlinToday = () => BERLIN_DATE.format(new Date());
 
-// One menu per page load, shared by the Mensa view and the search bar. The
-// worker caches the feed for 24 h, so this only saves round trips.
+// One menu per page load, shared by the Mensa view, the sidebar's Today panel
+// and the search bar. The worker caches the feed for 24 h, so this only saves
+// round trips.
 let cached: MensaMenu | null = null;
 let inflight: Promise<MensaMenu> | null = null;
 

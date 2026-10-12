@@ -250,15 +250,67 @@ button {
   flex: none;
 }
 
-.nav-item__dot--all {
-  background: linear-gradient(135deg, #f97316, #3b82f6, #a855f7);
-}
-
 .nav-item__count {
   margin-left: auto;
   flex: none;
   font-size: 11.5px;
   color: var(--faint);
+}
+
+/* Agenda (TodayPanel.tsx) and the Mensa menu under its link (SidebarMensa.tsx). */
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The header that sets the menu apart from the Mensa link. */
+.today__menu-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 12px 8px 4px;
+}
+
+.today__menu-day {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11.5px;
+}
+
+.today__item {
+  font-size: 13px;
+  padding: 6px 9px;
+}
+
+.today__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.today__tag,
+.today__price {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.today__tag[data-deadline='soon'] {
+  color: var(--amber);
+}
+
+.today__tag[data-deadline='overdue'] {
+  color: var(--red);
+}
+
+.today__emoji {
+  width: 13px;
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  font-size: 12px;
 }
 
 /* ---------- topbar ---------- */
