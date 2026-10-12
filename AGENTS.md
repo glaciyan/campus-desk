@@ -81,6 +81,7 @@ src/
     timer.tsx           countdown kind (ring glyph, pause/resume, stop, restart)
     ui.tsx              building blocks for a kind's expanded content
     notice.tsx          notify(): a message that pops the island open, then expires
+    taskNotice.tsx      notifyTaskCreated(): the new card in the expanded island
     index.ts            KINDS registry, kindOf
   lib/
     crypto.ts           ALL browser crypto: password -> auth key + KEK, key
@@ -235,7 +236,7 @@ decides what the island shows: `view(state, now)` gives the folded island (a
 glyph in the left lobe, a short text in the right one, colour, ARIA label,
 `ticking`, `finished`, `expiresAt`), and `Expanded` is a component that renders
 the whole expanded content (props: `state`, `now`, and `job` with `update`,
-`end`, `fold`), `expandedHeight` px tall (default 70). Shared pieces are in
+`end`, `fold`); the shell grows to its height (at least 70 px). Shared pieces are in
 `src/jobs/ui.tsx` (`IslandButton(s)`, `IslandClock`, `IslandMessage`). The
 store also holds which job is expanded (`expandJob`, `useExpandedJob`);
 `startJob(kind, state, { expand })` or `notify({...})` pops the island open

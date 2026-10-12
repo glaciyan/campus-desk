@@ -298,7 +298,8 @@ const SECTIONS: Section[] = [
         <Note>
           One timer at a time: starting another replaces it. The timer lives in this tab, survives a reload, and is never
           synced. Locking hides it until you unlock again. With a course pinned, the course name is the default label. A
-          task created from the search bar also opens the island for a few seconds, with a button to open the task.
+          task created from the search bar also opens the island for a few seconds and shows the new card; click it to
+          open the task.
         </Note>
       </>
     ),

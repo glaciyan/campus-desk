@@ -124,7 +124,8 @@ black shell behind the bar that grows out of both ends while one runs: the
 job's glyph on the left, its text on the right. A click drops it down into the
 expanded island with the job's controls and a large value; a click outside,
 into the search, or Esc folds it. Actions can pop it open themselves: a task
-created from the search bar shows a short notice with an Open button. Jobs
+created from the search bar drops it down further and shows the new card,
+which opens the task on click. Jobs
 live in sessionStorage for the tab and account (notices not at all), never in
 the vault.
 

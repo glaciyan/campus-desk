@@ -26,7 +26,7 @@ import { createTask } from '../lib/tasks';
 import { byDeadline } from '../lib/sort';
 import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
-import { closeJobs, notify, openJobs, startJob, timerJob, timerState } from '../jobs';
+import { closeJobs, notifyTaskCreated, openJobs, startJob, timerJob, timerState } from '../jobs';
 
 /** Import maps `course: db` onto an existing course from word starts and initials, not looser guesses. */
 const FUZZY_COURSE_MIN_SCORE = 65;
@@ -183,15 +183,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
   const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) => {
     const task = createTask(fields);
     update((d) => appendTask(d, task));
-    const course = courseById.get(task.courseId);
-    notify({
-      icon: 'plus',
-      heading: course ? `Task added to ${course.name}` : 'Task created',
-      message: task.title,
-      short: 'Added',
-      actions: [{ id: 'open', label: 'Open task', icon: 'arrow-right', run: () => setDialogTask(task) }],
-      dismiss: false,
-    });
+    notifyTaskCreated(task, courseById.get(task.courseId) ?? null, setDialogTask);
   };
 
   const searchActions: SearchActions = {

@@ -67,11 +67,10 @@ export interface JobKind<S> {
   view: (state: S, now: number) => JobView;
   /**
    * The expanded island's content, below the bar inside the black shell. The
-   * kind decides everything in it (src/jobs/ui.tsx has the shared pieces).
+   * kind decides everything in it (src/jobs/ui.tsx has the shared pieces);
+   * the shell grows to its height (at least 70px).
    */
   Expanded: (props: ExpandedProps<S>) => ReactNode;
-  /** Height of the expanded content in px (default 70). */
-  expandedHeight?: number;
 }
 
 let jobs: readonly Job[] = [];

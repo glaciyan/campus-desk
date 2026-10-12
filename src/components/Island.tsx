@@ -50,8 +50,8 @@ const handleFor = (id: string): JobHandle<unknown> => ({
   fold: () => expandJob(null),
 });
 
-/** Default height of a kind's expanded content. */
-const EXPANDED_HEIGHT = 70;
+/** The expanded panel's least height (the design's: 56px buttons with room around them). */
+const PANEL_MIN = 70;
 
 /** Three soft rising notes, three times (no audio file, so nothing for the CSP to allow). */
 function chime() {
@@ -86,6 +86,7 @@ export default function Island() {
   const [hovered, setHovered] = useState(false);
   const leftAt = useRef(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  // The shell grows to whatever the kind's expanded content needs.
 
   const entries = entriesOf(jobs, Date.now());
   const primary = pick(entries, expandedId);
@@ -118,6 +119,20 @@ export default function Island() {
     if (primary) last.current = primary;
   });
   const shown = primary ?? last.current;
+
+  // The shell grows to whatever the kind's expanded content needs.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelHeight, setPanelHeight] = useState(PANEL_MIN);
+  const shownId = shown?.job.id;
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const measure = () => setPanelHeight(Math.max(PANEL_MIN, el.offsetHeight));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [shownId]);
 
   // Chime once per finish (a restarted timer chimes again).
   const chimed = useRef(new Set<string>());
@@ -200,7 +215,7 @@ export default function Island() {
     <div
       ref={rootRef}
       className={`island${state}`}
-      style={{ '--job-color': view?.color, '--island-panel-h': `${shown?.kind.expandedHeight ?? EXPANDED_HEIGHT}px` } as CSSProperties}
+      style={{ '--job-color': view?.color, '--island-panel-h': `${panelHeight}px` } as CSSProperties}
       inert={!open}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => {
@@ -232,7 +247,7 @@ export default function Island() {
           >
             {view.text}
           </button>
-          <div className="island__panel" role="group" aria-label={view.label} inert={!expanded}>
+          <div ref={panelRef} className="island__panel" role="group" aria-label={view.label} inert={!expanded}>
             <shown.kind.Expanded state={shown.job.state} now={Date.now()} job={handleFor(shown.job.id)} />
           </div>
         </>
