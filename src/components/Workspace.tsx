@@ -23,6 +23,7 @@ import { exportTasks } from '../lib/exportTasks';
 import type { CoursePatch, NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
 import { createTask } from '../lib/tasks';
+import { byDeadline } from '../lib/sort';
 import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
 
@@ -279,8 +280,34 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     update((d) => ({ ...d, tasks: d.tasks.filter((t) => !oldIds.has(t.id)) }));
   };
 
+  // Sorts one column by deadline (soonest first, none last) in place: the
+  // sorted tasks go back into the same array slots, so other columns and the
+  // global order around them stay untouched.
+  const sortColumnByDeadline = (status: Status) =>
+    update((d) => {
+      const at = d.tasks.map((t, i) => (t.status === status ? i : -1)).filter((i) => i >= 0);
+      const sorted = at.map((i) => d.tasks[i]).sort(byDeadline);
+      if (at.length === 0 || at.every((pos, k) => d.tasks[pos] === sorted[k])) return d;
+      const tasks = [...d.tasks];
+      at.forEach((pos, k) => {
+        tasks[pos] = sorted[k];
+      });
+      return { ...d, tasks };
+    });
+
+  const sortByDeadlineAction = (status: Status): ColumnAction => ({
+    id: 'sort-deadline',
+    label: 'Sort by deadline',
+    icon: 'sort',
+    onRun: () => sortColumnByDeadline(status),
+  });
+
   const columnActions: Partial<Record<Status, ColumnAction[]>> = {
+    todo: [sortByDeadlineAction('todo')],
+    in_progress: [sortByDeadlineAction('in_progress')],
+    done: [sortByDeadlineAction('done')],
     old: [
+      sortByDeadlineAction('old'),
       {
         id: 'archive-done',
         label: 'Move all Done here',
