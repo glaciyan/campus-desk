@@ -266,16 +266,7 @@ button {
 
 /* The header that sets the menu apart from the Mensa link. */
 .today__menu-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
   margin: 12px 8px 4px;
-}
-
-.today__menu-day {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 11.5px;
 }
 
 .today__item {

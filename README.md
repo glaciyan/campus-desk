@@ -51,7 +51,7 @@ accounts are device profiles and nothing is sent anywhere.
 
 - Kanban view with drag & drop and animated card movement
 - Airtable-style layout: collapsible sidebar with an Agenda (overdue, due
-  today and Doing Today tasks) and the next Mensa menu, dark/light theme
+  today and Doing Today tasks) and today's Mensa menu, dark/light theme
 - Finder-style search bar (top centre, `/` or Ctrl/Cmd+K) that finds links,
   courses, tasks and Mensa dishes and also runs actions, with inline chips,
   suggestions and quick answers; see [Search bar](#search-bar). Courses,
