@@ -99,7 +99,7 @@ sheet, and open the full **Search guide** from there.
 | `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |
 | `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
 | `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
-| `focus` / `pomodoro` + task ⇥ duration | focus session on a task (25 min default); mark it done from the island |
+| `focus` / `pomodoro` + task ⇥ work ⇥ pause | pomodoro on a task, cycling work and pause (25 and 5 min default); mark it done from the island |
 | `@course`                              | pins a course; results and new tasks are limited to it        |
 | `calendar`, `dark`, `lock`, … | app commands                                                  |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |

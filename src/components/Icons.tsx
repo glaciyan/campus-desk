@@ -37,7 +37,8 @@ export type IconName =
   | 'stop'
   | 'cloud-off'
   | 'refresh'
-  | 'alert';
+  | 'alert'
+  | 'volume';
 
 interface Props {
   name: IconName;
@@ -186,6 +187,16 @@ const PATHS: Record<IconName, ReactNode> = {
   'cloud-off': <path d="M2 2l20 20M5.8 8.3A6 6 0 0 0 7 20h10M21 15.5A4.5 4.5 0 0 0 17.5 9h-.7A7 7 0 0 0 10 4.2" />,
   refresh: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />,
   alert: <path d="M12 8v5m0 3.5h.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z" />,
+  // Three waves; the cross (hidden here) is for muted. VolumeSlider shows them by level in CSS.
+  volume: (
+    <>
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      <path className="vol-w1" d="M14.5 10a3 3 0 0 1 0 4" />
+      <path className="vol-w2" d="M17 7.5a6.5 6.5 0 0 1 0 9" />
+      <path className="vol-w3" d="M19.5 5a10 10 0 0 1 0 14" />
+      <path className="vol-x" opacity="0" d="m15.5 9.5 5 5m0-5-5 5" />
+    </>
+  ),
   sort: (
     <>
       <path d="m3 16 4 4 4-4" />

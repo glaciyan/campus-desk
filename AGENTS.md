@@ -62,6 +62,8 @@ src/
     SearchGuide.tsx     full search documentation (hand-written, keep in sync)
     VaultGate.tsx       sign-in / sign-up screen
     Select/DatePicker/ColorPicker   custom dropdown-style controls (portaled)
+    VolumeSlider.tsx    chime volume in Settings (custom ARIA slider, mute, preview)
+    Switch.tsx          on/off switch (role="switch"); use it instead of a checkbox
     Markdown.tsx        inline markdown for descriptions (React nodes only)
     Icons.tsx           inline SVG icon set — add new icons to PATHS here
   search/               the search bar's logic (see "Search bar" below)
@@ -245,7 +247,10 @@ the whole expanded content (props: `state`, `now`, and `job` with `update`,
 store also holds which job is expanded (`expandJob`, `useExpandedJob`);
 `startJob(kind, state, { expand })` or `notify({...})` pops the island open
 from any action. `Island.tsx` shows one job (expanded, else finished, else
-newest), re-renders every 250 ms while `ticking`, chimes (3×) on `finished`,
+newest), re-renders every 250 ms while `ticking`, chimes (3×) on `finished`
+(a kind's `nextChime` is scheduled ahead on the shared AudioContext in
+`lib/chime.ts`, so it rings on time in a throttled background tab; the
+`finished`/`cue` effects only ring what could not be scheduled),
 ends a folded finished job after 2.6 s and an expanded one when it folds, and
 ends `expiresAt` jobs unless hovered. Jobs are per account in sessionStorage
 (`openJobs`/`closeJobs` in Workspace); `ephemeral` ones (notices, whose

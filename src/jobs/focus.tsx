@@ -1,70 +1,92 @@
 import Icon from '../components/Icons';
 import { formatClock } from '../lib/duration';
 import { useJobApp, type JobKind } from './store';
-import { left, PauseIcon, pausedText, PlayIcon, StopIcon, TimerGlyph, timeText } from './timer';
+import { PauseIcon, pausedText, PlayIcon, StopIcon, TimerGlyph, timeText } from './timer';
 import { IslandButton, IslandButtons, IslandClock } from './ui';
 
 /**
- * A focus session on one task (`focus` in the search bar): a countdown like
- * the timer, in the course's colour, with the task under the clock and a
- * button to mark it done. When it runs out the island opens by itself and
- * asks what's next (done, 5 more minutes, stop). The state keeps only the
- * task id; the title comes from the app (useJobApp), so it never lands in
- * sessionStorage.
+ * A pomodoro on one task (`focus` in the search bar): work time, then pause
+ * time, over and over until stopped. Work runs in the course's colour, the
+ * pause in a calm colour of its own (BREAK_COLOR, not in the course palette).
+ * The phase is derived from the clock, so nothing has to tick over at the
+ * boundary: `origin` is when the cycle (work + pause) started, shifted forward
+ * by the time spent paused. The state keeps only the task id; the title comes
+ * from the app (useJobApp), so it never lands in sessionStorage.
  */
 
 export interface FocusState {
   taskId: string;
   /** The course colour when it started (just a colour). */
   color: string;
-  duration: number;
-  endsAt: number;
-  pausedLeft: number | null;
+  /** Work and pause lengths in ms. */
+  work: number;
+  pause: number;
+  /** Start of the current cycle, as if it had never been paused. */
+  origin: number;
+  /** Time into the cycle while paused, else null. */
+  pausedAt: number | null;
 }
 
 export const FOCUS_PURPLE = '#bf5af2';
-const FIVE_MIN = 5 * 60_000;
+/** Sage green for the pause; no course colour is this soft. */
+export const BREAK_COLOR = '#9cc5a1';
 
-export const focusState = (taskId: string, ms: number, color: string, now = Date.now()): FocusState => ({
+export const focusState = (taskId: string, work: number, pause: number, color: string, now = Date.now()): FocusState => ({
   taskId,
   color,
-  duration: ms,
-  endsAt: now + ms,
-  pausedLeft: null,
+  work,
+  pause,
+  origin: now,
+  pausedAt: null,
 });
+
+interface Phase {
+  working: boolean;
+  /** Time left in this phase. */
+  rest: number;
+  length: number;
+  /** Completed phases, so a cue changes at every switch. */
+  index: number;
+}
+
+export function phaseOf(s: FocusState, now: number): Phase {
+  const cycle = s.work + s.pause;
+  const t = Math.max(0, s.pausedAt ?? now - s.origin);
+  const index = Math.floor(t / cycle) * 2;
+  const into = t % cycle;
+  return into < s.work
+    ? { working: true, rest: s.work - into, length: s.work, index }
+    : { working: false, rest: cycle - into, length: s.pause, index: index + 1 };
+}
+
+const resume = (s: FocusState): FocusState => ({ ...s, origin: Date.now() - (s.pausedAt ?? 0), pausedAt: null });
+const hold = (s: FocusState): FocusState => ({ ...s, pausedAt: Date.now() - s.origin });
 
 export const focusJob: JobKind<FocusState> = {
   id: 'focus',
   view(s, now) {
-    const rest = left(s, now);
-    const paused = s.pausedLeft !== null;
-    if (!paused && rest <= 0) {
-      return {
-        glyph: <TimerGlyph fraction={0} paused={false} accent={s.color} />,
-        text: 'Done',
-        textColor: s.color,
-        color: s.color,
-        label: 'Focus session over',
-        finished: true,
-        expandOnFinish: true,
-      };
-    }
+    const ph = phaseOf(s, now);
+    const paused = s.pausedAt !== null;
+    const accent = ph.working ? s.color : BREAK_COLOR;
     return {
-      glyph: <TimerGlyph fraction={rest / s.duration} paused={paused} accent={s.color} />,
-      text: timeText(rest),
-      textColor: paused ? pausedText(s.color) : s.color,
-      color: s.color,
-      label: `Focus, ${paused ? 'paused, ' : ''}${formatClock(rest)} left`,
+      glyph: <TimerGlyph fraction={ph.rest / ph.length} paused={paused} accent={accent} />,
+      text: timeText(ph.rest),
+      textColor: paused ? pausedText(accent) : accent,
+      color: accent,
+      label: `${ph.working ? 'Focus' : 'Break'}, ${paused ? 'paused, ' : ''}${formatClock(ph.rest)} left`,
       ticking: !paused,
+      cue: `${ph.working ? 'work' : 'break'}:${ph.index}`,
+      // now + rest is the phase boundary itself, so it stays put between renders.
+      nextChime: paused ? undefined : { at: now + ph.rest, sound: ph.working ? 'break' : 'work' },
     };
   },
   Expanded: function FocusExpanded({ state: s, now, job }) {
     const app = useJobApp();
     const task = app.tasks.find((t) => t.id === s.taskId);
     const course = task && app.courseById.get(task.courseId);
-    const rest = left(s, now);
-    const paused = s.pausedLeft !== null;
-    const done = !paused && rest <= 0;
+    const ph = phaseOf(s, now);
+    const paused = s.pausedAt !== null;
+    const accent = ph.working ? s.color : BREAK_COLOR;
     const markDone = () => {
       if (task) app.updateTask(task.id, { status: 'done' });
       job.end();
@@ -73,21 +95,13 @@ export const focusJob: JobKind<FocusState> = {
       <div className="island__focus">
         <div className="island__focus-row">
           <IslandButtons>
-            {done ? (
-              <IslandButton label="Five more minutes" primary onClick={() => job.update({ ...s, endsAt: Date.now() + FIVE_MIN, duration: FIVE_MIN })}>
-                <Icon name="plus" size={22} />
-              </IslandButton>
-            ) : paused ? (
-              <IslandButton
-                label="Resume"
-                primary
-                onClick={() => job.update({ ...s, endsAt: Date.now() + (s.pausedLeft ?? 0), pausedLeft: null })}
-              >
-                <PlayIcon color={s.color} />
+            {paused ? (
+              <IslandButton label="Resume" primary onClick={() => job.update(resume(s))}>
+                <PlayIcon color={accent} />
               </IslandButton>
             ) : (
-              <IslandButton label="Pause" primary onClick={() => job.update({ ...s, pausedLeft: left(s, Date.now()) })}>
-                <PauseIcon color={s.color} />
+              <IslandButton label="Pause" primary onClick={() => job.update(hold(s))}>
+                <PauseIcon color={accent} />
               </IslandButton>
             )}
             {task && task.status !== 'done' && (
@@ -99,11 +113,7 @@ export const focusJob: JobKind<FocusState> = {
               <StopIcon />
             </IslandButton>
           </IslandButtons>
-          <IslandClock
-            heading={done ? 'Time’s up' : paused ? 'Paused' : 'Focus'}
-            value={done ? '00:00' : timeText(rest)}
-            dim={paused}
-          />
+          <IslandClock heading={`${ph.working ? 'Focus' : 'Break'}${paused ? ' · paused' : ''}`} value={timeText(ph.rest)} dim={paused} />
         </div>
         {task && (
           <button type="button" className="island__focus-task" onClick={() => app.openTask(task)}>

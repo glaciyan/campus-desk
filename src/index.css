@@ -3040,7 +3040,7 @@ button {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 12px;
   padding: 6px 0 4px;
 }
 
@@ -4104,5 +4104,226 @@ button {
   .guide__ex {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+}
+
+/* ---------- switch (Switch.tsx) ---------- */
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.switch[aria-checked='true'] {
+  background: var(--accent);
+}
+
+.switch:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.switch__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.22);
+  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.switch[aria-checked='true'] .switch__knob {
+  transform: translateX(16px);
+}
+
+/* Pressed, the knob widens toward where it is headed. */
+.switch:active .switch__knob {
+  width: 22px;
+}
+
+.switch[aria-checked='true']:active .switch__knob {
+  transform: translateX(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch__knob {
+    transition: none;
+  }
+}
+
+/* ---------- settings: volume slider ---------- */
+
+/* VolumeSlider.tsx. `--v` is the level (0 to 1); `data-level` (0-3) picks the
+   speaker's waves; `data-grab` is press (thumb swells) or drag (no easing, so the
+   fill follows the pointer exactly; a click jump eases). */
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.volume__mute {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.volume__mute:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.volume__mute:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.volume__mute path {
+  transform-box: fill-box;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Waves beyond the level fade out toward the speaker; muted shows the cross. */
+.volume[data-level='0'] .vol-w1,
+.volume[data-level='0'] .vol-w2,
+.volume[data-level='0'] .vol-w3,
+.volume[data-level='1'] .vol-w2,
+.volume[data-level='1'] .vol-w3,
+.volume[data-level='2'] .vol-w3 {
+  opacity: 0;
+  transform: translateX(-2px) scale(0.85);
+}
+
+.volume .vol-x {
+  transform: scale(0.6);
+}
+
+.volume[data-level='0'] .vol-x {
+  opacity: 1;
+  transform: none;
+}
+
+.volume[data-level='0'] .volume__mute {
+  color: var(--faint);
+}
+
+/* The thumb overhangs both ends by its radius, so the margin keeps it inside the row. */
+.volume__slider {
+  position: relative;
+  width: clamp(96px, 28vw, 150px);
+  height: 26px;
+  margin: 0 8px;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.volume__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: var(--border-strong);
+  overflow: hidden;
+  transition: height 0.15s ease;
+}
+
+.volume__slider:hover .volume__track,
+.volume[data-grab] .volume__track,
+.volume__slider:focus-visible .volume__track {
+  height: 6px;
+}
+
+.volume__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--v) * 100%);
+  background: var(--accent);
+  transition: width 0.14s ease;
+}
+
+.volume__thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--v) * 100%);
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.14),
+    0 1px 3px rgba(0, 0, 0, 0.24);
+  transition: left 0.14s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.volume[data-grab] .volume__thumb {
+  transform: scale(1.15);
+}
+
+.volume[data-grab='drag'] .volume__fill {
+  transition: none;
+}
+
+.volume[data-grab='drag'] .volume__thumb {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.volume__slider:focus-visible .volume__thumb {
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.14),
+    0 1px 3px rgba(0, 0, 0, 0.24),
+    var(--focus-ring);
+}
+
+.volume__value {
+  min-width: 34px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.volume[data-grab] .volume__value {
+  color: var(--text);
+}
+
+.volume[data-level='0'] .volume__value {
+  color: var(--faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* !important: the grab states set transitions with higher specificity. */
+  .volume * {
+    transition: none !important;
   }
 }

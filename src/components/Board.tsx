@@ -14,6 +14,7 @@ import {
 import { STATUSES, type Course, type Status, type Task } from '../types';
 import Column, { type ColumnAction } from './Column';
 import TaskCard from './TaskCard';
+import { cardSound, primeCardSounds } from '../lib/chime';
 
 const CONFETTI_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ef4444'];
 
@@ -64,6 +65,7 @@ export default function Board({
 
   const onDragStart = (event: DragStartEvent) => {
     onDraggingChange(true);
+    cardSound('pick');
     startStatusRef.current = byId.get(String(event.active.id))?.status ?? null;
     setActiveId(String(event.active.id));
   };
@@ -99,6 +101,7 @@ export default function Board({
 
   const onDragEnd = (event: DragEndEvent) => {
     onDraggingChange(false);
+    cardSound('drop');
     const { active, over } = event;
     setActiveId(null);
     setOverColumn(null);
@@ -138,6 +141,8 @@ export default function Board({
     setOverColumn(null);
     startStatusRef.current = null;
     onDraggingChange(false);
+    // The card goes back where it was: it lands all the same.
+    cardSound('drop');
   };
 
   const activeTask = activeId ? byId.get(activeId) : undefined;
@@ -151,7 +156,7 @@ export default function Board({
       onDragEnd={onDragEnd}
       onDragCancel={onDragCancel}
     >
-      <div className="board">
+      <div className="board" onPointerDownCapture={primeCardSounds}>
         {STATUSES.map((status) => (
           <Column
             key={status}

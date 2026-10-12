@@ -303,13 +303,13 @@ const SECTIONS: Section[] = [
         </Note>
         <h3>Focus</h3>
         <div className="guide__table">
-          <Ex code="focus tutorial">Also <code>pomodoro</code>. 25 minutes on the best matching task.</Ex>
-          <Ex code="focus tutorial ⇥ 50">Any length the timer takes.</Ex>
+          <Ex code="focus tutorial">Also <code>pomodoro</code>. 25 minutes of work, then 5 of pause, on the best matching task.</Ex>
+          <Ex code="focus tutorial ⇥ 50 ⇥ 10">Work time, then pause time: any length the timer takes.</Ex>
         </div>
         <p>
-          A focus session counts down in the course's colour. Opened, the island shows the task under the clock (click it
-          to open the task) and a button to mark it done. When the time is up the island opens by itself: mark it done,
-          add five minutes, or stop. Starting a session moves a To do task to Doing.
+          A focus session cycles between work and pause until you stop it. Work counts down in the course's colour, the
+          pause in a calm green, and the island chimes at every switch. Opened, it shows the task under the clock (click
+          it to open the task), a button to mark it done, and pause/resume. Starting a session moves a To do task to Doing.
         </p>
         <Note>
           Deleting something (a task, the archive, a course, a semester, a link) or restoring an older version no longer

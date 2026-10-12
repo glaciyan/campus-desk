@@ -15,6 +15,7 @@ import type { Course, Task } from '../types';
 import { sortForTable } from '../lib/sort';
 import { CardView } from './TaskCard';
 import Icon from './Icons';
+import { cardSound, primeCardSounds } from '../lib/chime';
 
 interface Props {
   tasks: Task[];
@@ -148,11 +149,13 @@ export default function CalendarView({
 
   const onDragStart = (event: DragStartEvent) => {
     onDraggingChange(true);
+    cardSound('pick');
     setActive(event.active.data.current as DragData);
   };
 
   const onDragEnd = (event: DragEndEvent) => {
     onDraggingChange(false);
+    cardSound('drop');
     setActive(null);
     const { over } = event;
     const data = event.active.data.current as DragData | undefined;
@@ -164,6 +167,7 @@ export default function CalendarView({
 
   const onDragCancel = () => {
     onDraggingChange(false);
+    cardSound('drop');
     setActive(null);
   };
 
@@ -179,7 +183,7 @@ export default function CalendarView({
       onDragEnd={onDragEnd}
       onDragCancel={onDragCancel}
     >
-      <div className="calendar">
+      <div className="calendar" onPointerDownCapture={primeCardSounds}>
         <section className="calendar__main">
           <div className="calendar__head">
             <h2 className="calendar__month">

@@ -6,6 +6,9 @@ import ImportDialog from './ImportDialog';
 import type { ParsedTask } from '../lib/importParse';
 import Icon, { type IconName } from './Icons';
 import Select from './Select';
+import VolumeSlider from './VolumeSlider';
+import Switch from './Switch';
+import { cardSound, getCardSounds, setCardSounds } from '../lib/chime';
 
 export type NewLink = Omit<Link, 'id'>;
 export type CoursePatch = Partial<Pick<Course, 'name' | 'color' | 'moodleId' | 'tags'>>;
@@ -454,6 +457,24 @@ function TasksPane(props: Props) {
   );
 }
 
+function CardSoundsSwitch() {
+  const [on, set] = useState(getCardSounds);
+  return (
+    <Switch
+      checked={on}
+      label="Card sounds"
+      onChange={(next) => {
+        set(next);
+        setCardSounds(next);
+        if (!next) return;
+        // Turning them on plays what they sound like: a pick-up, then the drop.
+        cardSound('pick', true);
+        setTimeout(() => cardSound('drop', true), 400);
+      }}
+    />
+  );
+}
+
 function GeneralPane({ theme, onToggleTheme, onLock }: Props) {
   return (
     <>
@@ -465,6 +486,24 @@ function GeneralPane({ theme, onToggleTheme, onLock }: Props) {
             <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={13} />
             {theme === 'dark' ? 'Dark' : 'Light'}
           </button>
+        </li>
+      </ul>
+
+      <p className="linkman__group-title">Sound</p>
+      <ul className="linkman__list">
+        <li className="linkman__row linkman__row--action">
+          <span>
+            Volume
+            <small>Chimes and card sounds, on this device</small>
+          </span>
+          <VolumeSlider />
+        </li>
+        <li className="linkman__row linkman__row--action">
+          <span>
+            Card sounds
+            <small>A low tap as you pick up and drop a card</small>
+          </span>
+          <CardSoundsSwitch />
         </li>
       </ul>
 

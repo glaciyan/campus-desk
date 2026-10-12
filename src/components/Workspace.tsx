@@ -49,6 +49,7 @@ import {
 import { applyDelta, diffAppData } from '../lib/sync';
 import { inDays } from '../lib/dateParse';
 import { deadlineState } from '../lib/dates';
+import { wakeAudio } from '../lib/chime';
 
 /** Import maps `course: db` onto an existing course from word starts and initials, not looser guesses. */
 const FUZZY_COURSE_MIN_SCORE = 65;
@@ -252,13 +253,18 @@ export default function Workspace({
       setMensaDate(date);
       setView('mensa');
     },
-    startTimer: (ms, label) => startJob(timerJob, timerState(ms, label)),
-    startFocus: (taskId, ms) => {
+    // Both run on a key press or click, the moment a browser lets audio start for the chimes later.
+    startTimer: (ms, label) => {
+      wakeAudio();
+      startJob(timerJob, timerState(ms, label));
+    },
+    startFocus: (taskId, work, pause) => {
       const task = data.tasks.find((t) => t.id === taskId);
       if (!task) return;
+      wakeAudio();
       // Focusing on a task means working on it: To do moves to Doing.
       if (task.status === 'todo') saveTask({ ...task, status: 'in_progress' });
-      startJob(focusJob, focusState(taskId, ms, courseById.get(task.courseId)?.color ?? FOCUS_PURPLE), { replace: true });
+      startJob(focusJob, focusState(taskId, work, pause, courseById.get(task.courseId)?.color ?? FOCUS_PURPLE), { replace: true });
     },
   };
 

@@ -102,6 +102,7 @@ export const timerJob: JobKind<TimerState> = {
       color: TIMER_ACCENT,
       label: `${name}, ${paused ? 'paused, ' : ''}${formatClock(rest)} left`,
       ticking: !paused,
+      nextChime: paused ? undefined : { at: s.endsAt, sound: 'done' },
     };
   },
   /** Pause/resume (restart once done) and stop on the left, the time in large on the right. */

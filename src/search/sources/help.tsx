@@ -63,7 +63,7 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'Focus on a task',
-    text: 'focus (or pomodoro), the task, optionally Tab and a length (25 min by default). The island counts down in the course colour with the task under the clock and a button to mark it done; when time is up it opens and asks what is next. A To do task moves to Doing.',
+    text: 'focus (or pomodoro), the task, optionally Tab and a work time, Tab and a pause time (25 and 5 min by default). The island counts down the work in the course colour, then the pause in a calm green, and repeats until you stop it; it chimes at every switch (rising into work, falling into the pause). The task sits under the clock with a button to mark it done. A To do task moves to Doing.',
     example: 'focus tutorial',
     tokens: [pill(commandPill('focus', 'focus')), input('task', 'task', 'tutorial')],
     keywords: 'focus pomodoro session concentrate work timer island',

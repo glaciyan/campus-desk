@@ -1,4 +1,5 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
+import type { Sound } from '../lib/chime';
 import { uid } from '../seed';
 import type { Course, Task } from '../types';
 
@@ -61,6 +62,14 @@ export interface JobView {
   finished?: boolean;
   /** The job ends by itself at this time (not while the pointer rests on the island). */
   expiresAt?: number;
+  /** Changes when something worth a chime happens while running (a pomodoro switching phase). "kind:n"; the part before the colon picks the chime. */
+  cue?: string;
+  /**
+   * When the next chime is due while running (a timer's end, a pomodoro's next
+   * switch). The island schedules it ahead on the audio clock, so it rings on
+   * time even in a background tab; `finished`/`cue` then stay quiet for it.
+   */
+  nextChime?: { at: number; sound: Sound };
   /** Finishing opens the island (a focus session asks what's next). */
   expandOnFinish?: boolean;
   /**
