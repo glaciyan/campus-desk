@@ -52,6 +52,8 @@ const FOLD_MS = 600;
 const HANDOFF_MS = 480;
 /** Then the next job's square merges into the growing island (matches the CSS animation). */
 const MERGE_MS = 320;
+/** A square whose job ended shrinks away in its slot (matches the CSS animation). */
+const GONE_MS = 320;
 /** Swapping the expanded content: the old one out, the new one in (matches the CSS animations). */
 const SWAP_MS = 420;
 /** How long the lobes take to fade out as the island expands (matches the CSS). */
@@ -79,10 +81,11 @@ const MAX_SQUARES = 4;
  * changes. `ranked` decides only where a new square goes: into the slot of the square that is
  * merging into the island (the front job drops into the square it came from) unless a square
  * behind that has a higher priority (offline stays at the back), else before the first square
- * that ranks below it.
+ * that ranks below it. `gone` squares (their job ended) keep their slot while they leave.
  */
-function arrange(ranked: Entry[], prev: readonly string[], merging: Entry | null): Entry[] {
+function arrange(ranked: Entry[], prev: readonly string[], merging: Entry | null, gone: readonly Entry[]): Entry[] {
   const byId = new Map(ranked.map((e) => [e.job.id, e]));
+  for (const e of gone) byId.set(e.job.id, e);
   if (merging) byId.set(merging.job.id, merging);
   const order = prev.flatMap((id) => byId.get(id) ?? []);
   const rank = (e: Entry) => (e === merging ? -1 : ranked.indexOf(e));
@@ -178,8 +181,8 @@ export default function Island() {
   // The job that comes to the front from a square: the square merges into the island from the
   // slot it was in (the row keeps its order, see `arrange`).
   const [merging, setMerging] = useState<string | null>(null);
-  const squareIds = useRef<string[]>([]);
-  const mergeFrom = (id: string | null) => (id && squareIds.current.includes(id) ? id : null);
+  const shownSquares = useRef<Entry[]>([]);
+  const mergeFrom = (id: string | null) => (id && shownSquares.current.some((e) => e.job.id === id) ? id : null);
   const primaryId = primary?.job.id ?? null;
   const [prevPrimaryId, setPrevPrimaryId] = useState(primaryId);
   if (primaryId !== prevPrimaryId) {
@@ -432,9 +435,27 @@ export default function Island() {
   // the slot it was in.
   const mergingSquare = merging && primary?.job.id === merging ? primary : null;
   const rest = ranked(entries).filter((e) => handoff || e !== primary);
-  const squares = arrange(rest, squareIds.current, mergingSquare).slice(0, MAX_SQUARES + (mergingSquare ? 1 : 0));
+  // A square whose job ends (sync back, a timer stopped elsewhere) stays a moment to leave.
+  const [gone, setGone] = useState<Entry[]>([]);
+  const [prevJobs, setPrevJobs] = useState(jobs);
+  if (jobs !== prevJobs) {
+    setPrevJobs(jobs);
+    const ended = shownSquares.current.filter(
+      (e) => !jobs.some((j) => j.id === e.job.id) && !gone.some((g) => g.job.id === e.job.id),
+    );
+    if (ended.length) setGone([...gone, ...ended]);
+  }
+  useEffect(() => {
+    if (!gone.length) return;
+    const t = setTimeout(() => setGone([]), GONE_MS);
+    return () => clearTimeout(t);
+  }, [gone]);
+  const squares = arrange(rest, shownSquares.current.map((e) => e.job.id), mergingSquare, gone).slice(
+    0,
+    MAX_SQUARES + (mergingSquare ? 1 : 0) + gone.length,
+  );
   useLayoutEffect(() => {
-    squareIds.current = squares.map((e) => e.job.id);
+    shownSquares.current = squares;
   });
   // Closed (nothing runs, or a handoff) shrinks on the base transitions, which never overshoot.
   const state = !open
@@ -505,20 +526,23 @@ export default function Island() {
       )}
       {squares.length > 0 && (
         <div className="island__squares">
-          {squares.map((e, i) => (
-            <button
-              key={e.job.id}
-              type="button"
-              className={`island__square${e === mergingSquare ? ' island__square--merging' : ''}`}
-              style={{ '--job-color': e.view.color, '--square-at': i } as CSSProperties}
-              aria-label={`Show: ${e.view.label}`}
-              title={e.view.label}
-              inert={e === mergingSquare}
-              onClick={() => bringToFront(e.job.id, primary?.job.id)}
-            >
-              {e.view.glyph}
-            </button>
-          ))}
+          {squares.map((e, i) => {
+            const ended = gone.includes(e);
+            return (
+              <button
+                key={e.job.id}
+                type="button"
+                className={`island__square${e === mergingSquare ? ' island__square--merging' : ''}${ended ? ' island__square--gone' : ''}`}
+                style={{ '--job-color': e.view.color, '--square-at': i } as CSSProperties}
+                aria-label={`Show: ${e.view.label}`}
+                title={e.view.label}
+                inert={e === mergingSquare || ended}
+                onClick={() => bringToFront(e.job.id, primary?.job.id)}
+              >
+                {e.view.glyph}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

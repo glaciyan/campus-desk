@@ -3067,6 +3067,20 @@ button {
   }
 }
 
+/* A square whose job ended shrinks away in place, its slot closing like a merging one's. */
+.island__square--gone {
+  pointer-events: none;
+  animation: island-square-gone 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes island-square-gone {
+  to {
+    opacity: 0;
+    transform: scale(0.4);
+    margin-right: -48px;
+  }
+}
+
 @keyframes island-square-in {
   from {
     opacity: 0;
