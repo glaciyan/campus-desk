@@ -2817,6 +2817,31 @@ button {
     transform 0.55s cubic-bezier(0.34, 1.4, 0.5, 1) 0.14s;
 }
 
+/* Another job takes over the expanded island: the old content lifts away, the new one settles in
+   just after it, while the shell springs to the new height. */
+.island--expanded .island__panel--out {
+  pointer-events: none;
+  animation: island-panel-out 0.2s ease forwards;
+}
+
+.island--expanded .island__panel--in {
+  animation: island-panel-in 0.34s cubic-bezier(0.34, 1.4, 0.5, 1) 0.08s both;
+}
+
+@keyframes island-panel-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+
+@keyframes island-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
 .island__controls {
   flex: none;
   display: flex;
@@ -2996,8 +3021,20 @@ button {
   background: #0a0a0a;
   color: var(--job-color);
   cursor: pointer;
-  animation: island-square-in 0.5s cubic-bezier(0.34, 1.5, 0.5, 1) both;
+  /* It pops in on the spring, but takes its slot on the merge curve: next to a square merging
+     away, the two slots trade width and the squares behind stay put. */
+  animation:
+    island-square-in 0.5s cubic-bezier(0.34, 1.5, 0.5, 1) both,
+    island-square-slot 0.32s cubic-bezier(0.4, 0, 0.2, 1) both;
   transition: transform 0.2s cubic-bezier(0.34, 1.5, 0.5, 1), border-color 0.2s ease;
+}
+
+/* By margin, not width: a border keeps a whole pixel however thin the box, margins don't snap,
+   so the two slots always add up to one. 48px = the square and the gap after it. */
+@keyframes island-square-slot {
+  from {
+    margin-right: -48px;
+  }
 }
 
 .island__square:hover {
@@ -3014,7 +3051,9 @@ button {
   outline-offset: 2px;
 }
 
-/* The next job's square merging into the island as it grows. */
+/* The next job's square merging into the island as it grows: from its own slot (`--square-at`,
+   48px each), past the squares before it. It gives up its slot as it goes, so the squares behind
+   it slide over instead of jumping when it is removed. */
 .island__square--merging {
   pointer-events: none;
   animation: island-square-merge 0.32s cubic-bezier(0.4, 0, 0.2, 1) forwards;
@@ -3023,7 +3062,8 @@ button {
 @keyframes island-square-merge {
   to {
     opacity: 0;
-    transform: translateX(-36px) scale(0.5);
+    transform: translateX(calc(-36px - var(--square-at, 0) * 48px)) scale(0.5);
+    margin-right: -48px;
   }
 }
 
@@ -3186,8 +3226,13 @@ button {
     transition: none;
   }
 
-  .island__square {
+  .island__square,
+  .island--expanded .island__panel--in {
     animation: none;
+  }
+
+  .island--expanded .island__panel--out {
+    display: none;
   }
 }
 

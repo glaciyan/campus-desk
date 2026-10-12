@@ -262,10 +262,13 @@ shrinking does not.
 
 Several jobs can run. The front one (expanded, else finished, else highest
 `priority`, newest first) is in the island; the rest float beside the bar as
-squares (`bringToFront` on click). When the front job ends and another one
-takes over, the island first shrinks behind the bar with the ending job's
-content (`handoff` in Island.tsx, ~0.5 s), then grows out with the next one;
-never swap content inside an open shell. Expanded content that needs the app uses
+squares (`bringToFront` on click). When the front job ends, or folds behind
+one that outranks it, the island first shrinks behind the bar with the
+leaving job's content (`handoff` in Island.tsx, ~0.5 s), then grows out with
+the next one. When another job takes over the expanded island (a square
+opened over it, an urgent notice), it stays open and `swap` animates the old
+content out and the new one in. Otherwise never swap content inside an open
+shell. Expanded content that needs the app uses
 `useJobApp()` (tasks, courses, openTask, updateTask, setDeadlines,
 retrySync), provided by Workspace; persisted jobs keep ids only and look the
 rest up there.
