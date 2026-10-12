@@ -4,6 +4,8 @@ import { linkHref } from '../lib/links';
 import { autoPill, backspaceAtEnd, useSearch, type ResultItem, type SearchActions, type SearchAppState } from '../search';
 import { normalize, signature, text, type Token } from '../search/tokens';
 import Icon from './Icons';
+import Island from './Island';
+import { expandJob, useExpandedJob } from '../jobs';
 import RichInput, { type RichInputHandle } from './RichInput';
 
 interface Props {
@@ -48,6 +50,14 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
   const row: ResultItem | undefined = flat[cursor];
   // The command pill's icon, or while a command's name is typed, the best match's (the highlighted row).
   const icon = commandIcon ?? (tokens.some((t) => t.type === 'text' && t.text.trim()) ? row?.barIcon : undefined) ?? null;
+
+  // The expanded island and the result panel share the space under the bar: one closes the other.
+  const islandExpanded = useExpandedJob();
+  useEffect(() => {
+    if (!islandExpanded) return;
+    setOpen(false);
+    inputRef.current?.blur();
+  }, [islandExpanded]);
 
   const sig = signature(tokens);
   useEffect(() => setCursor(0), [sig]);
@@ -178,6 +188,8 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
 
   return (
     <div className="finder" ref={rootRef}>
+      {/* Behind the bar; grows out of its ends while a background job runs. */}
+      <Island />
       <div className={`finder__bar${open ? ' finder__bar--open' : ''}`} onClick={() => inputRef.current?.focus()}>
         {/* Keyed so the swap animates: the bar shows what the command does, not "search". */}
         <span key={icon ?? 'search'} className={`finder__lead${icon ? ' finder__lead--command' : ''}`}>
@@ -196,7 +208,10 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
             setTokens(next);
             setOpen(true);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setOpen(true);
+            expandJob(null);
+          }}
           onKeyDown={onKeyDown}
         />
         {tokens.length ? (

@@ -1,5 +1,14 @@
 import type { Task } from '../../types';
-import { courseCandidates, dateCandidates, datePicks, ghostRest, parseDuration, taskCandidates, type Candidate } from '../args';
+import {
+  courseCandidates,
+  dateCandidates,
+  datePicks,
+  durationCandidates,
+  ghostRest,
+  parseDuration,
+  taskCandidates,
+  type Candidate,
+} from '../args';
 import { input, pill, textPill, type Pill, type Token } from '../tokens';
 import type { CommandResult, HintPart, Param, SearchContext, SearchGroup, SearchItem } from '../types';
 
@@ -72,6 +81,8 @@ export function candidatesFor(param: Param, value: string, ctx: SearchContext, a
       if (parseDuration(t) !== null) return [{ pill: textPill(param.name, t.replace(/^by\s+/i, 'by ')), completion: '' }];
       return t ? dateCandidates(t.replace(/^by\s+/i, '')) : datePicks();
     }
+    case 'duration':
+      return durationCandidates(param.name, typed);
     case 'task':
       return taskCandidates(ctx.tasks, typed, ctx.courseById, accept, typed ? 5 : 6).map((m) => m.candidate);
   }

@@ -130,7 +130,7 @@ const SECTIONS: Section[] = [
       <>
         <p>
           Type a command word and a space (or a comma): <code>task</code>, <code>done</code>, <code>doing</code>,{' '}
-          <code>reopen</code>, <code>move</code>. The word becomes a <strong>command pill</strong> and its first argument
+          <code>reopen</code>, <code>move</code>, <code>timer</code>. The word becomes a <strong>command pill</strong> and its first argument
           opens as a <strong>box</strong>: a tinted input with the cursor inside and a placeholder (<em>Title</em>,{' '}
           <em>course</em>, <em>task</em>) while empty. The bar then only shows that command: one preview row with what{' '}
           <kbd>Enter</kbd> will do, and suggestions for the open box. Dashed slots after it name the arguments still
@@ -273,6 +273,32 @@ const SECTIONS: Section[] = [
         <Note>
           With a task pill, two tasks with the same name are never mixed up: the cards show course, status and deadline
           so you can tell them apart. Done and archived tasks are excluded from <code>move</code>.
+        </Note>
+      </>
+    ),
+  },
+  {
+    id: 'timer',
+    group: 'Actions',
+    title: 'Timer',
+    icon: 'timer',
+    body: (
+      <>
+        <div className="guide__table">
+          <Ex code="timer 25">Also <code>countdown</code>. A bare number is minutes.</Ex>
+          <Ex code="timer 1h30 ⇥ Read paper">With a label. Lengths: <code>25 min</code>, <code>90s</code>, <code>1h30</code>, <code>25:00</code>, up to 24 hours.</Ex>
+        </div>
+        <p>
+          With the box empty, the list offers common lengths. Enter starts the timer, and the bar grows a black{' '}
+          <strong>island</strong> out of both ends: a ring that empties on the left, the time left on the right. Click
+          either to open the island below the bar, with pause/resume and stop and the time in large. A click outside, into
+          the search, or <kbd>Esc</kbd> folds it back. When the timer runs out it chimes and shows <em>Done</em>: folded,
+          the island goes away after a moment; open, it stays (restart or stop) until you fold it.
+        </p>
+        <Note>
+          One timer at a time: starting another replaces it. The timer lives in this tab, survives a reload, and is never
+          synced. Locking hides it until you unlock again. With a course pinned, the course name is the default label. A
+          task created from the search bar also opens the island for a few seconds, with a button to open the task.
         </Note>
       </>
     ),

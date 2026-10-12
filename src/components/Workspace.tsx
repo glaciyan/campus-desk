@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import confetti from 'canvas-confetti';
 import type { AppData, Course, Semester, Status, Task, View } from '../types';
 import { nextCourseColor, uid } from '../seed';
@@ -26,6 +26,7 @@ import { createTask } from '../lib/tasks';
 import { byDeadline } from '../lib/sort';
 import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
+import { closeJobs, notify, openJobs, startJob, timerJob, timerState } from '../jobs';
 
 /** Import maps `course: db` onto an existing course from word starts and initials, not looser guesses. */
 const FUZZY_COURSE_MIN_SCORE = 65;
@@ -126,6 +127,12 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
   const [securityOpen, setSecurityOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
+  // Background jobs (the search bar's island) belong to the unlocked account; before paint so none flash from another.
+  useLayoutEffect(() => {
+    openJobs(account.username);
+    return closeJobs;
+  }, [account.username]);
+
   const activeSemester =
     data.semesters.find((s) => s.id === data.activeSemesterId) ?? data.semesters[0];
   const activeSemesterCourses = activeSemester?.courses ?? [];
@@ -172,8 +179,20 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
     setDialogTask('new');
   };
 
-  const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) =>
-    update((d) => appendTask(d, createTask(fields)));
+  /** From the search bar, where the new card may be off screen: the island says where it went. */
+  const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) => {
+    const task = createTask(fields);
+    update((d) => appendTask(d, task));
+    const course = courseById.get(task.courseId);
+    notify({
+      icon: 'plus',
+      heading: course ? `Task added to ${course.name}` : 'Task created',
+      message: task.title,
+      short: 'Added',
+      actions: [{ id: 'open', label: 'Open task', icon: 'arrow-right', run: () => setDialogTask(task) }],
+      dismiss: false,
+    });
+  };
 
   const searchActions: SearchActions = {
     openTask: (t) => setDialogTask(t),
@@ -191,6 +210,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
       setMensaDate(date);
       setView('mensa');
     },
+    startTimer: (ms, label) => startJob(timerJob, timerState(ms, label), { replace: true }),
   };
 
   const importTasks = (tasks: ParsedTask[]) => {

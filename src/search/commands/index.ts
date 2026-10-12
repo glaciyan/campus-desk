@@ -4,9 +4,10 @@ import { moveCommand } from './move';
 import { paramFor, readSlots, nextParam } from './slots';
 import { doingCommand, doneCommand, reopenCommand } from './status';
 import { taskCommand } from './task';
+import { timerCommand } from './timer';
 
 /** Commands with arguments. Plain commands (views, theme, lock) are rows in sources/commands.tsx. */
-export const COMMANDS: Command[] = [taskCommand, doneCommand, doingCommand, reopenCommand, moveCommand];
+export const COMMANDS: Command[] = [taskCommand, doneCommand, doingCommand, reopenCommand, moveCommand, timerCommand];
 
 const BY_ALIAS = new Map(COMMANDS.flatMap((c) => c.aliases.map((a) => [a, c] as const)));
 const BY_ID = new Map(COMMANDS.map((c) => [c.id, c]));

@@ -57,6 +57,7 @@ src/
     SecurityDialog/     account dialog: password change, lock, sign out, delete
     HistoryDialog       server version history + restore
     SearchBar.tsx       renders what src/search returns; keyboard + chip state
+    Island.tsx          dynamic island behind the bar: folded / pressed / expanded, chime
     RichInput.tsx       the bar's contenteditable: renders/reads tokens (pills), ghost, slots, tag
     SearchGuide.tsx     full search documentation (hand-written, keep in sync)
     VaultGate.tsx       sign-in / sign-up screen
@@ -75,6 +76,12 @@ src/
     sources/            one file per source (links, courses, tasks, mensa,
                        verbs, commands, coursePin, calculator, dateMath,
                        counts, help)
+  jobs/                 background jobs for the island (see "Island" below)
+    store.ts            Job/JobKind/JobView, sessionStorage per account, useJobs
+    timer.tsx           countdown kind (ring glyph, pause/resume, stop, restart)
+    ui.tsx              building blocks for a kind's expanded content
+    notice.tsx          notify(): a message that pops the island open, then expires
+    index.ts            KINDS registry, kindOf
   lib/
     crypto.ts           ALL browser crypto: password -> auth key + KEK, key
                        bundle (DEK + Ed25519), entry seal/open, local cache
@@ -93,6 +100,7 @@ src/
     links.ts/mensa.ts   link helpers; canteen feed client (useMensa)
     sort.ts             table ordering (open -> done -> old, by deadline)
     dates.ts            overdue/due-soon logic
+    duration.ts         timer lengths: parse ("25", "1h30", "25:00") and format
     usePopover.ts       popover anchor hook shared by all custom controls
 shared/
   protocol.ts           wire format used by browser AND worker: entry
@@ -219,6 +227,28 @@ The bar is data-driven: `SearchBar.tsx` only renders; behavior lives in
   `commandById(id).run(ctx, at)` and `onSelect` with stub actions). The rich
   input needs a browser check (caret inside slots, ghost in the box, Tab,
   Backspace, paste); typecheck alone does not cover it.
+
+## Island (background jobs)
+
+A job is plain data `{id, kind, state}` in `src/jobs/store.ts`. Its `JobKind`
+decides what the island shows: `view(state, now)` gives the folded island (a
+glyph in the left lobe, a short text in the right one, colour, ARIA label,
+`ticking`, `finished`, `expiresAt`), and `Expanded` is a component that renders
+the whole expanded content (props: `state`, `now`, and `job` with `update`,
+`end`, `fold`), `expandedHeight` px tall (default 70). Shared pieces are in
+`src/jobs/ui.tsx` (`IslandButton(s)`, `IslandClock`, `IslandMessage`). The
+store also holds which job is expanded (`expandJob`, `useExpandedJob`);
+`startJob(kind, state, { expand })` or `notify({...})` pops the island open
+from any action. `Island.tsx` shows one job (expanded, else finished, else
+newest), re-renders every 250 ms while `ticking`, chimes (3×) on `finished`,
+ends a folded finished job after 2.6 s and an expanded one when it folds, and
+ends `expiresAt` jobs unless hovered. Jobs are per account in sessionStorage
+(`openJobs`/`closeJobs` in Workspace); `ephemeral` ones (notices, whose
+buttons are callbacks) are never saved. Focusing the search folds the island;
+expanding it closes the result panel. New job: a kind in `src/jobs`, added to
+`KINDS`, started from an action. The motion is CSS transitions on
+`.island--open/--pressed/--expanded/--folding`: growing and expanding spring,
+shrinking does not.
 
 ## Configuration & secrets
 

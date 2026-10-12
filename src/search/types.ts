@@ -58,6 +58,8 @@ export interface SearchActions {
   toggleTheme: () => void;
   openGuide: () => void;
   lock: () => void;
+  /** Starts a countdown in the search bar's island (src/jobs), replacing a running one. */
+  startTimer: (ms: number, label: string) => void;
 }
 
 /** App state the command sources need to decide what to offer. */
@@ -138,8 +140,11 @@ export interface CommandResult {
 /** One argument of a command, filled through its slot (see commands/slots.ts). */
 export interface Param {
   name: string;
-  /** text: free text (committed as a text pill); when: a date or a duration like "by 2 days". */
-  kind: 'text' | 'course' | 'date' | 'task' | 'when';
+  /**
+   * text: free text (committed as a text pill); when: a date or a duration like "by 2 days";
+   * duration: a length of time like "25 min" (a text pill holding the canonical label).
+   */
+  kind: 'text' | 'course' | 'date' | 'task' | 'when' | 'duration';
   /** Shown in the empty slot ("Title", "course"). */
   placeholder: string;
   optional?: boolean;

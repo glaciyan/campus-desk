@@ -97,13 +97,14 @@ sheet, and open the full **Search guide** from there.
 | `task Title ⇥ course ⇥ date`           | creates a To do task: `task Read ch 5` Tab `db` Tab `fri`     |
 | `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |
 | `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
+| `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
 | `@course`                              | pins a course; results and new tasks are limited to it        |
 | `calendar`, `dark`, `lock`, … | app commands                                                  |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
 | `overdue`, `today`, `this week`, `done` | task counts, with the matching tasks listed                  |
 
 **Commands and slots.** A command word followed by a space (`task `, `done `,
-`move `) becomes a pill (and its icon replaces the search icon), and its first argument opens as a slot: a tinted box
+`move `, `timer `) becomes a pill (and its icon replaces the search icon), and its first argument opens as a slot: a tinted box
 with the cursor inside and a placeholder while empty. Tab fills the slot with
 the highlighted suggestion (or the typed title) and opens the next one (so does
 clicking a suggestion); Tab on
@@ -117,6 +118,15 @@ to its top suggestion (an empty slot is never guessed), so `task test` Tab
 Backspace in an empty slot opens the previous pill as a slot again; before the
 first slot, the command turns back into its word. Course/task pills use the
 card colors, date pills are gray, free text (the title) is outlined.
+
+**Island.** Background jobs (`src/jobs`: the timer, and notices) show in a
+black shell behind the bar that grows out of both ends while one runs: the
+job's glyph on the left, its text on the right. A click drops it down into the
+expanded island with the job's controls and a large value; a click outside,
+into the search, or Esc folds it. Actions can pop it open themselves: a task
+created from the search bar shows a short notice with an Open button. Jobs
+live in sessionStorage for the tab and account (notices not at all), never in
+the vault.
 
 Without a command the bar works like Spotlight: the gray completion and the
 gray tag after the text (`— open`, `— create`) always describe the highlighted

@@ -31,7 +31,10 @@ export type IconName =
   | 'play'
   | 'undo'
   | 'arrow-right'
-  | 'sort';
+  | 'sort'
+  | 'timer'
+  | 'pause'
+  | 'stop';
 
 interface Props {
   name: IconName;
@@ -169,6 +172,14 @@ const PATHS: Record<IconName, ReactNode> = {
   play: <path d="M7 4.5v15l12-7.5-12-7.5Z" />,
   undo: <path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />,
   'arrow-right': <path d="M5 12h14m-6-6 6 6-6 6" />,
+  timer: (
+    <>
+      <circle cx="12" cy="13.5" r="7.5" />
+      <path d="M12 13.5V10M10 2.5h4M18.5 6.5 20 5" />
+    </>
+  ),
+  pause: <path d="M8.5 5v14M15.5 5v14" />,
+  stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
   sort: (
     <>
       <path d="m3 16 4 4 4-4" />

@@ -29,7 +29,7 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'Commands',
-    text: 'Type a command and a space: task, done, doing, reopen, move. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab (or a click on a suggestion) fills it and opens the next one.',
+    text: 'Type a command and a space: task, done, doing, reopen, move, timer. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab (or a click on a suggestion) fills it and opens the next one.',
     example: 'task ',
     keywords: 'command pill verb slot argument',
   },
@@ -53,6 +53,13 @@ const TOPICS: Topic[] = [
     example: 'move tutorial ⇥ friday',
     tokens: [pill(commandPill('move', 'move')), input('task', 'task', 'tutorial')],
     keywords: 'reschedule postpone deadline date later',
+  },
+  {
+    title: 'Start a timer',
+    text: 'timer (or countdown) and a length: 25, 25 min, 1h30, 90s or 25:00 (a bare number is minutes), optionally Tab and a label. It runs in the island that grows out of the search bar; click the ring or the time to open it, with pause and stop.',
+    example: 'timer 25',
+    tokens: [pill(commandPill('timer', 'timer')), input('duration', 'duration', '25')],
+    keywords: 'timer countdown pomodoro stopwatch alarm minutes island background',
   },
   {
     title: 'Limit to one course',

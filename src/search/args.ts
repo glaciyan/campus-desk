@@ -1,7 +1,8 @@
 import { inDays, parseDateAt, relativeUnits } from '../lib/dateParse';
+import { DURATION_UNITS, formatDuration, parseDurationMs } from '../lib/duration';
 import type { Course, Task } from '../types';
 import { rankCourses, scoreFields } from './score';
-import { coursePill, datePill, taskPill, type Pill } from './tokens';
+import { coursePill, datePill, taskPill, textPill, type Pill } from './tokens';
 
 /**
  * What a typed argument fragment could mean. Commands show these as
@@ -117,6 +118,32 @@ export function taskCandidates(
         completion: startsWithCI(task.title, text.trim()) ? task.title : '',
       },
     }));
+}
+
+const TIMER_PICKS = [5, 10, 15, 25, 45, 60];
+
+/**
+ * Lengths of time `text` is or can still become (`25` -> 25 min, 25 h, 25 sec;
+ * `25 s` -> 25 sec), as text pills of `param` holding the canonical label.
+ * Nothing typed: common timer lengths.
+ */
+export function durationCandidates(param: string, text: string): Candidate[] {
+  const t = text.trim();
+  const candidate = (ms: number, completion = ''): Candidate => ({ pill: textPill(param, formatDuration(ms)), completion });
+  if (!t) return TIMER_PICKS.map((m) => candidate(m * 60_000, formatDuration(m * 60_000)));
+  const out: Candidate[] = [];
+  const full = parseDurationMs(t);
+  if (full !== null) out.push(candidate(full, startsWithCI(formatDuration(full), t) ? formatDuration(full) : ''));
+  // A number with a unit still being typed: every unit it can become.
+  const m = /^(\d+)\s*([a-z]*)$/i.exec(t);
+  if (m) {
+    for (const unit of DURATION_UNITS) {
+      const ms = Number(m[1]) * unit.ms;
+      if (!unit.word.startsWith(m[2].toLowerCase()) || ms === full || parseDurationMs(`${m[1]} ${unit.word}`) === null) continue;
+      out.push(candidate(ms, `${m[1]} ${unit.word}`));
+    }
+  }
+  return out;
 }
 
 /** "2 days", "by 1 week", "3d" -> number of days; null if it is no duration. */
