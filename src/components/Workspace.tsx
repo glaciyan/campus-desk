@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import confetti from 'canvas-confetti';
 import type { AppData, Course, Semester, Status, Task, View } from '../types';
 import { nextCourseColor, uid } from '../seed';
@@ -6,17 +6,22 @@ import Board from './Board';
 import type { ColumnAction } from './Column';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
-import CalendarView from './CalendarView';
-import MensaView from './MensaView';
-import SecurityDialog from './SecurityDialog';
-import HistoryDialog from './HistoryDialog';
+// Panes that are not on screen at boot load on demand, keeping the initial
+// bundle free of the board-adjacent UI. The lazy chunks load once, then every
+// open is instant. Shared pieces (Select, DatePicker, ...) stay in the main
+// chunk because SearchBar uses them too.
+const CalendarView = lazy(() => import('./CalendarView'));
+const MensaView = lazy(() => import('./MensaView'));
+const TaskDialog = lazy(() => import('./TaskDialog'));
+const SettingsDialog = lazy(() => import('./SettingsDialog'));
+const SecurityDialog = lazy(() => import('./SecurityDialog'));
+const HistoryDialog = lazy(() => import('./HistoryDialog'));
+const SearchGuide = lazy(() => import('./SearchGuide'));
 import type { ChainHead } from '../../shared/protocol';
 import type { ParsedTask } from '../lib/importParse';
 import { exportTasks } from '../lib/exportTasks';
-import TaskDialog from './TaskDialog';
-import SettingsDialog, { type CoursePatch, type NewLink } from './SettingsDialog';
+import type { CoursePatch, NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
-import SearchGuide from './SearchGuide';
 import { createTask } from '../lib/tasks';
 import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
@@ -482,37 +487,48 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
               columnActions={columnActions}
             />
           ) : view === 'mensa' ? (
-            <MensaView selected={mensaDate} onSelect={setMensaDate} />
+            <Suspense fallback={null}>
+              <MensaView selected={mensaDate} onSelect={setMensaDate} />
+            </Suspense>
           ) : (
-            <CalendarView
-              tasks={visibleTasks}
-              courseById={courseById}
-              onEdit={(t) => setDialogTask(t)}
-              onMoveDeadline={moveDeadline}
-              onAddTask={(deadline) => openNewTask('todo', deadline)}
-              onDraggingChange={onDraggingChange}
-            />
+            <Suspense fallback={null}>
+              <CalendarView
+                tasks={visibleTasks}
+                courseById={courseById}
+                onEdit={(t) => setDialogTask(t)}
+                onMoveDeadline={moveDeadline}
+                onAddTask={(deadline) => openNewTask('todo', deadline)}
+                onDraggingChange={onDraggingChange}
+              />
+            </Suspense>
           )}
         </main>
       </div>
 
       {dialogTask && (
-        <TaskDialog
-          key={dialogTask === 'new' ? `new-${newTaskStatus}-${newTaskDeadline}` : dialogTask.id}
-          task={dialogTask === 'new' ? null : dialogTask}
-          initialStatus={newTaskStatus}
-          initialDeadline={newTaskDeadline}
-          courses={activeSemesterCourses}
-          onDelete={deleteTask}
-          onClose={() => setDialogTask(null)}
-          onSave={saveTask}
-        />
+        <Suspense fallback={null}>
+          <TaskDialog
+            key={dialogTask === 'new' ? `new-${newTaskStatus}-${newTaskDeadline}` : dialogTask.id}
+            task={dialogTask === 'new' ? null : dialogTask}
+            initialStatus={newTaskStatus}
+            initialDeadline={newTaskDeadline}
+            courses={activeSemesterCourses}
+            onDelete={deleteTask}
+            onClose={() => setDialogTask(null)}
+            onSave={saveTask}
+          />
+        </Suspense>
       )}
 
-      {guideOpen && <SearchGuide onClose={() => setGuideOpen(false)} />}
+      {guideOpen && (
+        <Suspense fallback={null}>
+          <SearchGuide onClose={() => setGuideOpen(false)} />
+        </Suspense>
+      )}
 
       {settingsOpen && (
-        <SettingsDialog
+        <Suspense fallback={null}>
+          <SettingsDialog
           semesters={data.semesters}
           activeSemesterId={data.activeSemesterId}
           links={links}
@@ -535,21 +551,26 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
           onUpdateLink={updateLink}
           onRemoveLink={removeLink}
         />
+        </Suspense>
       )}
 
       {securityOpen && (
-        <SecurityDialog account={account} onClose={() => setSecurityOpen(false)} />
+        <Suspense fallback={null}>
+          <SecurityDialog account={account} onClose={() => setSecurityOpen(false)} />
+        </Suspense>
       )}
 
       {historyOpen && history && (
-        <HistoryDialog
-          history={history}
-          onClose={() => setHistoryOpen(false)}
-          onRestore={(restored) => {
-            update(() => restored);
-            setHistoryOpen(false);
-          }}
-        />
+        <Suspense fallback={null}>
+          <HistoryDialog
+            history={history}
+            onClose={() => setHistoryOpen(false)}
+            onRestore={(restored) => {
+              update(() => restored);
+              setHistoryOpen(false);
+            }}
+          />
+        </Suspense>
       )}
 
 
