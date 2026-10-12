@@ -104,6 +104,15 @@ interface Props {
 export default function Workspace({ data, setData, theme, onToggleTheme, account, history, onDraggingChange, conflict, onConflictKeepMine, onConflictTakeTheirs }: Props) {
   const update = (fn: (d: AppData) => AppData) => setData((d) => (d === null ? d : fn(d)));
 
+  /** A new task joins the bottom of its column, like dropping it there (moveTask). */
+  const appendTask = (d: AppData, task: Task): AppData => {
+    let at = d.tasks.length;
+    for (let i = 0; i < d.tasks.length; i++) if (d.tasks[i].status === task.status) at = i + 1;
+    const tasks = [...d.tasks];
+    tasks.splice(at, 0, task);
+    return { ...d, tasks };
+  };
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [view, setView] = useState<View>('kanban');
   const [mensaDate, setMensaDate] = useState<string | null>(null);
@@ -163,7 +172,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
   };
 
   const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) =>
-    update((d) => ({ ...d, tasks: [createTask(fields), ...d.tasks] }));
+    update((d) => appendTask(d, createTask(fields)));
 
   const searchActions: SearchActions = {
     openTask: (t) => setDialogTask(t),
@@ -218,7 +227,7 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
       });
       return {
         ...d,
-        tasks: [...newTasks, ...d.tasks],
+        tasks: [...d.tasks, ...newTasks],
         semesters,
       };
     });
@@ -286,10 +295,11 @@ export default function Workspace({ data, setData, theme, onToggleTheme, account
   const saveTask = (task: Task) => {
     const prev = data.tasks.find((t) => t.id === task.id);
     if (task.status === 'done' && prev?.status !== 'done') fireConfetti();
-    update((d) => ({
-      ...d,
-      tasks: prev ? d.tasks.map((t) => (t.id === task.id ? task : t)) : [task, ...d.tasks],
-    }));
+    update((d) =>
+      prev
+        ? { ...d, tasks: d.tasks.map((t) => (t.id === task.id ? task : t)) }
+        : appendTask(d, task)
+    );
   };
 
   const deleteTask = (id: string) => {
