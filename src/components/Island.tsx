@@ -483,7 +483,12 @@ export default function Island() {
             {lobes.text}
           </button>
           {leaving && (
-            <div className="island__panel island__panel--out" aria-hidden inert>
+            <div
+              className="island__panel island__panel--out"
+              style={{ '--job-color': leaving.view.color } as CSSProperties}
+              aria-hidden
+              inert
+            >
               <leaving.kind.Expanded key={leaving.job.id} state={leaving.job.state} now={Date.now()} job={handleFor(leaving.job.id)} />
             </div>
           )}
