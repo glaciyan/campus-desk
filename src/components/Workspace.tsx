@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import confetti from 'canvas-confetti';
 import type { AppData, Course, Semester, Status, Task, View } from '../types';
 import { nextCourseColor, uid } from '../seed';
+import { fireConfettiAtCard } from '../lib/confetti';
 import Board from './Board';
 import type { ColumnAction } from './Column';
 import Sidebar from './Sidebar';
@@ -56,8 +56,6 @@ const FUZZY_COURSE_MIN_SCORE = 65;
 
 const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', calendar: 'Calendar', mensa: 'Mensa' };
 
-const CONFETTI_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ef4444'];
-
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
@@ -71,16 +69,6 @@ function titles(tasks: Task[]): string {
 /** Once a day per account, after unlocking, the island lists the red (overdue) and orange (due soon) cards. */
 const NUDGE_KEY = 'study-kanban.nudge.';
 const NUDGE_DELAY_MS = 1500;
-
-function fireConfetti() {
-  confetti({
-    particleCount: 130,
-    spread: 75,
-    startVelocity: 38,
-    origin: { y: 0.6 },
-    colors: CONFETTI_COLORS,
-  });
-}
 
 /**
  * Why the server state was not merged automatically:
@@ -456,12 +444,14 @@ export default function Workspace({
 
   const saveTask = (task: Task) => {
     const prev = data.tasks.find((t) => t.id === task.id);
-    if (task.status === 'done' && prev?.status !== 'done') fireConfetti();
     update((d) =>
       prev
         ? { ...d, tasks: d.tasks.map((t) => (t.id === task.id ? task : t)) }
         : appendTask(d, task)
     );
+    // After the update commits, the card sits where it ends up (the done
+    // column); the confetti fires there on the next paint.
+    if (task.status === 'done' && prev?.status !== 'done') fireConfettiAtCard(task.id);
   };
 
   const deleteTask = (id: string) => {

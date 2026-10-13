@@ -46,6 +46,7 @@ export function CardView({ task, course, onEdit, overlay }: CardProps) {
   return (
     <article
       className={`card${overlay ? ' card--overlay' : ''}`}
+      data-task-id={task.id}
       data-deadline={state}
       onClick={onEdit ? () => onEdit(task) : undefined}
     >

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import confetti from 'canvas-confetti';
 import {
   DndContext,
   DragOverlay,
@@ -16,8 +15,7 @@ import { STATUSES, type Course, type Status, type Task } from '../types';
 import Column, { type ColumnAction } from './Column';
 import TaskCard from './TaskCard';
 import { cardSound, primeCardSounds } from '../lib/chime';
-
-const CONFETTI_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ef4444'];
+import { fireConfettiAtCard } from '../lib/confetti';
 
 interface Props {
   tasks: Task[];
@@ -129,17 +127,7 @@ export default function Board({
       const overContainer = findContainer(overId);
 
       if (overContainer === 'done' && startStatusRef.current !== 'done') {
-        const rect = over.rect;
-        confetti({
-          particleCount: 140,
-          spread: 80,
-          startVelocity: 40,
-          origin: {
-            x: (rect.left + rect.width / 2) / window.innerWidth,
-            y: (rect.top + rect.height / 2) / window.innerHeight,
-          },
-          colors: CONFETTI_COLORS,
-        });
+        fireConfettiAtCard(activeTaskId);
       }
 
       if (overId !== activeTaskId && byId.has(overId)) {
