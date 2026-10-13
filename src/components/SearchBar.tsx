@@ -5,7 +5,7 @@ import { autoPill, backspaceAtEnd, useSearch, type ResultItem, type SearchAction
 import { normalize, signature, text, type Token } from '../search/tokens';
 import Icon from './Icons';
 import Island from './Island';
-import { expandJob, useExpandedJob } from '../jobs';
+import { foldIsland, useExpandedJob } from '../jobs';
 import RichInput, { type RichInputHandle } from './RichInput';
 
 interface Props {
@@ -209,8 +209,9 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
             setOpen(true);
           }}
           onFocus={() => {
+            // A ringing timer holds the island until it is dismissed; the search waits for it.
+            if (!foldIsland()) return void inputRef.current?.blur();
             setOpen(true);
-            expandJob(null);
           }}
           onKeyDown={onKeyDown}
         />

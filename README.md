@@ -126,7 +126,9 @@ notices) show in a
 black shell behind the bar that grows out of both ends while one runs: the
 job's glyph on the left, its text on the right. A click drops it down into the
 expanded island with the job's controls and a large value; a click outside,
-into the search, or Esc folds it. Actions can pop it open themselves: a task
+into the search, or Esc folds it. A timer that runs out opens it on Done and
+chimes until dismissed (or for 10 seconds); nothing folds it meanwhile. Actions
+can pop it open themselves: a task
 created from the search bar drops it down further and shows the new card,
 which opens the task on click. Destructive actions (deleting a task, the
 archive, a course, a semester, a link; restoring a version) no longer ask

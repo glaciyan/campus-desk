@@ -3,6 +3,8 @@ import {
   bringToFront,
   endJob,
   expandJob,
+  foldIsland,
+  holdIsland,
   kindOf,
   nextAnnouncement,
   setJobState,
@@ -15,7 +17,16 @@ import {
   type JobKind,
   type JobView,
 } from '../jobs';
-import { audioClockOffset, audioRunning, onAudioState, playSound, resumeAudio, wakeAudio } from '../lib/chime';
+import {
+  ALARM_MS,
+  audioClockOffset,
+  audioRunning,
+  onAudioState,
+  playSound,
+  resumeAudio,
+  wakeAudio,
+  type Sound,
+} from '../lib/chime';
 
 /**
  * The search bar's dynamic island: a black shell behind the bar. While a
@@ -116,6 +127,7 @@ const PANEL_MIN = 70;
 interface Scheduled {
   /** The `nextChime` it was scheduled for (sound@at). */
   key: string;
+  sound: Sound;
   at: number;
   /** audioClockOffset() when scheduled. */
   offset: number;
@@ -264,7 +276,23 @@ export default function Island() {
     const fresh = entries.filter((e) => e.view.finished && !chimed.current.has(e.job.id));
     if (!fresh.length) return;
     fresh.forEach((e) => chimed.current.add(e.job.id));
-    if (!fresh.every((e) => rang(e.job.id))) playSound('done');
+    const unrung = fresh.filter((e) => !rang(e.job.id));
+    // An alarm rings on until dismissed, so it is kept with the scheduled ones to be cancelled;
+    // one that is long over (a timer that ran out before a reload) stays quiet.
+    const alarm = unrung.find((e) => e.view.nextChime?.sound === 'alarm');
+    const now = Date.now();
+    if (alarm?.view.nextChime && alarm.view.nextChime.at + ALARM_MS > now) {
+      const next = alarm.view.nextChime;
+      scheduled.current.get(alarm.job.id)?.cancel();
+      scheduled.current.set(alarm.job.id, {
+        key: chimeKeyOf(next),
+        sound: 'alarm',
+        at: now,
+        offset: audioClockOffset(),
+        cancel: playSound('alarm'),
+      });
+    }
+    if (unrung.some((e) => e.view.nextChime?.sound !== 'alarm')) playSound('done');
     const opener = fresh.find((e) => e.view.expandOnFinish);
     if (opener) bringToFront(opener.job.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -312,7 +340,11 @@ export default function Island() {
         scheduled.current.delete(id);
       } else if (s.at <= now) {
         // Already rang: kept while the job still shows that chime, so the fallbacks stay quiet.
-        if (!same) scheduled.current.delete(id);
+        // An alarm still ringing stops with it (dismissed, restarted, expired).
+        if (!same) {
+          if (s.sound === 'alarm') s.cancel();
+          scheduled.current.delete(id);
+        }
       } else if (!same || !running) {
         // Paused, stopped or restarted, or the audio was suspended (a chime held back by a
         // suspended context would ring late; the fallbacks cover it instead).
@@ -326,7 +358,13 @@ export default function Island() {
     for (const [id, next] of want) {
       if (next.at > now && !scheduled.current.has(id)) {
         const offset = audioClockOffset();
-        scheduled.current.set(id, { key: chimeKeyOf(next), at: next.at, offset, cancel: playSound(next.sound, next.at) });
+        scheduled.current.set(id, {
+          key: chimeKeyOf(next),
+          sound: next.sound,
+          at: next.at,
+          offset,
+          cancel: playSound(next.sound, next.at),
+        });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -341,7 +379,7 @@ export default function Island() {
   useEffect(() => {
     const pending = scheduled.current;
     return () => {
-      pending.forEach((s) => s.at > Date.now() && s.cancel());
+      pending.forEach((s) => (s.at > Date.now() || s.sound === 'alarm') && s.cancel());
       pending.clear();
     };
   }, []);
@@ -403,13 +441,20 @@ export default function Island() {
     return () => document.removeEventListener('focusout', onFocusOut);
   }, [expandedId, queued, handoff]);
 
+  // A job that holds the island (a timer ringing) stays expanded until its own buttons act.
+  const holding = expanded && primary?.view.holds ? primary.job.id : null;
+  useLayoutEffect(() => {
+    holdIsland(holding);
+    return () => holdIsland(null);
+  }, [holding]);
+
   useEffect(() => {
     if (!expanded) return;
     const onDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) expandJob(null);
+      if (!rootRef.current?.contains(e.target as Node)) foldIsland();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') expandJob(null);
+      if (e.key === 'Escape') foldIsland();
     };
     // Capture phase: modals stop mousedown propagation.
     document.addEventListener('mousedown', onDown, true);
@@ -536,7 +581,7 @@ export default function Island() {
                 style={{ '--job-color': e.view.color, '--square-at': i } as CSSProperties}
                 aria-label={`Show: ${e.view.label}`}
                 title={e.view.label}
-                inert={e === mergingSquare || ended}
+                inert={e === mergingSquare || ended || !!holding}
                 onClick={() => bringToFront(e.job.id, primary?.job.id)}
               >
                 {e.view.glyph}

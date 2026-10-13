@@ -36,7 +36,11 @@ export const CUE_CHIMES = {
 /** A timer's end: three soft rising notes. */
 const DONE_NOTES = [880, 1174.7, 1568];
 
-export type Sound = 'done' | keyof typeof CUE_CHIMES;
+export type Sound = 'done' | 'alarm' | keyof typeof CUE_CHIMES;
+
+/** How long a timer's alarm rings unless dismissed: the done chime again every ALARM_EVERY_MS. */
+export const ALARM_MS = 10_000;
+const ALARM_EVERY_MS = 3500;
 
 /** A suspended context that resumes later still rings a chime this late, not later. */
 const LATE_MS = 2000;
@@ -161,9 +165,18 @@ function tone(notes: number[], opts: Partial<Tone>): () => void {
 export const chime = (notes = DONE_NOTES, rounds = 3, step = 0.16, tail = 0.7, at = Date.now()) =>
   tone(notes, { rounds, step, tail, at });
 
-/** The app's chimes by name: a timer's end, a pomodoro's switch to work or to a break. */
-export const playSound = (sound: Sound, at?: number) =>
-  sound === 'done' ? chime(DONE_NOTES, 3, 0.16, 0.7, at) : chime(CUE_CHIMES[sound], 1, 0.6, 1.7, at);
+/**
+ * The app's chimes by name: a timer's end (`alarm`: repeated until ALARM_MS has passed or it is
+ * cancelled, each repeat scheduled ahead too), a pomodoro's switch to work or to a break.
+ */
+export function playSound(sound: Sound, at = Date.now()): () => void {
+  if (sound === 'alarm') {
+    const rings: (() => void)[] = [];
+    for (let t = at; t < at + ALARM_MS; t += ALARM_EVERY_MS) rings.push(chime(DONE_NOTES, 3, 0.16, 0.7, t));
+    return () => rings.forEach((cancel) => cancel());
+  }
+  return sound === 'done' ? chime(DONE_NOTES, 3, 0.16, 0.7, at) : chime(CUE_CHIMES[sound], 1, 0.6, 1.7, at);
+}
 
 // --- card sounds ---
 

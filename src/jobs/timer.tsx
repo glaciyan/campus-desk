@@ -1,3 +1,4 @@
+import { ALARM_MS } from '../lib/chime';
 import { formatClock } from '../lib/duration';
 import type { JobKind } from './store';
 import { IslandButton, IslandButtons, IslandClock } from './ui';
@@ -85,6 +86,7 @@ export const timerJob: JobKind<TimerState> = {
     const rest = left(s, now);
     const paused = s.pausedLeft !== null;
     const name = s.label ? `Timer “${s.label}”` : 'Timer';
+    // Done: it opens and rings until dismissed (only its own buttons), or ALARM_MS after the end.
     if (!paused && rest <= 0) {
       return {
         glyph: <TimerGlyph fraction={0} paused={false} />,
@@ -93,6 +95,10 @@ export const timerJob: JobKind<TimerState> = {
         color: TIMER_ACCENT,
         label: `${name}, done`,
         finished: true,
+        expandOnFinish: true,
+        holds: true,
+        expiresAt: s.endsAt + ALARM_MS,
+        nextChime: { at: s.endsAt, sound: 'alarm' },
       };
     }
     return {
@@ -102,7 +108,7 @@ export const timerJob: JobKind<TimerState> = {
       color: TIMER_ACCENT,
       label: `${name}, ${paused ? 'paused, ' : ''}${formatClock(rest)} left`,
       ticking: !paused,
-      nextChime: paused ? undefined : { at: s.endsAt, sound: 'done' },
+      nextChime: paused ? undefined : { at: s.endsAt, sound: 'alarm' },
     };
   },
   /** Pause/resume (restart once done) and stop on the left, the time in large on the right. */
@@ -130,7 +136,7 @@ export const timerJob: JobKind<TimerState> = {
               <PauseIcon />
             </IslandButton>
           )}
-          <IslandButton label="Stop timer" onClick={job.end}>
+          <IslandButton label={done ? 'Dismiss' : 'Stop timer'} onClick={job.end}>
             <StopIcon />
           </IslandButton>
         </IslandButtons>

@@ -252,7 +252,10 @@ newest), re-renders every 250 ms while `ticking`, chimes (3×) on `finished`
 `lib/chime.ts`, so it rings on time in a throttled background tab; the
 `finished`/`cue` effects only ring what could not be scheduled),
 ends a folded finished job after 2.6 s and an expanded one when it folds, and
-ends `expiresAt` jobs unless hovered. Jobs are per account in sessionStorage
+ends `expiresAt` jobs unless hovered. A view with `holds` (a timer ringing:
+its `alarm` chime repeats until dismissed) keeps the expanded island: outside
+clicks, Esc and the search go through `foldIsland()`, which leaves it open;
+squares are inert meanwhile. Jobs are per account in sessionStorage
 (`openJobs`/`closeJobs` in Workspace); `ephemeral` ones (notices, whose
 buttons are callbacks) are never saved. Focusing the search folds the island;
 expanding it closes the result panel. New job: a kind in `src/jobs`, added to

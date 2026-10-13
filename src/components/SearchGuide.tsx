@@ -292,8 +292,9 @@ const SECTIONS: Section[] = [
           With the box empty, the list offers common lengths. Enter starts the timer, and the bar grows a black{' '}
           <strong>island</strong> out of both ends: a ring that empties on the left, the time left on the right. Click
           either to open the island below the bar, with pause/resume and stop and the time in large. A click outside, into
-          the search, or <kbd>Esc</kbd> folds it back. When the timer runs out it chimes and shows <em>Done</em>: folded,
-          the island goes away after a moment; open, it stays (restart or stop) until you fold it.
+          the search, or <kbd>Esc</kbd> folds it back. When the timer runs out the island opens on <em>Done</em> and
+          chimes again and again until you press dismiss or restart; after 10 seconds it goes away by itself. Until then a
+          click outside, the search or <kbd>Esc</kbd> leave it open.
         </p>
         <Note>
           Several timers can run: the newest is in the island, the others float beside the bar as small squares; click one

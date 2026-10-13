@@ -73,6 +73,11 @@ export interface JobView {
   /** Finishing opens the island (a focus session asks what's next). */
   expandOnFinish?: boolean;
   /**
+   * Expanded, it stays until its own buttons act or it expires: a click outside, Esc or the
+   * search do not fold it (a timer ringing).
+   */
+  holds?: boolean;
+  /**
    * Which job the folded island shows when several run (higher first, then
    * newest; default 0). A status like sync uses a negative one so it never
    * hides a running timer.
@@ -124,6 +129,8 @@ let expanded: string | null = null;
 let foldAt: number | null = null;
 /** Announcements waiting for the island (something else is expanded, or the search has focus). */
 let queue: readonly { id: string; ms: number }[] = [];
+/** An expanded job whose view `holds` the island (the island keeps this up to date). */
+let held: string | null = null;
 
 /** How long an announcement stays expanded before it folds into the background. */
 export const ANNOUNCE_MS = 4500;
@@ -210,6 +217,21 @@ export function expandJob(id: string | null) {
   expanded = id;
   foldAt = null;
   listeners.forEach((l) => l());
+}
+
+/** The island reports the expanded job that holds it (JobView.holds), or null. */
+export function holdIsland(id: string | null) {
+  held = id;
+}
+
+/**
+ * Folds the island because something else wants the space (a click outside, Esc, the search).
+ * A job that holds it stays: false then.
+ */
+export function foldIsland(): boolean {
+  if (held && held === expanded) return false;
+  expandJob(null);
+  return true;
 }
 
 /** Opens the next waiting announcement (the island calls it when it is free); false if none. */
