@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   DndContext,
@@ -7,6 +7,7 @@ import {
   closestCorners,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -46,6 +47,21 @@ export default function Board({
     old: true,
   });
   const startStatusRef = useRef<Status | null>(null);
+  // A live cross-column move re-lays out both columns. Until that settles, the
+  // collision can point back at the old column and move the card back, every
+  // commit (React "maximum update depth"). So right after a move the dragged
+  // card is its own target until the next frame.
+  const justMovedRef = useRef(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      justMovedRef.current = false;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tasks]);
+  const collisionDetection = useCallback<CollisionDetection>(
+    (args) => (justMovedRef.current ? [{ id: args.active.id }] : closestCorners(args)),
+    []
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
@@ -91,6 +107,7 @@ export default function Board({
     setOverColumn(overContainer ?? null);
     if (!activeContainer || !overContainer || activeContainer === overContainer) return;
     // Live cross-column move while dragging.
+    justMovedRef.current = true;
     onMove(
       activeTaskId,
       overContainer,
@@ -150,7 +167,7 @@ export default function Board({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={collisionDetection}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}
