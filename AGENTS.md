@@ -255,7 +255,10 @@ ends a folded finished job after 2.6 s and an expanded one when it folds, and
 ends `expiresAt` jobs unless hovered. A view with `holds` (a timer ringing:
 its `alarm` chime repeats until dismissed) keeps the expanded island: outside
 clicks, Esc and the search go through `foldIsland()`, which leaves it open;
-squares are inert meanwhile. Jobs are per account in sessionStorage
+squares are inert meanwhile. Nothing else takes it over either: an `expanded`
+start or a `bringToFront` (another timer finishing) queues the job (`queuedAt`)
+until the hold ends; it is not lingered or expired while it waits, and its
+`expiresAt` counts from when it opens (`waited`). Jobs are per account in sessionStorage
 (`openJobs`/`closeJobs` in Workspace); `ephemeral` ones (notices, whose
 buttons are callbacks) are never saved. Focusing the search folds the island;
 expanding it closes the result panel. New job: a kind in `src/jobs`, added to
@@ -265,10 +268,14 @@ shrinking does not.
 
 Several jobs can run. The front one (expanded, else finished, else highest
 `priority`, newest first) is in the island; the rest float beside the bar as
-squares (`bringToFront` on click). When the front job ends, or folds behind
-one that outranks it, the island first shrinks behind the bar with the
+squares (`bringToFront` on click). When the front job ends, folds behind
+one that outranks it, or a square comes to the front while folded (a timer
+finishing behind another), the island first shrinks behind the bar with the
 leaving job's content (`handoff` in Island.tsx, ~0.5 s), then grows out with
-the next one. When another job takes over the expanded island (a square
+the next one, whose square merges in; the leaving job becomes a square only
+then (never in the shell and a square at once). Squares never jump: their
+order is kept (`arrange`), slots open and close by margin, and an ended
+job's square shrinks in place (`gone`). When another job takes over the expanded island (a square
 opened over it, an urgent notice), it stays open and `swap` animates the old
 content out and the new one in. Otherwise never swap content inside an open
 shell. Expanded content that needs the app uses
@@ -278,7 +285,8 @@ rest up there.
 
 **How a job enters** (`startJob(..., { show })`): `folded` for background jobs
 (timers, focus); `expanded` for urgent things about what you just did (undo,
-task created): opens at once and stays until it ends or is folded;
+task created): opens at once and stays until it ends or is folded (behind a
+held island it waits, see above);
 `announce` for things to notice but not act on (offline): queued, opened by
 the island when nothing else is expanded and the search has no focus, folded
 by itself after `ANNOUNCE_MS` (not while hovered), then shown by priority, so

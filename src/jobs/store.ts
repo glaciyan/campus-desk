@@ -23,6 +23,10 @@ export interface Job {
   state: unknown;
   /** Not saved for reloads (a notice: its state may hold callbacks). */
   ephemeral?: boolean;
+  /** Since when it waits for a held island (urgent, started while a timer rings); its expiry waits too. */
+  queuedAt?: number;
+  /** How long it waited before it opened; the island adds this to the view's `expiresAt`. */
+  waited?: number;
 }
 
 /** What a job's expanded content can do to its job. */
@@ -127,8 +131,12 @@ let jobs: readonly Job[] = [];
 let expanded: string | null = null;
 /** When the expanded job is an announcement: the time it folds by itself. */
 let foldAt: number | null = null;
-/** Announcements waiting for the island (something else is expanded, or the search has focus). */
-let queue: readonly { id: string; ms: number }[] = [];
+/**
+ * Jobs waiting for the island: announcements (something else is expanded, or the search has
+ * focus; `ms` = how long they stay) and urgent jobs started while a job holds it (`ms` null:
+ * they stay until they end or are folded). Urgent ones go first.
+ */
+let queue: readonly { id: string; ms: number | null }[] = [];
 /** An expanded job whose view `holds` the island (the island keeps this up to date). */
 let held: string | null = null;
 
@@ -181,7 +189,9 @@ export function closeJobs() {
  * How a job enters the island:
  * - folded: in the background (a timer): its lobes, or a square behind others.
  * - expanded: urgent, about what you just did (undo, task created): opens at
- *   once, over anything else, and stays until it ends or is folded.
+ *   once, over anything else, and stays until it ends or is folded. While a job
+ *   holds the island (a timer ringing) it waits and opens when the hold ends; its
+ *   expiry starts then.
  * - announce: something you must notice but not act on now (offline): opens
  *   for a few seconds, then folds to wherever its priority puts it. It waits
  *   while something else is expanded or the search has focus.
@@ -196,10 +206,24 @@ export interface StartOptions {
   ephemeral?: boolean;
 }
 
+/** Whether an expanded job holds the island (JobView.holds): urgent jobs wait for it. */
+const isHeld = () => held !== null && held === expanded;
+
+/** Queues an urgent job behind the hold, after other urgent ones and before announcements. */
+function queueUrgent(id: string) {
+  const rest = queue.filter((q) => q.id !== id);
+  const at = rest.findIndex((q) => q.ms !== null);
+  queue = at < 0 ? [...rest, { id, ms: null }] : [...rest.slice(0, at), { id, ms: null }, ...rest.slice(at)];
+}
+
 export function startJob<S>(kind: JobKind<S>, state: S, { replace = false, show = 'folded', ephemeral = false }: StartOptions = {}): string {
   const id = uid('job');
-  const job: Job = { id, kind: kind.id, state, ...(ephemeral && { ephemeral }) };
-  if (show === 'expanded') {
+  let job: Job = { id, kind: kind.id, state, ...(ephemeral && { ephemeral }) };
+  if (show === 'expanded' && isHeld()) {
+    // A ringing timer keeps the island: this opens once it is dismissed, with its full time.
+    queueUrgent(id);
+    job = { ...job, queuedAt: Date.now() };
+  } else if (show === 'expanded') {
     // An announcement it interrupts gets the rest of its turn afterwards.
     if (expanded && foldAt !== null) queue = [{ id: expanded, ms: Math.max(1500, foldAt - Date.now()) }, ...queue];
     expanded = id;
@@ -234,14 +258,25 @@ export function foldIsland(): boolean {
   return true;
 }
 
-/** Opens the next waiting announcement (the island calls it when it is free); false if none. */
+/**
+ * Opens the next waiting job (the island calls it when it is free): an urgent job that waited
+ * for a hold, else an announcement. False if none.
+ */
 export function nextAnnouncement(): boolean {
   const next = queue.find((q) => jobs.some((j) => j.id === q.id));
   queue = queue.filter((q) => q !== next && jobs.some((j) => j.id === q.id));
   if (!next) return false;
+  const now = Date.now();
   expanded = next.id;
-  foldAt = Date.now() + next.ms;
-  listeners.forEach((l) => l());
+  foldAt = next.ms === null ? null : now + next.ms;
+  // What waited for the island gets its whole time from now on.
+  commit(
+    jobs.map((j) => {
+      if (j.id !== next.id || j.queuedAt === undefined) return j;
+      const { queuedAt, ...rest } = j;
+      return { ...rest, waited: (j.waited ?? 0) + now - queuedAt };
+    }),
+  );
   return true;
 }
 
@@ -254,6 +289,12 @@ export function nextAnnouncement(): boolean {
 export function bringToFront(id: string, front?: string) {
   const at = jobs.findIndex((j) => j.id === id);
   if (at < 0) return;
+  if (isHeld() && id !== held) {
+    // A timer finishing behind a ringing one waits its turn (squares are inert meanwhile).
+    queueUrgent(id);
+    commit(jobs.map((j) => (j.id === id && j.queuedAt === undefined ? { ...j, queuedAt: Date.now() } : j)));
+    return;
+  }
   expanded = id;
   foldAt = null;
   const other = front && front !== id ? jobs.findIndex((j) => j.id === front) : -1;
@@ -288,5 +329,5 @@ export const useExpandedJob = () => useSyncExternalStore(subscribe, () => expand
 /** When the expanded announcement folds by itself (null: it stays). */
 export const useFoldAt = () => useSyncExternalStore(subscribe, () => foldAt);
 
-/** How many announcements wait for the island. */
+/** How many jobs wait for the island (announcements, urgent jobs behind a hold). */
 export const useQueuedAnnouncements = () => useSyncExternalStore(subscribe, () => queue.length);

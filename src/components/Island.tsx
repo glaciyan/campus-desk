@@ -180,10 +180,11 @@ export default function Island() {
     if (primary) last.current = primary;
   });
 
-  // Handoff: when the job in front ends, or folds behind a job that outranks it, the island
-  // first shrinks back behind the bar with the old content, and only then grows out with the
-  // next job (which stays a square meanwhile). Set during render so no frame shows the swap.
-  // `wasExpanded` keeps the squares where they were meanwhile.
+  // Handoff: when the job in front ends, folds behind a job that outranks it, or a square comes
+  // to the front while folded (a timer finishing behind another), the island first shrinks back
+  // behind the bar with the old content, and only then grows out with the next job (which stays
+  // a square meanwhile; the old one becomes a square only then). Set during render so no frame
+  // shows the swap. `wasExpanded` keeps the squares where they were meanwhile.
   // Swap: when another job takes over the expanded island (a square opened over it, an urgent
   // notice), the island stays open and only the content changes: the old one lifts away as the
   // new one comes in, and the shell follows the new height.
@@ -201,7 +202,8 @@ export default function Island() {
     setPrevPrimaryId(primaryId);
     const ended = !!prevPrimaryId && !jobs.some((j) => j.id === prevPrimaryId);
     const before = last.current?.job.id === prevPrimaryId ? last.current : null;
-    if (before && primaryId && (ended || (prevExpanded && !expanded))) {
+    const fromSquare = !prevExpanded && !expanded && !!mergeFrom(primaryId);
+    if (before && primaryId && (ended || (prevExpanded && !expanded) || fromSquare)) {
       setHandoff({ entry: before, wasExpanded: prevExpanded });
       // Closed, it shrinks on the base transitions; the next job then grows on the spring.
       setFolding(false);
@@ -384,13 +386,18 @@ export default function Island() {
     };
   }, []);
 
-  // Folded, a finished job goes after a moment; expanded, it waits for the fold.
+  // Folded, a finished job goes after a moment; expanded, it waits for the fold; one waiting for a
+  // held island (a timer finishing behind a ringing one) waits for its turn.
+  const lingerKey = entries
+    .filter((e) => e.view.finished && e.job.queuedAt === undefined)
+    .map((e) => e.job.id)
+    .join(' ');
   useEffect(() => {
-    const ids = finishedKey.split(' ').filter((id) => id && id !== expandedId);
+    const ids = lingerKey.split(' ').filter((id) => id && id !== expandedId);
     if (!ids.length) return;
     const t = setTimeout(() => ids.forEach(endJob), LINGER_MS);
     return () => clearTimeout(t);
-  }, [finishedKey, expandedId]);
+  }, [lingerKey, expandedId]);
 
   // Folding a finished job ends it.
   const wasExpanded = useRef<string | null>(null);
@@ -403,8 +410,11 @@ export default function Island() {
     if (job && kind?.view(job.state, Date.now()).finished) endJob(prev);
   }, [expandedId, jobs]);
 
-  // Jobs that expire (notices) end on time, but never under the pointer.
-  const expiries = entries.flatMap((e) => (e.view.expiresAt ? [[e.job.id, e.view.expiresAt] as const] : []));
+  // Jobs that expire (notices) end on time, but never under the pointer. One that waited for a
+  // held island counts from when it opened.
+  const expiries = entries.flatMap((e) =>
+    e.view.expiresAt && e.job.queuedAt === undefined ? [[e.job.id, e.view.expiresAt + (e.job.waited ?? 0)] as const] : [],
+  );
   const expiryKey = expiries.map(([id, at]) => `${id}:${at}`).join(' ');
   useEffect(() => {
     if (!expiries.length || hovered) return;
@@ -476,10 +486,11 @@ export default function Island() {
       if (primary) expandJob(primary.job.id);
     },
   };
-  // During a handoff the next job is still a square; right after, its square merges away from
-  // the slot it was in.
+  // During a handoff the next job is still a square and the leaving one is not one yet (it is in
+  // the closing shell); right after, the next one's square merges away from the slot it was in
+  // and the leaving one's square takes that slot.
   const mergingSquare = merging && primary?.job.id === merging ? primary : null;
-  const rest = ranked(entries).filter((e) => handoff || e !== primary);
+  const rest = ranked(entries).filter((e) => (handoff ? e.job.id !== handoff.entry.job.id : e !== primary));
   // A square whose job ends (sync back, a timer stopped elsewhere) stays a moment to leave.
   const [gone, setGone] = useState<Entry[]>([]);
   const [prevJobs, setPrevJobs] = useState(jobs);
