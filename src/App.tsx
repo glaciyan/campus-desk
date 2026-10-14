@@ -951,7 +951,6 @@ export default function App() {
   if (booting) {
     return (
       <div className="gate">
-        <span className="sidebar__logo gate__logo">S</span>
       </div>
     );
   }
