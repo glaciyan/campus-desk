@@ -22,9 +22,9 @@ import {
   type SignedEntry,
   type VaultEntry,
 } from '../shared/protocol';
-import { requireUser } from './auth';
-import { ENTRY_BODY, HttpError, json, readJson, type Env } from './http';
-import { enforce } from './ratelimit';
+import { batchedSession, requireUser, SESSION_USER_SQL } from './auth';
+import { ENTRY_BODY, HttpError, json, readJson, type D1Result, type Env } from './http';
+import { enforceBatched, hitForSession } from './ratelimit';
 
 const DAY = 24 * 60 * 60 * 1000;
 const RETENTION_MS = 30 * DAY;
@@ -62,12 +62,63 @@ function toEntry(row: EntryRow): VaultEntry {
   };
 }
 
-async function loadHead(env: Env, userId: string): Promise<ChainHead | null> {
+type BatchedSession = { hash: string; now: number };
+
+function firstRow<T>(result: D1Result): T | null {
+  return (result.results?.[0] as T | undefined) ?? null;
+}
+
+/** The chain head of a batched session's user (see `batchedSession`). */
+function headStatement(env: Env, session: BatchedSession) {
   return env.DB.prepare(
-    'SELECT seq, hash FROM vault_entries WHERE user_id = ? ORDER BY seq DESC LIMIT 1'
-  )
-    .bind(userId)
-    .first<ChainHead>();
+    `SELECT seq, hash FROM vault_entries WHERE user_id = ${SESSION_USER_SQL} ORDER BY seq DESC LIMIT 1`
+  ).bind(session.hash, session.now);
+}
+
+/**
+ * What GET /api/vault?since=N returns, as statements for one batch: the
+ * head, the latest snapshot (its ciphertext only when `since` is behind it)
+ * and every entry after max(since, latest snapshot). Read with `stateBody`.
+ */
+function stateStatements(env: Env, session: BatchedSession, since: number) {
+  return [
+    headStatement(env, session),
+    env.DB.prepare(
+      `SELECT seq, kind, prev_hash, hash, iv, sig, size, created_at,
+         CASE WHEN seq > ?3 THEN ciphertext END AS ciphertext
+       FROM vault_entries WHERE user_id = ${SESSION_USER_SQL} AND kind = 'snapshot'
+       ORDER BY seq DESC LIMIT 1`
+    ).bind(session.hash, session.now, since),
+    env.DB.prepare(
+      `SELECT ${ENTRY_COLUMNS} FROM vault_entries
+       WHERE user_id = ${SESSION_USER_SQL} AND seq > MAX(?3, COALESCE(
+         (SELECT MAX(seq) FROM vault_entries WHERE user_id = ${SESSION_USER_SQL} AND kind = 'snapshot'), 0))
+       ORDER BY seq`
+    ).bind(session.hash, session.now, since),
+  ];
+}
+
+/** The GET /api/vault body from `stateStatements` results; null for an empty vault. */
+function stateBody([headResult, snapshotResult, deltasResult]: D1Result[]) {
+  const head = firstRow<ChainHead>(headResult);
+  const snapshot = firstRow<EntryRow>(snapshotResult);
+  if (!head || !snapshot) return null;
+  return {
+    head,
+    latestSnapshot: { seq: snapshot.seq, createdAt: snapshot.created_at },
+    snapshot: snapshot.ciphertext === null ? null : toEntry(snapshot),
+    deltas: ((deltasResult.results ?? []) as EntryRow[]).map(toEntry),
+  };
+}
+
+/**
+ * 409 for a write that does not extend the head. It carries what the client
+ * missed after its head `since` (the GET /api/vault body) so the client can
+ * merge without asking again; just `{ head }` when the vault is empty.
+ */
+async function conflict(env: Env, session: BatchedSession, since: number): Promise<HttpError> {
+  const body = stateBody(await env.DB.batch(stateStatements(env, session, since)));
+  return new HttpError(409, 'conflict', body ?? { head: { seq: 0, hash: GENESIS_HASH } });
 }
 
 async function latestSnapshot(env: Env, userId: string, atOrBefore = Number.MAX_SAFE_INTEGER) {
@@ -93,25 +144,22 @@ async function deltasBetween(env: Env, userId: string, after: number, upTo: numb
 /**
  * GET /api/vault?since=N
  * -> { head, latestSnapshot: {seq, createdAt}, snapshot: Entry | null, deltas: Entry[] } | 404
- * The snapshot is included only when the client is behind it.
+ * The snapshot is included only when the client is behind it. Authenticates
+ * and reads in one D1 round trip; an unchanged vault returns no entries.
  */
 export async function getVault(request: Request, env: Env): Promise<Response> {
-  const user = await requireUser(request, env);
+  const session = await batchedSession(request, env);
   const since = Number(new URL(request.url).searchParams.get('since') ?? '0');
   if (!Number.isInteger(since) || since < 0) throw new HttpError(400, 'invalid_since');
 
-  const head = await loadHead(env, user.id);
-  const snapshot = await latestSnapshot(env, user.id);
-  if (!head || !snapshot) throw new HttpError(404, 'not_found');
-
-  const behind = since < snapshot.seq;
-  const deltas = await deltasBetween(env, user.id, behind ? snapshot.seq : since, head.seq);
-  return json({
-    head,
-    latestSnapshot: { seq: snapshot.seq, createdAt: snapshot.created_at },
-    snapshot: behind ? toEntry(snapshot) : null,
-    deltas: deltas.map(toEntry),
-  });
+  const [auth, ...state] = await env.DB.batch([
+    session.statement,
+    ...stateStatements(env, session, since),
+  ]);
+  await session.user(auth);
+  const body = stateBody(state);
+  if (!body) throw new HttpError(404, 'not_found');
+  return json(body);
 }
 
 function readEntry(body: Record<string, unknown>): SignedEntry {
@@ -133,18 +181,29 @@ function readEntry(body: Record<string, unknown>): SignedEntry {
 }
 
 /**
- * PUT /api/vault body SignedEntry -> { head } | 409 { head }
- * The entry must extend the current head and carry a valid signature.
+ * PUT /api/vault body SignedEntry -> { head } | 409 { head, ...GET body }
+ * The entry must extend the current head and carry a valid signature. The
+ * session, rate limit, head and quota are read in one D1 round trip.
  */
 export async function putVault(request: Request, env: Env): Promise<Response> {
-  const user = await requireUser(request, env);
-  await enforce(env, `write:${user.id}`, WRITE_LIMIT.limit, WRITE_LIMIT.windowMs);
+  const session = await batchedSession(request, env);
+  const [auth, limit, headResult, usageResult] = await env.DB.batch([
+    session.statement,
+    hitForSession(env, session, 'write:', WRITE_LIMIT.windowMs),
+    headStatement(env, session),
+    env.DB.prepare(
+      `SELECT COALESCE(SUM(size), 0) AS total, COUNT(*) AS n FROM vault_entries
+       WHERE user_id = ${SESSION_USER_SQL}`
+    ).bind(session.hash, session.now),
+  ]);
+  const user = await session.user(auth);
+  await enforceBatched(env, limit, WRITE_LIMIT.limit, WRITE_LIMIT.windowMs);
   const entry = readEntry(await readJson(request, ENTRY_BODY));
 
-  const head = await loadHead(env, user.id);
+  const head = firstRow<ChainHead>(headResult);
   const expected: ChainHead = head ?? { seq: 0, hash: GENESIS_HASH };
   if (entry.seq !== expected.seq + 1 || entry.prevHash !== expected.hash) {
-    throw new HttpError(409, 'conflict', { head: expected });
+    throw await conflict(env, session, entry.seq - 1);
   }
   // A chain starts from a full state that later deltas apply to.
   if (!head && entry.kind !== 'snapshot') throw new HttpError(400, 'snapshot_required');
@@ -165,7 +224,7 @@ export async function putVault(request: Request, env: Env): Promise<Response> {
   if (!valid) throw new HttpError(400, 'bad_signature');
 
   const size = entry.ciphertext.length;
-  await makeRoom(env, user.id, size);
+  await makeRoom(env, user.id, firstRow<Usage>(usageResult), size);
 
   const hash = await entryHash(user.id, entry);
   try {
@@ -178,22 +237,20 @@ export async function putVault(request: Request, env: Env): Promise<Response> {
       .run();
   } catch (err) {
     // Another device appended the same seq first.
-    if (String(err).includes('UNIQUE')) {
-      throw new HttpError(409, 'conflict', { head: await loadHead(env, user.id) });
-    }
+    if (String(err).includes('UNIQUE')) throw await conflict(env, session, entry.seq - 1);
     throw err;
   }
   if (entry.kind === 'snapshot') await prune(env, user.id, 0);
   return json({ head: { seq: entry.seq, hash } });
 }
 
+interface Usage {
+  total: number;
+  n: number;
+}
+
 /** Prunes history if the incoming entry would exceed the quota; 413 if it still would. */
-async function makeRoom(env: Env, userId: string, incoming: number) {
-  const usage = await env.DB.prepare(
-    'SELECT COALESCE(SUM(size), 0) AS total, COUNT(*) AS n FROM vault_entries WHERE user_id = ?'
-  )
-    .bind(userId)
-    .first<{ total: number; n: number }>();
+async function makeRoom(env: Env, userId: string, usage: Usage | null, incoming: number) {
   if (!usage || (usage.total + incoming <= QUOTA_CHARS && usage.n + 1 <= MAX_ENTRIES)) return;
   if (!(await prune(env, userId, incoming))) throw new HttpError(413, 'quota_exceeded');
 }

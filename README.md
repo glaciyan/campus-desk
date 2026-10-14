@@ -205,7 +205,7 @@ HttpOnly, SameSite=Strict cookie; non-GET requests must send
 | `/api/auth/password`  | POST   | Re-wrapped key bundle under a new password                    |
 | `/api/auth/delete`    | POST   | Deletes the account and all its data                          |
 | `/api/vault`          | GET    | `?since=N`: snapshot (if behind) + entries after N            |
-| `/api/vault`          | PUT    | Append one signed entry; 409 with the head on mismatch        |
+| `/api/vault`          | PUT    | Append one signed entry; 409 with what you missed on mismatch |
 | `/api/vault/history`  | GET    | `?before=N`: entries newest first, for the history dialog     |
 | `/api/vault/at`       | GET    | `?seq=N`: snapshot + deltas to rebuild the state after N      |
 | `/api/auth/resume`    | POST   | Renews the session (silent reload)                            |

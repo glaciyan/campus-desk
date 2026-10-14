@@ -22,6 +22,7 @@ import {
 } from '../shared/protocol';
 import {
   clientIp,
+  type D1Result,
   HttpError,
   json,
   readJson,
@@ -145,18 +146,28 @@ export async function requireUser(request: Request, env: Env): Promise<AuthedUse
   return (await requireSession(request, env)).user;
 }
 
-async function requireSession(request: Request, env: Env) {
-  const token = readSessionToken(request);
-  if (!token) throw new HttpError(401, 'unauthenticated');
-  const hash = await sessionHash(env, token);
-  const row = await env.DB.prepare(
-    `SELECT u.id, u.username, u.sign_public_key, s.expires_at
+interface SessionRow {
+  id: string;
+  username: string;
+  sign_public_key: string;
+  expires_at: number;
+}
+
+const SESSION_ROW_SQL = `SELECT u.id, u.username, u.sign_public_key, s.expires_at
      FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.token_hash = ?`
-  )
-    .bind(hash)
-    .first<{ id: string; username: string; sign_public_key: string; expires_at: number }>();
-  if (!row || row.expires_at < Date.now()) {
+     WHERE s.token_hash = ?1`;
+
+/**
+ * The session's user id as a scalar subquery, for statements that run in the
+ * same D1 batch as `batchedSession().statement`. Bind ?1 = `hash` and
+ * ?2 = `now`; it is NULL (so the statement matches no rows) unless the
+ * session is valid at `now`.
+ */
+export const SESSION_USER_SQL =
+  '(SELECT user_id FROM sessions WHERE token_hash = ?1 AND expires_at >= ?2)';
+
+async function sessionRowUser(env: Env, hash: string, row: SessionRow | null, now: number) {
+  if (!row || row.expires_at < now) {
     if (row) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(hash).run();
     throw new HttpError(401, 'unauthenticated');
   }
@@ -166,7 +177,36 @@ async function requireSession(request: Request, env: Env) {
     signPublicKey: row.sign_public_key,
     sessionHash: hash,
   };
-  return { user, token, expiresAt: row.expires_at };
+  return user;
+}
+
+/**
+ * Authentication that rides along in the caller's D1 batch, so a request
+ * authenticates and reads its data in one round trip: put `statement` first,
+ * scope the other statements with `SESSION_USER_SQL`, then pass the first
+ * result to `user()`, which returns the user or throws 401.
+ */
+export async function batchedSession(request: Request, env: Env) {
+  const token = readSessionToken(request);
+  if (!token) throw new HttpError(401, 'unauthenticated');
+  const hash = await sessionHash(env, token);
+  const now = Date.now();
+  return {
+    hash,
+    now,
+    statement: env.DB.prepare(SESSION_ROW_SQL).bind(hash),
+    user: (result: D1Result) =>
+      sessionRowUser(env, hash, (result.results?.[0] as SessionRow | undefined) ?? null, now),
+  };
+}
+
+async function requireSession(request: Request, env: Env) {
+  const token = readSessionToken(request);
+  if (!token) throw new HttpError(401, 'unauthenticated');
+  const hash = await sessionHash(env, token);
+  const row = await env.DB.prepare(SESSION_ROW_SQL).bind(hash).first<SessionRow>();
+  const user = await sessionRowUser(env, hash, row, Date.now());
+  return { user, token, expiresAt: row!.expires_at };
 }
 
 // ---------- validation ----------

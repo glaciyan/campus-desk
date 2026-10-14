@@ -1,4 +1,5 @@
-export interface D1Result {
+export interface D1Result<T = unknown> {
+  results?: T[];
   meta?: { changes?: number };
 }
 
@@ -11,6 +12,7 @@ export interface D1PreparedStatement {
 
 export interface D1Database {
   prepare(query: string): D1PreparedStatement;
+  /** Runs the statements in order, in one transaction and one round trip. */
   batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
 }
 

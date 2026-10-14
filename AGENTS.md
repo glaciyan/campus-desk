@@ -149,10 +149,16 @@ worker/
   settled change, not per dragover.
 - **Optimistic concurrency:** `headRef` holds the chain head `{seq, hash}`
   the local state is based on; a push is entry `seq+1` with `prevHash =
-  hash`. 409 -> fetch entries since our head and auto-merge when the edits
+  hash`. 409 carries the entries since our head (the GET body; the client
+  fetches them itself if absent) and auto-merges when the edits
   touch disjoint entities; overlapping edits, rollbacks/forks and failed
   integrity checks raise the banner (`ConflictInfo.reason`) — never silently
   overwrite either side. While the banner is up, autosave and pull pause.
+  Pull-on-focus skips while a pull runs or when the head was seen (pull or
+  accepted push) under `PULL_MIN_INTERVAL_MS` ago.
+- **Few D1 round trips:** `/api/vault` GET and PUT authenticate inside their
+  D1 batch (`batchedSession` + `SESSION_USER_SQL` in `worker/auth.ts`,
+  `hitForSession` for the write limit), so a pull is one round trip.
   Snapshots (first save, every 100 deltas, daily, keep-mine) do NOT clear
   history; the Worker prunes behind the oldest retained snapshot.
 - **Local cache:** `study-kanban.state.<userId>` stores the encrypted synced

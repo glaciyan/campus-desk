@@ -92,6 +92,12 @@ const SNAPSHOT_DELTA_LIMIT = 100;
 const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** While pushes fail (sync status in the island), retry this often. */
 const SYNC_RETRY_MS = 30_000;
+/**
+ * Focusing the tab pulls only if we last heard the server's head longer ago
+ * than this (a pull, or a push it accepted), so switching windows back and
+ * forth costs at most one request.
+ */
+const PULL_MIN_INTERVAL_MS = 15_000;
 
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'study-kanban.theme';
@@ -177,6 +183,9 @@ export default function App() {
   const dataRef = useRef<AppData | null>(null);
   const dirtyRef = useRef(false);
   const savingRef = useRef(false);
+  const pullingRef = useRef(false);
+  /** When we last saw the server's head (pull or accepted push); see PULL_MIN_INTERVAL_MS. */
+  const lastPullRef = useRef(0);
   const conflictRef = useRef<ConflictInfo | null>(null);
 
   dataRef.current = data;
@@ -212,6 +221,7 @@ export default function App() {
     sessionRef.current = null;
     baseRef.current = null;
     headRef.current = EMPTY_HEAD;
+    lastPullRef.current = 0;
     dirtyRef.current = false;
     clearCachedKeys();
     showState(null);
@@ -309,16 +319,18 @@ export default function App() {
     [loadFullRemote, setConflict]
   );
 
-  // The server moved past our head. Fetch what we missed and either merge
-  // automatically (disjoint edits) or raise the banner when both sides
-  // touched the same entities — never silently drop either side.
+  // The server moved past our head. Fetch what we missed (unless a rejected
+  // push already brought it along) and either merge automatically (disjoint
+  // edits) or raise the banner when both sides touched the same entities —
+  // never silently drop either side.
   const resolveConflict = useCallback(
-    async (localState: AppData) => {
+    async (localState: AppData, missed?: RemoteState) => {
       const base = baseRef.current;
       if (!sessionRef.current || !base) return;
       let remote: RemoteState | null;
       try {
-        remote = await fetchRemoteState(headRef.current.seq);
+        remote = missed ?? (await fetchRemoteState(headRef.current.seq));
+        lastPullRef.current = Date.now();
       } catch (err) {
         if (err instanceof SessionExpiredError) expireSession();
         return; // Server unreachable; the next save retries the push.
@@ -407,6 +419,7 @@ export default function App() {
         const pushed = current;
         try {
           const newHead = await pushEntry(entry, keepalive);
+          lastPullRef.current = Date.now();
           headRef.current = newHead;
           if (snapshot) latestSnapshotRef.current = { seq: newHead.seq, createdAt: Date.now() };
           baseRef.current = pushed;
@@ -415,7 +428,7 @@ export default function App() {
           setSyncTrouble(null);
           await persistLocal();
         } catch (err) {
-          if (err instanceof SyncConflictError) await resolveConflict(pushed);
+          if (err instanceof SyncConflictError) await resolveConflict(pushed, err.remote);
           else if (err instanceof SessionExpiredError) expireSession();
           else {
             syncDebug('save: push failed, retrying on the next save', err);
@@ -481,6 +494,16 @@ export default function App() {
         if (dirtyRef.current) void runSave(true);
         return;
       }
+      // Returning to the tab fires both visibilitychange and focus.
+      if (pullingRef.current || Date.now() - lastPullRef.current < PULL_MIN_INTERVAL_MS) return;
+      pullingRef.current = true;
+      try {
+        await pull();
+      } finally {
+        pullingRef.current = false;
+      }
+    };
+    const pull = async () => {
       if (!sessionRef.current || !dataRef.current || savingRef.current || dragging) return;
       if (conflictRef.current) return;
       if (dirtyRef.current) await runSave();
@@ -488,6 +511,7 @@ export default function App() {
       let remote: RemoteState | null;
       try {
         remote = await fetchRemoteState(headRef.current.seq);
+        lastPullRef.current = Date.now();
       } catch (err) {
         if (err instanceof SessionExpiredError) expireSession();
         return;
@@ -558,6 +582,7 @@ export default function App() {
         let remote: RemoteState | null | undefined;
         try {
           remote = await fetchRemoteState(head.seq);
+          lastPullRef.current = Date.now();
         } catch (err) {
           if (!(err instanceof OfflineError)) throw err;
           remote = undefined;

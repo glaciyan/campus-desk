@@ -30,9 +30,16 @@ export class SessionExpiredError extends Error {
   }
 }
 
-/** The server chain moved past the head this write was based on. */
+/**
+ * The server chain moved past the head this write was based on. `remote` is
+ * what we missed since that head (the GET /api/vault body), when the server
+ * sent it along; still unverified.
+ */
 export class SyncConflictError extends Error {
-  constructor(public head: ChainHead) {
+  constructor(
+    public head: ChainHead,
+    public remote?: RemoteState
+  ) {
     super('Vault was modified elsewhere');
     this.name = 'SyncConflictError';
   }
@@ -77,7 +84,8 @@ async function api<T>(
   const code = typeof payload.error === 'string' ? payload.error : 'unknown';
   if (res.status === 401) throw new SessionExpiredError();
   if (res.status === 409 && code === 'conflict') {
-    throw new SyncConflictError(payload.head as ChainHead);
+    const remote = Array.isArray(payload.deltas) ? (payload as unknown as RemoteState) : undefined;
+    throw new SyncConflictError(payload.head as ChainHead, remote);
   }
   // Responses that are not ours (e.g. a proxy error page) count as offline.
   if (res.status >= 500 && code === 'unknown') throw new OfflineError();
