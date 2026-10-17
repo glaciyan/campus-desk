@@ -176,6 +176,12 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
 - Any line with an error blocks the import and is reported with its line
   number; valid input imports exactly what was parsed.
 
+The **Copy prompt** button on the same page copies instructions for an AI
+agent (format, today's date, the active semester and its courses) so it can
+turn arbitrary text into import lines; paste the text after the prompt and
+the agent's answer into the import box. The prompt is built by
+`lib/importPrompt.ts`; keep it in sync with the format above.
+
 The **Export** row on the same page downloads every task (across all
 semesters) as a file in this format, so exports can be re-imported. Export is
 slightly lossy: newlines become spaces, `|` becomes `¦`, and course colors and

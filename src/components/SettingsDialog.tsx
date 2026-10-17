@@ -3,6 +3,7 @@ import type { Course, Link, Semester } from '../types';
 import { isMoodleId, linkHref, normalizeUrl } from '../lib/links';
 import ColorPicker from './ColorPicker';
 import ImportDialog from './ImportDialog';
+import { buildImportPrompt } from '../lib/importPrompt';
 import type { ParsedTask } from '../lib/importParse';
 import Icon, { type IconName } from './Icons';
 import Select from './Select';
@@ -440,6 +441,15 @@ function TasksPane(props: Props) {
   return (
     <>
       <p className="linkman__group-title">Import tasks</p>
+      <ul className="linkman__list">
+        <li className="linkman__row linkman__row--action">
+          <span>
+            Prompt for an AI agent
+            <small>Explains the format and lists your current semester and courses</small>
+          </span>
+          <CopyPromptButton semesters={props.semesters} activeSemesterId={props.activeSemesterId} />
+        </li>
+      </ul>
       <ImportDialog courses={props.courses} onImport={props.onImportTasks} />
       <p className="linkman__group-title">Export tasks</p>
       <ul className="linkman__list">
@@ -454,6 +464,24 @@ function TasksPane(props: Props) {
         </li>
       </ul>
     </>
+  );
+}
+
+function CopyPromptButton({ semesters, activeSemesterId }: Pick<Props, 'semesters' | 'activeSemesterId'>) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard
+      ?.writeText(buildImportPrompt(semesters, activeSemesterId))
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      })
+      .catch(() => {});
+  };
+  return (
+    <button type="button" className="btn btn--medium" onClick={copy}>
+      {copied ? 'Copied' : 'Copy prompt'}
+    </button>
   );
 }
 
