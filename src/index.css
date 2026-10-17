@@ -3345,6 +3345,10 @@ button {
   margin-top: 18px;
 }
 
+.linkman__list--spaced-below {
+  margin-bottom: 12px;
+}
+
 .linkman__row,
 .linkman__empty {
   padding: 9px 12px;

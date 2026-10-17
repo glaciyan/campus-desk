@@ -441,7 +441,7 @@ function TasksPane(props: Props) {
   return (
     <>
       <p className="linkman__group-title">Import tasks</p>
-      <ul className="linkman__list">
+      <ul className="linkman__list linkman__list--spaced-below">
         <li className="linkman__row linkman__row--action">
           <span>
             Prompt for an AI agent
