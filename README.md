@@ -56,19 +56,12 @@ accounts are device profiles and nothing is sent anywhere.
   weeks there (with undo). Nothing moves back by itself: due-soon and overdue
   backlog cards turn amber/red, show on the collapsed rail and in the daily
   nudge, which can pull them to To do
-- Task sheet: clicking a card opens it as a large version of itself, where
-  every part edits in place and saves at once (no Save/Cancel): course and
-  status pills open pickers, title and description edit inline, the deadline
-  footer opens the date picker, the trash button deletes (with undo)
-- Quick edits on board cards: the course pill and deadline footer open their
-  pickers right on the card; hovering the subtask progress offers the next
-  open subtask to tick off
-- New tasks come from the search bar (`task`). A column's or calendar day's
-  "Add task" opens it there, preset to that column or day
-- Subtasks: a small checklist inside a task. Open items are small cards you
-  can drag to reorder; checking one slides it down into a Done section.
-  Cards show progress (`2/5`); finishing all subtasks never moves the task
-  itself
+- Clicking a card grows it into a large editable version of itself: every
+  part edits in place and saves at once; delete has undo
+- Subtasks: a checklist inside a task; checking one slides it into a Done
+  section. Cards show progress (`2/5`); finishing all never moves the task
+- New tasks come from the search bar (`task`); a column's or calendar day's
+  "Add task" opens it preset to that column or day
 - Airtable-style layout: collapsible sidebar with an Agenda (overdue, due
   today and Doing Today tasks) and today's Mensa menu, dark/light theme
 - Finder-style search bar (top centre, `/` or Ctrl/Cmd+K) that finds links,
@@ -192,8 +185,8 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
   `later` / `someday`), `done`, or `old`.
 - `desc:` description (aliases: `description:`, `notes:`). Supports inline
   markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs.
-- `sub:` subtasks separated by `;`; prefix done ones with `[x]`
-  (`sub: Exercise 1; [x] Read chapter 3`). Alias `subtasks:`; may repeat.
+- `sub:` subtasks separated by `;`, done ones prefixed with `[x]`
+  (`sub: Exercise 1; [x] Read chapter 3`).
 - Blank lines and lines starting with `#` are ignored.
 - The `|` delimiter cannot appear inside values.
 - Any line with an error blocks the import and is reported with its line

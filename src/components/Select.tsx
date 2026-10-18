@@ -14,7 +14,7 @@ interface Props {
   options: SelectOption[];
   onChange: (value: string) => void;
   compact?: boolean;
-  /** Draws the trigger as something else (a card's course pill): props for its button. */
+  /** Draws the trigger as something else (the task sheet's pills): props for its button. */
   trigger?: ButtonHTMLAttributes<HTMLButtonElement>;
 }
 
@@ -28,28 +28,21 @@ export default function Select({ value, options, onChange, compact = false, trig
 
   return (
     <div className={`select${compact ? ' select--compact' : ''}${trigger ? ' select--custom' : ''}`}>
-      {trigger ? (
-        <button
-          {...trigger}
-          type="button"
-          ref={triggerRef}
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        />
-      ) : (
-        <button
-          type="button"
-          ref={triggerRef}
-          className={`select__trigger${selected ? '' : ' select__trigger--empty'}`}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {selected?.color !== undefined && (
-            <span className="select__dot" style={{ background: selected.color }} />
-          )}
-          <span className="select__label">{selected ? selected.label : 'Select'}</span>
-          <Icon name="chevron-down" size={15} />
-        </button>
-      )}
+      <button
+        type="button"
+        ref={triggerRef}
+        className={`select__trigger${selected ? '' : ' select__trigger--empty'}`}
+        onClick={() => setOpen((o) => !o)}
+        {...trigger}
+      >
+        {trigger?.children ?? (
+          <>
+            {selected?.color !== undefined && <span className="select__dot" style={{ background: selected.color }} />}
+            <span className="select__label">{selected ? selected.label : 'Select'}</span>
+            <Icon name="chevron-down" size={15} />
+          </>
+        )}
+      </button>
 
       {open &&
         createPortal(

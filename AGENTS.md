@@ -60,8 +60,8 @@ src/
                        (also builds the SearchActions the search bar calls)
     Board/Column/       kanban drag & drop (@dnd-kit), collapsible columns
     TaskCard/CalendarView/MensaView   task + canteen rendering
-    TaskSheet.tsx       the open task: a large card, every part edits itself, saves at once
-    SubtaskList.tsx     the sheet's checklist (sortable open items, Done section, FLIP slide)
+    TaskSheet.tsx       the open task: a large card that grows out of it, edits save at once
+    SubtaskList.tsx     the sheet's checklist (open items, add row, Done section)
     SettingsDialog      panes: General, Global links, per-semester courses/links,
                        Tasks import/export (ImportDialog is the embedded paste form)
     SecurityDialog/     account dialog: password change, lock, sign out, delete
@@ -111,7 +111,7 @@ src/
                        409 -> SyncConflictError, network -> OfflineError
     sync.ts             id-keyed diff/apply/overlap + history descriptions
     tasks.ts            createTask() factory: the only place task defaults live
-    subtasks.ts         subtask list helpers (toggle/add/move keep open-then-done order)
+    subtasks.ts         subtask list helpers (keep the open-then-done order)
     dateParse.ts        natural-language dates (import `due:`, quick-add, search)
     importParse.ts      parser for the line-based import format
     exportTasks.ts      serializer producing import-compatible text
@@ -191,19 +191,13 @@ worker/
   button, `pull` command, the overdue nudge). `Board` shows an unknown status
   in To do so a newer client's status can't crash an older tab.
 - **Subtasks** (`Task.subtasks`, absent when empty: `withSubtasks`) are a
-  checklist inside the task, kept partitioned open-then-done by the helpers in
-  `lib/subtasks.ts` (`saveSubtasks` in Workspace). Finishing every subtask
-  never changes the task's status.
-- **Editing tasks** happens in `TaskSheet` (no Save/Cancel: every edit is a
-  `patchTask` at once, deletion goes through `undoable`) and as quick edits
-  on board cards (`CardEditContext` in `TaskCard.tsx`, provided around the
-  Board only: course pill and deadline footer open `Select`/`DatePicker`
-  with a custom `trigger`, the hovered progress row ticks the next subtask).
-  Quick controls sit in `card__quick`, which stops pointer and click events
-  so they neither drag nor open the card. There is no create dialog: new
-  tasks come from the search bar's `task`; "Add task" buttons call
-  `openSearchWith` (`search/prefill.ts`) with the column (`newTaskStatus`)
-  or the day (a date pill).
+  checklist inside the task, kept open-then-done by `lib/subtasks.ts`.
+  Finishing every subtask never changes the task's status.
+- **Editing tasks** happens in `TaskSheet`: every edit goes through
+  `saveTask` at once (no Save/Cancel), deletion through `undoable`. There is
+  no create dialog: new tasks come from the search bar's `task`; "Add task"
+  buttons call `openSearchWith` (`search/prefill.ts`) with the column
+  (`newTaskStatus`) or the day (a date pill).
 - **Descriptions render inline markdown** via `Markdown.tsx` (bold, italic,
   code, links). It emits React nodes only — never `dangerouslySetInnerHTML`.
   Links stop propagation so they don't open the task sheet.

@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import type { AppData, Course, Semester, Status, Subtask, Task, View } from '../types';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import type { AppData, Course, Semester, Status, Task, View } from '../types';
 import { nextCourseColor, uid } from '../seed';
 import { fireConfettiAtCard } from '../lib/confetti';
 import Board from './Board';
@@ -12,8 +12,6 @@ import TopBar from './TopBar';
 // chunk because SearchBar uses them too.
 const CalendarView = lazy(() => import('./CalendarView'));
 const MensaView = lazy(() => import('./MensaView'));
-const loadTaskSheet = () => import('./TaskSheet');
-const TaskSheet = lazy(loadTaskSheet);
 const SettingsDialog = lazy(() => import('./SettingsDialog'));
 const SecurityDialog = lazy(() => import('./SecurityDialog'));
 const HistoryDialog = lazy(() => import('./HistoryDialog'));
@@ -23,11 +21,11 @@ import type { ParsedTask } from '../lib/importParse';
 import { exportTasks } from '../lib/exportTasks';
 import type { CoursePatch, NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
+import TaskSheet from './TaskSheet';
 import { createTask } from '../lib/tasks';
-import { addSubtasks, newSubtask, withSubtasks } from '../lib/subtasks';
+import { newSubtask } from '../lib/subtasks';
 import { openSearchWith } from '../search/prefill';
 import { commandPill, datePill, pill } from '../search/tokens';
-import { CardEditContext, type CardEdit } from './TaskCard';
 import { byDeadline } from '../lib/sort';
 import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
@@ -179,7 +177,7 @@ export default function Workspace({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [view, setView] = useState<View>('kanban');
   const [mensaDate, setMensaDate] = useState<string | null>(null);
-  // The task open in the sheet, by id: it always shows the live task.
+  // The task open in the sheet, by id, so the sheet always shows the live task.
   const [sheetTaskId, setSheetTaskId] = useState<string | null>(null);
   const openTask = (t: Task) => setSheetTaskId(t.id);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -196,14 +194,8 @@ export default function Workspace({
   const activeSemester =
     data.semesters.find((s) => s.id === data.activeSemesterId) ?? data.semesters[0];
   const activeSemesterCourses = activeSemester?.courses ?? [];
-  // Gone (deleted, or undone elsewhere) closes the sheet.
-  const sheetTask = (sheetTaskId && data.tasks.find((t) => t.id === sheetTaskId)) || null;
-  const closeSheet = useCallback(() => setSheetTaskId(null), []);
-  // Loaded ahead, so the first card opened already grows instead of waiting for the chunk.
-  useEffect(() => {
-    const id = setTimeout(loadTaskSheet, 1500);
-    return () => clearTimeout(id);
-  }, []);
+  // A deleted task closes its sheet.
+  const sheetTask = data.tasks.find((t) => t.id === sheetTaskId);
 
   const courseById = useMemo(() => {
     const map = new Map<string, Course>();
@@ -353,15 +345,15 @@ export default function Workspace({
       const newTasks = tasks.map((t, i) => {
         const semester = t.semester ? ensureSemester(t.semester) : active;
         const courseId = t.course ? ensureCourse(semester, t.course).id : '';
-        const task = createTask({
+        return createTask({
           title: t.title,
           description: t.description,
           deadline: t.deadline,
           status: t.status,
           courseId,
           createdAt: created + i,
+          ...(t.subtasks.length > 0 && { subtasks: t.subtasks.map((st) => newSubtask(st.title, st.done)) }),
         });
-        return withSubtasks(task, addSubtasks([], t.subtasks.map((st) => newSubtask(st.title, st.done))));
       });
       return {
         ...d,
@@ -502,16 +494,6 @@ export default function Workspace({
     if (task.status === 'done' && prev?.status !== 'done') fireConfettiAtCard(task.id);
   };
 
-  const saveSubtasks = (id: string, subtasks: Subtask[]) =>
-    update((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? withSubtasks(t, subtasks) : t)) }));
-
-  /** A field edit from the sheet or a card: saved at once, like a drag. */
-  const patchTask = (id: string, patch: Partial<Task>) => {
-    const task = data.tasks.find((t) => t.id === id);
-    if (task) saveTask({ ...task, ...patch });
-  };
-
-  const cardEdit: CardEdit = { courses: activeSemesterCourses, patch: patchTask };
 
   const deleteTask = (id: string) => {
     const task = data.tasks.find((t) => t.id === id);
@@ -731,7 +713,6 @@ export default function Workspace({
 
           <main className="app__main">
             {view === 'kanban' ? (
-              <CardEditContext.Provider value={cardEdit}>
               <Board
                 tasks={semesterTasks}
                 courseById={courseById}
@@ -743,7 +724,6 @@ export default function Workspace({
                 onPull={pullTask}
                 columnActions={columnActions}
               />
-              </CardEditContext.Provider>
             ) : view === 'mensa' ? (
               <Suspense fallback={null}>
                 <MensaView selected={mensaDate} onSelect={setMensaDate} />
@@ -764,20 +744,14 @@ export default function Workspace({
         </div>
 
         {sheetTask && (
-          <Suspense fallback={null}>
-            <TaskSheet
-              key={sheetTask.id}
-              task={sheetTask}
-              courses={activeSemesterCourses}
-              onPatch={(patch) => patchTask(sheetTask.id, patch)}
-              onSubtasks={(subtasks) => saveSubtasks(sheetTask.id, subtasks)}
-              onDelete={() => {
-                deleteTask(sheetTask.id);
-                closeSheet();
-              }}
-              onClose={closeSheet}
-            />
-          </Suspense>
+          <TaskSheet
+            key={sheetTask.id}
+            task={sheetTask}
+            courses={activeSemesterCourses}
+            onSave={saveTask}
+            onDelete={() => deleteTask(sheetTask.id)}
+            onClose={() => setSheetTaskId(null)}
+          />
         )}
 
         {guideOpen && (

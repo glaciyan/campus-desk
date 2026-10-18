@@ -1,6 +1,5 @@
 import type { Status } from '../types';
 import { parseDateText } from './dateParse';
-import { parseSubtaskLine } from './subtasks';
 
 /**
  * Import format: one task per line.
@@ -16,8 +15,7 @@ import { parseSubtaskLine } from './subtasks';
  *   `16 oct`, `24.10.` (see dateParse.ts).
  * - `status:` todo / doing / in-progress / done / backlog (default todo).
  * - `desc:` description (aliases: `description:`, `notes:`).
- * - `sub:` subtasks separated by `;`, done ones prefixed `[x]`
- *   (alias `subtasks:`); may repeat.
+ * - `sub:` subtasks separated by `;`, done ones prefixed `[x]`.
  * - Blank lines and lines starting with `#` are ignored.
  */
 
@@ -133,10 +131,10 @@ export function parseImport(text: string): ParseResult {
         status = resolved;
       } else if (key === 'desc' || key === 'description' || key === 'notes') {
         description = value;
-      } else if (key === 'sub' || key === 'subtasks') {
+      } else if (key === 'sub') {
         for (const item of value.split(';')) {
-          const parsed = parseSubtaskLine(item);
-          if (parsed) subtasks.push(parsed);
+          const title = item.replace(/^\s*\[x\]/i, '').trim();
+          if (title) subtasks.push({ title, done: title.length < item.trim().length });
         }
       } else {
         errors.push({
@@ -148,7 +146,7 @@ export function parseImport(text: string): ParseResult {
       }
     }
 
-    if (!invalid) tasks.push({ title, semester, description, deadline, status, course, subtasks });
+    if (!invalid) tasks.push({ title, semester, description, deadline, status, course, subtasks: [...subtasks.filter((s) => !s.done), ...subtasks.filter((s) => s.done)] });
   });
 
   return { tasks, errors };
