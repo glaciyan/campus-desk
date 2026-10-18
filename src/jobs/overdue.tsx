@@ -3,7 +3,7 @@ import Icon from '../components/Icons';
 import { inDays } from '../lib/dateParse';
 import { deadlineState, relativeDeadline, type DeadlineState } from '../lib/dates';
 import { byDeadline } from '../lib/sort';
-import { storageGet, storageSet } from '../lib/storage';
+import { storageGet, storageReadable, storageSet } from '../lib/storage';
 import type { Task } from '../types';
 import { ISLAND } from './colors';
 import { startJob, useJobApp, type JobKind } from './store';
@@ -128,7 +128,8 @@ export function useDeadlineNudge(owner: string, tasks: Task[]) {
   useEffect(() => {
     const key = `${NUDGE_KEY}${owner}`;
     const today = inDays(0);
-    if (storageGet(key) === today) return;
+    // Without readable storage it would nudge on every unlock, so it stays quiet.
+    if (!storageReadable() || storageGet(key) === today) return;
     const timer = setTimeout(() => {
       const by = (state: DeadlineState) => tasks.filter((t) => deadlineState(t.deadline, t.status) === state).sort(byDeadline);
       const late = by('overdue');

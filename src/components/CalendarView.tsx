@@ -18,7 +18,7 @@ import Icon from './Icons';
 import { cardSound, primeCardSounds } from '../lib/chime';
 import { courseStyle } from './CoursePill';
 import { fromISO, toLocalISO } from '../lib/dateParse';
-import { DAY_MS, startOfToday } from '../lib/dates';
+import { daysUntil, startOfToday } from '../lib/dates';
 import IconButton from './IconButton';
 
 interface Props {
@@ -40,9 +40,7 @@ const NUM_HEIGHT = 28;
 const ROW_GAP = 3;
 const CHIP_HEIGHT = 25;
 
-function daysFromToday(date: Date): number {
-  return Math.round((date.getTime() - startOfToday().getTime()) / DAY_MS);
-}
+const daysFromToday = (date: Date) => daysUntil(toLocalISO(date));
 
 function relativeDay(date: Date): string {
   const days = daysFromToday(date);

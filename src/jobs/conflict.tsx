@@ -6,7 +6,8 @@ import { IslandButton, IslandButtons, IslandMessage } from './ui';
 /**
  * The vault could not be merged with the server's copy, so autosave and pulls
  * are paused until the user picks a side (App's `conflict`, started and ended
- * by Workspace). It announces itself, then stays in front of other jobs.
+ * by Workspace). It opens the island at once, then stays the front job (folded:
+ * "Conflict" in the lobes) until it is settled.
  *
  * - overlap: both sides edited the same entities
  * - rollback: the server chain does not extend what this device saw (restored from a backup, wiped, or tampered with)

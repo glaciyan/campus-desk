@@ -15,6 +15,16 @@ export function storageGet(key: string, area: Area = 'local'): string | null {
   }
 }
 
+/** Whether the storage can be used at all (it throws when blocked). */
+export function storageReadable(area: Area = 'local'): boolean {
+  try {
+    areaOf(area).getItem('');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function storageSet(key: string, value: string, area: Area = 'local'): void {
   try {
     areaOf(area).setItem(key, value);
@@ -42,4 +52,10 @@ export function storageGetJson<T>(key: string, area: Area = 'local'): T | null {
   }
 }
 
-export const storageSetJson = (key: string, value: unknown, area: Area = 'local') => storageSet(key, JSON.stringify(value), area);
+export function storageSetJson(key: string, value: unknown, area: Area = 'local'): void {
+  try {
+    storageSet(key, JSON.stringify(value), area);
+  } catch {
+    // Not serialisable: nothing to remember.
+  }
+}

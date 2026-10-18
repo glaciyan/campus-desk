@@ -9,10 +9,6 @@ interface Props {
   onChange: (next: Subtask[]) => void;
 }
 
-/**
- * The task sheet's checklist: open subtasks as small cards, an add row, then
- * a Done section. Checking one off slides it down into Done.
- */
 /** The progress of a checklist: a thin bar that turns green when everything is done. */
 export function SubtaskBar({ done, total }: { done: number; total: number }) {
   return (
@@ -22,6 +18,10 @@ export function SubtaskBar({ done, total }: { done: number; total: number }) {
   );
 }
 
+/**
+ * The task sheet's checklist: open subtasks as small cards, an add row, then
+ * a Done section. Checking one off slides it down into Done.
+ */
 export default function SubtaskList({ subtasks, onChange }: Props) {
   const [draft, setDraft] = useState('');
   const rows = useRef(new Map<string, HTMLElement>());

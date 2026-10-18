@@ -246,7 +246,7 @@ export default function Workspace({
   // Sync trouble and conflicts show in the island for as long as they last. Being offline must be
   // noticed: it announces itself, then waits behind timers.
   useStatusJob(syncJob, syncTrouble, { ephemeral: true, show: 'announce' });
-  useStatusJob(conflictJob, conflict && { reason: conflict.reason, canLoadTheirs: conflict.theirs !== null }, { ephemeral: true, show: 'announce' });
+  useStatusJob(conflictJob, conflict && { reason: conflict.reason, canLoadTheirs: conflict.theirs !== null }, { ephemeral: true, show: 'expanded' });
 
   useDeadlineNudge(account.username, semesterTasks);
 

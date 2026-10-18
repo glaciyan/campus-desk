@@ -241,7 +241,7 @@ export function useStatusJob<S>(kind: JobKind<S>, state: S | null, options: Star
     if (state === null) {
       if (id.current) endJob(id.current);
       id.current = null;
-    } else if (id.current) setJobState(id.current, state);
+    } else if (id.current && jobExists(id.current)) setJobState(id.current, state);
     else id.current = startJob(kind, state, options);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(state)]);
@@ -318,6 +318,8 @@ export function bringToFront(id: string, front?: string) {
   [next[at], next[other]] = [next[other], next[at]];
   commit(next);
 }
+
+const jobExists = (id: string) => jobs.some((j) => j.id === id);
 
 export function setJobState(id: string, state: unknown) {
   commit(jobs.map((j) => (j.id === id ? { ...j, state } : j)));
