@@ -8,6 +8,7 @@ import type { AppData, Course, Semester, Status } from '../types';
  */
 
 const STATUS_TOKEN: Record<Status, string> = {
+  backlog: 'backlog',
   todo: 'todo',
   in_progress: 'doing',
   done: 'done',

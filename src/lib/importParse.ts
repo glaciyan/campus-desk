@@ -13,7 +13,7 @@ import { parseDateText } from './dateParse';
  *   courses; unknown courses are created automatically.
  * - `due:` `YYYY-MM-DD`, `today`, `tomorrow`, a weekday, `in 3 days`,
  *   `16 oct`, `24.10.` (see dateParse.ts).
- * - `status:` todo / doing / in-progress / done (default todo).
+ * - `status:` todo / doing / in-progress / done / backlog (default todo).
  * - `desc:` description (aliases: `description:`, `notes:`).
  * - Blank lines and lines starting with `#` are ignored.
  */
@@ -38,6 +38,9 @@ export interface ParseResult {
 }
 
 export const STATUS_ALIASES: Record<string, Status> = {
+  backlog: 'backlog',
+  later: 'backlog',
+  someday: 'backlog',
   todo: 'todo',
   'to do': 'todo',
   open: 'todo',

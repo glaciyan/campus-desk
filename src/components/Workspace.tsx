@@ -33,6 +33,7 @@ import {
   focusJob,
   focusState,
   JobAppContext,
+  notify,
   notifyTaskCreated,
   notifyUndo,
   nudgeDeadlines,
@@ -69,6 +70,8 @@ function titles(tasks: Task[]): string {
 /** Once a day per account, after unlocking, the island lists the red (overdue) and orange (due soon) cards. */
 const NUDGE_KEY = 'study-kanban.nudge.';
 const NUDGE_DELAY_MS = 1500;
+/** To do's "send to Backlog" takes undated tasks and ones due after this many days. */
+const BACKLOG_AFTER_DAYS = 14;
 
 /**
  * Why the server state was not merged automatically:
@@ -250,8 +253,8 @@ export default function Workspace({
       const task = data.tasks.find((t) => t.id === taskId);
       if (!task) return;
       wakeAudio();
-      // Focusing on a task means working on it: To do moves to Doing.
-      if (task.status === 'todo') saveTask({ ...task, status: 'in_progress' });
+      // Focusing on a task means working on it: To do (or Backlog) moves to Doing.
+      if (task.status === 'todo' || task.status === 'backlog') saveTask({ ...task, status: 'in_progress' });
       startJob(focusJob, focusState(taskId, work, pause, courseById.get(task.courseId)?.color ?? FOCUS_PURPLE), { replace: true });
     },
   };
@@ -265,6 +268,7 @@ export default function Workspace({
     openTask: (t) => setDialogTask(t),
     updateTask: searchActions.updateTask,
     setDeadlines: (ids, deadline) => setDeadlines(ids, deadline),
+    pullToTodo: (ids) => pullToTodo(ids),
     retrySync: onRetrySync,
   };
 
@@ -425,8 +429,37 @@ export default function Workspace({
     onRun: () => sortColumnByDeadline(status),
   });
 
+  // Declutters To do: undated tasks and ones due more than two weeks out go
+  // to the Backlog (active semester, with undo).
+  const sendToBacklog = () => {
+    const later = inDays(BACKLOG_AFTER_DAYS);
+    const ids = new Set(
+      semesterTasks
+        .filter((t) => t.status === 'todo' && (t.deadline === '' || t.deadline > later))
+        .map((t) => t.id)
+    );
+    if (ids.size === 0) {
+      notify({ icon: 'to-backlog', heading: 'Nothing to move', message: 'Every To do task is due within 2 weeks' });
+      return;
+    }
+    undoable((d) => ({ ...d, tasks: d.tasks.map((t) => (ids.has(t.id) ? { ...t, status: 'backlog' as const } : t)) }), {
+      icon: 'to-backlog',
+      heading: `Moved ${plural(ids.size, 'task')} to Backlog`,
+      message: titles(semesterTasks.filter((t) => ids.has(t.id))),
+    });
+  };
+
   const columnActions: Partial<Record<Status, ColumnAction[]>> = {
-    todo: [sortByDeadlineAction('todo')],
+    backlog: [sortByDeadlineAction('backlog')],
+    todo: [
+      {
+        id: 'send-to-backlog',
+        label: 'Send undated tasks and ones due in over 2 weeks to Backlog',
+        icon: 'to-backlog',
+        onRun: sendToBacklog,
+      },
+      sortByDeadlineAction('todo'),
+    ],
     in_progress: [sortByDeadlineAction('in_progress')],
     done: [sortByDeadlineAction('done')],
     old: [
@@ -492,6 +525,18 @@ export default function Workspace({
       }
       tasks.splice(at, 0, { ...moved, status: target });
       return { ...d, tasks };
+    });
+  };
+
+  /** Backlog -> To do: one card goes to the end of To do; several (the nudge) with undo. */
+  const pullTask = (task: Task) => moveTask(task.id, 'todo');
+  const pullToTodo = (ids: string[]) => {
+    const set = new Set(data.tasks.filter((t) => ids.includes(t.id) && t.status === 'backlog').map((t) => t.id));
+    if (set.size === 0) return;
+    undoable((d) => ({ ...d, tasks: d.tasks.map((t) => (set.has(t.id) ? { ...t, status: 'todo' as const } : t)) }), {
+      icon: 'arrow-right',
+      heading: `Moved ${plural(set.size, 'task')} to To do`,
+      message: titles(data.tasks.filter((t) => set.has(t.id))),
     });
   };
 
@@ -668,6 +713,7 @@ export default function Workspace({
                 onDraggingChange={onDraggingChange}
                 onMove={moveTask}
                 onReorder={reorderTask}
+                onPull={pullTask}
                 columnActions={columnActions}
               />
             ) : view === 'mensa' ? (

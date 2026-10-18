@@ -46,8 +46,8 @@ export const focusCommand: Command = {
         if (!task || work === null || pause === null) {
           return problem ? { key: 'none', score: 0, icon: <Icon name="timer" size={15} />, title: `${problem[0].toUpperCase()}${problem.slice(1)}` } : null;
         }
-        const moves = task.status === 'todo';
-        const label = `${formatDuration(work)} focus, ${formatDuration(pause)} pause · first break ${clockTime(Date.now() + work)}${moves ? ` · ${STATUS_LABELS.todo} → ${STATUS_LABELS.in_progress}` : ''}`;
+        const moves = task.status === 'todo' || task.status === 'backlog';
+        const label = `${formatDuration(work)} focus, ${formatDuration(pause)} pause · first break ${clockTime(Date.now() + work)}${moves ? ` · ${STATUS_LABELS[task.status]} → ${STATUS_LABELS.in_progress}` : ''}`;
         return {
           key: task.id,
           score: 1,

@@ -31,6 +31,7 @@ export type IconName =
   | 'play'
   | 'undo'
   | 'arrow-right'
+  | 'to-backlog'
   | 'sort'
   | 'timer'
   | 'pause'
@@ -176,6 +177,8 @@ const PATHS: Record<IconName, ReactNode> = {
   play: <path d="M7 4.5v15l12-7.5-12-7.5Z" />,
   undo: <path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3" />,
   'arrow-right': <path d="M5 12h14m-6-6 6 6-6 6" />,
+  /** An arrow into the side tray: send to Backlog. */
+  'to-backlog': <path d="M20 12H9m5-5-5 5 5 5M4 5v14" />,
   timer: (
     <>
       <circle cx="12" cy="13.5" r="7.5" />

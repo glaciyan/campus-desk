@@ -2,13 +2,14 @@ import Icon from '../components/Icons';
 import { inDays } from '../lib/dateParse';
 import { relativeDeadline } from '../lib/dates';
 import { startJob, useJobApp, type JobKind } from './store';
-import { IslandButton } from './ui';
+import { IslandButton, IslandButtons } from './ui';
 
 /**
  * Once a day, after unlocking with tasks whose cards are red (overdue) or
  * orange (due soon, lib/dates.ts): the island opens on them, overdue first,
  * each one opens on click, and one button moves the overdue ones to tomorrow
- * (with an undo notice).
+ * (with an undo notice). Backlog cards count too, marked as such, with a
+ * button that pulls them to To do (undo as well). Nothing moves by itself.
  * Ephemeral; only ids in the state.
  */
 
@@ -54,6 +55,7 @@ export const overdueJob: JobKind<OverdueState> = {
     const overdue = open(s.overdue);
     const tasks = [...overdue, ...open(s.soon)];
     const more = tasks.length - LISTED;
+    const backlog = tasks.filter((t) => t.status === 'backlog');
     return (
       <div className="island__task">
         <span className="island__message-heading">{summary(overdue.length, tasks.length - overdue.length)}</span>
@@ -66,7 +68,10 @@ export const overdueJob: JobKind<OverdueState> = {
                 <li key={task.id}>
                   <button type="button" className="island__focus-task" onClick={() => app.openTask(task)}>
                     {course && <span className="island__focus-dot" style={{ background: course.color }} />}
-                    <span className="island__focus-title">{task.title}</span>
+                    <span className="island__focus-title">
+                      {task.title}
+                      {task.status === 'backlog' && <span className="island__focus-tag"> · backlog</span>}
+                    </span>
                     <span className={`island__focus-course ${late ? 'island__focus-course--late' : 'island__focus-course--soon'}`}>
                       {relativeDeadline(task.deadline)}
                     </span>
@@ -76,21 +81,35 @@ export const overdueJob: JobKind<OverdueState> = {
             })}
             {more > 0 && <li className="island__list-more">and {more} more</li>}
           </ul>
-          {overdue.length > 0 && (
-            <IslandButton
-              label={`Move the ${overdue.length === 1 ? 'overdue task' : `${overdue.length} overdue tasks`} to tomorrow`}
-              primary
-              onClick={() => {
-                app.setDeadlines(
-                  overdue.map((t) => t.id),
-                  inDays(1)
-                );
-                job.end();
-              }}
-            >
-              <Icon name="arrow-right" size={22} />
-            </IslandButton>
-          )}
+          <IslandButtons>
+            {backlog.length > 0 && (
+              <IslandButton
+                label={`Pull ${backlog.length === 1 ? 'the backlog task' : `the ${backlog.length} backlog tasks`} to To do`}
+                primary={overdue.length === 0}
+                onClick={() => {
+                  app.pullToTodo(backlog.map((t) => t.id));
+                  job.end();
+                }}
+              >
+                <Icon name="kanban" size={20} />
+              </IslandButton>
+            )}
+            {overdue.length > 0 && (
+              <IslandButton
+                label={`Move the ${overdue.length === 1 ? 'overdue task' : `${overdue.length} overdue tasks`} to tomorrow`}
+                primary
+                onClick={() => {
+                  app.setDeadlines(
+                    overdue.map((t) => t.id),
+                    inDays(1)
+                  );
+                  job.end();
+                }}
+              >
+                <Icon name="arrow-right" size={22} />
+              </IslandButton>
+            )}
+          </IslandButtons>
         </div>
       </div>
     );

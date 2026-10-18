@@ -182,7 +182,12 @@ worker/
   (BEM-ish classes, theming via CSS variables in `:root` / `[data-theme='dark']`).
 - **Data model conventions:** empty `courseId` means "no course"; `old` is the
   archive status (exempt from deadline highlighting; collapsed column by
-  default; table sorting puts open tasks first, then done, then old).
+  default; table sorting puts open tasks first, then backlog, then done, then
+  old). `backlog` is open but off the desk: the compact column left of To do
+  (`Column` `compact`, one-line `TaskCard`). It keeps deadline highlighting,
+  but nothing ever moves a task out of it by itself; the user pulls (card
+  button, `pull` command, the overdue nudge). `Board` shows an unknown status
+  in To do so a newer client's status can't crash an older tab.
 - **Descriptions render inline markdown** via `Markdown.tsx` (bold, italic,
   code, links). It emits React nodes only — never `dangerouslySetInnerHTML`.
   Links stop propagation so they don't open the edit dialog.

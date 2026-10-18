@@ -2,6 +2,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { STATUS_LABELS, type Course, type Status, type Task } from '../types';
 import TaskCard from './TaskCard';
+import { deadlineState } from '../lib/dates';
 import Icon, { type IconName } from './Icons';
 
 // A column-level bulk action, rendered as an icon button in the column header.
@@ -25,6 +26,9 @@ interface Props {
   onEdit: (task: Task) => void;
   onAddTask: (status: Status) => void;
   actions?: ColumnAction[];
+  /** The Backlog: one-line cards with a "To do" button (onPull). */
+  compact?: boolean;
+  onPull?: (task: Task) => void;
 }
 
 export default function Column({
@@ -37,14 +41,20 @@ export default function Column({
   onEdit,
   onAddTask,
   actions,
+  compact = false,
+  onPull,
 }: Props) {
   const { setNodeRef } = useDroppable({ id: status });
+  const variant = compact ? ' column--compact' : '';
 
   if (collapsed) {
+    // A shut tray must not hide a deadline: red/amber counts on the rail.
+    const late = compact ? tasks.filter((t) => deadlineState(t.deadline, t.status) === 'overdue').length : 0;
+    const soon = compact ? tasks.filter((t) => deadlineState(t.deadline, t.status) === 'soon').length : 0;
     return (
       <section
         ref={setNodeRef}
-        className={`column column--collapsed${isOver ? ' column--over' : ''}`}
+        className={`column column--collapsed${variant}${isOver ? ' column--over' : ''}`}
         data-status={status}
       >
         <button
@@ -55,6 +65,16 @@ export default function Column({
         >
           <span className="column__dot" />
           <span className="column__count">{tasks.length}</span>
+          {late > 0 && (
+            <span className="column__urgent" data-deadline="overdue" title={`${late} overdue`}>
+              {late}
+            </span>
+          )}
+          {soon > 0 && (
+            <span className="column__urgent" data-deadline="soon" title={`${soon} due soon`}>
+              {soon}
+            </span>
+          )}
           <span className="column__collapsed-label">{STATUS_LABELS[status]}</span>
         </button>
         {actions
@@ -80,7 +100,7 @@ export default function Column({
   return (
     <section
       ref={setNodeRef}
-      className={`column${isOver ? ' column--over' : ''}`}
+      className={`column${variant}${isOver ? ' column--over' : ''}`}
       data-status={status}
     >
       <header className="column__head">
@@ -117,12 +137,14 @@ export default function Column({
               task={task}
               course={courseById.get(task.courseId)}
               onEdit={onEdit}
+              compact={compact}
+              onPull={onPull}
             />
           ))}
           {tasks.length === 0 && <p className="column__empty">Drop tasks here</p>}
           <button type="button" className="column__add-card" onClick={() => onAddTask(status)}>
             <Icon name="plus" size={14} />
-            Add task
+            {compact ? 'Add to backlog' : 'Add task'}
           </button>
         </div>
       </SortableContext>
