@@ -60,6 +60,13 @@
   --island-text: 84px;
   /* Shrinking: fast start, soft landing, no overshoot. */
   --island-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --diet-vegan: #2e9e5b;
+  --diet-vegetarian: #7f9c1c;
+  --diet-pork: #d6537f;
+  --diet-beef: #cf5a3a;
+  --diet-veal: #d68a2c;
+  --diet-poultry: #c9a41a;
+  --diet-fish: #3f7fd6;
   --diet-vegan-bg: #dcf3e5;
   --diet-vegetarian-bg: #eaf2c6;
   --diet-pork-bg: #fbe3ec;
@@ -120,6 +127,13 @@
   --shadow-card-hover: 0 2px 8px rgba(0, 0, 0, 0.30);
   --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.35);
   --backdrop: rgb(0 0 0 / 0.45);
+  --diet-vegan: #47b181;
+  --diet-vegetarian: #b2cc4a;
+  --diet-pork: #f08cb0;
+  --diet-beef: #f2917a;
+  --diet-veal: #f0b265;
+  --diet-poultry: #e6cb55;
+  --diet-fish: #7fb0f2;
   --diet-vegan-bg: #17351f;
   --diet-vegetarian-bg: #2f3414;
   --diet-pork-bg: #45202f;
@@ -3020,8 +3034,7 @@ button {
   font-size: 20px;
 }
 
-.linkman__list,
-.mensa__list {
+.linkman__list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -3396,7 +3409,7 @@ button {
 .mensa {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
   max-width: 1010px;
   padding: 14px 20px 28px;
 }
@@ -3411,15 +3424,21 @@ button {
 
 .mensa__title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.mensa__kicker,
+.mensa__sub {
+  margin: 4px 0 0;
+  font-size: var(--fs-13);
+  color: var(--muted);
+}
+
 .mensa__label {
   margin: 0;
-  font-size: var(--fs-11);
-  font-weight: 600;
+  font-size: var(--fs-12);
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -3432,8 +3451,7 @@ button {
 }
 
 .mensa__legend {
-  margin-right: 8px;
-  font-size: var(--fs-12);
+  font-size: var(--fs-125);
   color: var(--muted);
 }
 
@@ -3444,14 +3462,97 @@ button {
   font-size: var(--fs-14);
 }
 
+.mensa__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.mensa__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mensa__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.mensa__chip:hover {
+  background: var(--panel-hover);
+}
+
+.mensa__chip--on {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.mensa__chip-n {
+  font-size: var(--fs-12);
+  color: var(--faint);
+}
+
+.mensa__chip--on .mensa__chip-n {
+  color: inherit;
+}
+
+.mensa__audience {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mensa__seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.mensa__seg-btn {
+  height: 28px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.mensa__seg-btn--on {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+}
+
 .mensa__days {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
-.mensa__day {
-  min-height: 64px;
+.mensa__tab {
+  min-height: 84px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3461,32 +3562,36 @@ button {
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
-.mensa__day:hover:not(:disabled) {
+.mensa__tab:hover:not(:disabled) {
   background: var(--panel-hover);
 }
 
-.mensa__day:disabled {
+.mensa__tab:disabled {
   cursor: default;
-  opacity: 0.55;
 }
 
-.mensa__day--active {
+.mensa__tab--dim {
+  opacity: 0.5;
+}
+
+.mensa__tab--active {
   color: var(--accent);
   background: var(--accent-soft);
   border-color: var(--accent);
 }
 
-.mensa__day-top {
+.mensa__tab-top {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
 
-.mensa__day-num {
+.mensa__tab-num {
   min-width: 30px;
   height: 30px;
   padding: 0 6px;
@@ -3495,72 +3600,90 @@ button {
   justify-content: center;
   border-radius: var(--radius-pill);
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.mensa__day-name {
+.mensa__tab-name {
   font-size: var(--fs-12);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 
-.mensa__day--today {
-  border-color: var(--text);
+.mensa__tab--active .mensa__tab-name {
+  color: inherit;
 }
 
-.mensa__day--today .mensa__day-num {
+/* Today is the number in a filled circle; the selected day is the tinted tab. */
+.mensa__tab--today .mensa__tab-num {
   background: var(--text);
   color: var(--bg);
 }
 
-.mensa__day--today.mensa__day--active {
-  border-color: var(--accent);
-}
-
-.mensa__day--today.mensa__day--active .mensa__day-num {
+.mensa__tab--today.mensa__tab--active .mensa__tab-num {
   background: var(--accent);
   color: var(--on-accent);
-}
-
-.mensa__day--active .mensa__day-name {
-  color: inherit;
 }
 
 .mensa__koeri {
   margin: 0 0 0 auto;
 }
 
-.mensa__day-diet {
+.mensa__tab-dots {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: var(--fs-12);
+  align-items: center;
+  gap: 5px;
+  min-height: 10px;
+  margin-top: auto;
+}
+
+.mensa__tab-note {
+  font-size: var(--fs-115);
   color: var(--faint);
 }
 
-.mensa__section {
+.mensa__section,
+.mensa__sides {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.mensa__dish {
+.mensa__dayhead {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 14px 18px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
 }
 
-.mensa__dish + .mensa__dish {
-  border-top: 1px solid var(--border);
+.mensa__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mensa__dish {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.mensa__dish-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .mensa__cat {
-  flex: none;
-  width: 112px;
   font-size: var(--fs-11);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -3568,124 +3691,188 @@ button {
 }
 
 .mensa__dish-diet {
-  flex: none;
-  width: 92px;
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
 }
 
 .mensa__badge {
-  width: 44px;
-  height: 44px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-}
-
-.mensa__dish-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px 0 8px;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  border-radius: var(--radius-pill);
 }
 
 .mensa__dish-title {
-  font-size: 17px;
-  font-weight: 600;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.mensa__codes {
-  font-size: var(--fs-12);
-  color: var(--faint);
-}
-
-.mensa__price {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-}
-
-.mensa__price-main {
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.mensa__price-rest {
-  font-size: var(--fs-12);
+.mensa__dish-with {
+  margin: -4px 0 0;
+  font-size: var(--fs-14);
+  line-height: 1.4;
   color: var(--muted);
 }
 
-.mensa__sides-head {
+.mensa__codes {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: var(--fs-125);
+  color: var(--muted);
+  background: var(--hover);
+  border-radius: var(--radius);
+}
+
+.mensa__dish-foot {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.mensa__price {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mensa__allergens {
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: var(--fs-125);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.mensa__allergens[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.mensa__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--fs-14);
+  background: var(--panel);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.mensa__empty h3 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.mensa__empty p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.mensa__empty--small {
+  padding: 22px 18px;
+}
+
+.mensa__skeleton {
+  min-height: 84px;
+  background: var(--hover);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.mensa__cards .mensa__skeleton {
+  min-height: 120px;
 }
 
 .mensa__sides {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 20px;
   padding: 16px 18px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 
-.mensa__side-col {
+.mensa__sides-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px 20px;
+}
+
+.mensa__side-name {
+  margin: 0 0 7px;
+  font-size: var(--fs-125);
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.mensa__side-list {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .mensa__side {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: var(--fs-14);
-}
-
-.mensa__side .diet {
-  flex: none;
-  margin-top: 1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: var(--fs-13);
+  background: var(--hover);
+  border-radius: var(--radius-pill);
 }
 
 .mensa__disclaimer {
   margin: 0;
   font-size: var(--fs-12);
+  line-height: 1.5;
   color: var(--faint);
 }
 
 @media (max-width: 720px) {
-  .mensa__days {
-    grid-template-columns: repeat(5, minmax(88px, 1fr));
+  .mensa {
+    padding: 14px 16px 28px;
+  }
+
+  .mensa__days,
+  .mensa__chips {
     overflow-x: auto;
   }
 
-  .mensa__dish {
-    flex-wrap: wrap;
-    gap: 8px 14px;
+  .mensa__days {
+    grid-template-columns: repeat(5, minmax(96px, 1fr));
+    padding-bottom: 4px;
   }
 
-  .mensa__cat {
-    width: 100%;
+  .mensa__chips {
+    flex-wrap: nowrap;
   }
 
-  .mensa__dish-diet {
-    width: auto;
+  .mensa__chip {
+    flex: none;
+    height: 40px;
   }
-}
 
-.diet {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  line-height: 1;
+  .mensa__cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---------- search guide ---------- */

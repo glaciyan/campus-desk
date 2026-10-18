@@ -76,7 +76,7 @@ const dayRule: Rule = (word, { today, days }) => {
 
 // ---------- diet rules ----------
 
-const MEAT: DietKey[] = ['pork', 'beef', 'veal', 'poultry'];
+export const MEAT: DietKey[] = ['pork', 'beef', 'veal', 'poultry'];
 
 /** Ordered: a typed prefix ("veg") resolves to the first alias it starts. */
 const DIET_ALIASES: [string, DietKey[]][] = [
@@ -111,7 +111,7 @@ const RULES: Rule[] = [dayRule, dietRule];
 // ---------- matching ----------
 
 /** Vegan dishes count as vegetarian; every other diet matches only itself. */
-function matchesDiet(dish: MensaDish, wanted: DietKey[]): boolean {
+export function matchesDiet(dish: MensaDish, wanted: DietKey[]): boolean {
   return wanted.some((d) => dish.diet.includes(d) || (d === 'vegetarian' && dish.diet.includes('vegan')));
 }
 
