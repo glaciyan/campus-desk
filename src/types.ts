@@ -1,4 +1,5 @@
-export type Status = 'todo' | 'in_progress' | 'done' | 'old';
+/** `backlog` is open but off the desk: a side tray left of To do. */
+export type Status = 'backlog' | 'todo' | 'in_progress' | 'done' | 'old';
 
 export type Course = {
   id: string;
@@ -50,9 +51,10 @@ export type AppData = {
   activeSemesterId: string;
 };
 
-export const STATUSES: Status[] = ['todo', 'in_progress', 'done', 'old'];
+export const STATUSES: Status[] = ['backlog', 'todo', 'in_progress', 'done', 'old'];
 
 export const STATUS_LABELS: Record<Status, string> = {
+  backlog: 'Backlog',
   todo: 'To do',
   in_progress: 'Doing Today',
   done: 'Done',
@@ -60,6 +62,7 @@ export const STATUS_LABELS: Record<Status, string> = {
 };
 
 export const STATUS_COLORS: Record<Status, string> = {
+  backlog: '#c3bbb0',
   todo: '#9a9aa5',
   in_progress: '#d97706',
   done: '#067647',

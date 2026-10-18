@@ -5,7 +5,7 @@ import { courseTag, statusDot, taskPreview } from './shared';
 import { runSlots } from './slots';
 
 /**
- * `[done] [task]` · `[doing] [task]` · `[reopen] [task]`
+ * `[done] [task]` · `[doing] [task]` · `[reopen] [task]` · `[backlog] [task]`
  *
  * Typed text in the task slot resolves to the best matching task (the
  * preview row), Enter applies it; the other matches are listed below and run
@@ -14,11 +14,20 @@ import { runSlots } from './slots';
 
 const PARAMS: Param[] = [{ name: 'task', kind: 'task', placeholder: 'task' }];
 
+// reopen (-> To do) takes closed and Backlog tasks, backlog takes To do and
+// Doing ones, done/doing any other open task.
 const canSetStatus = (status: Status) => (t: Task) =>
-  status === 'todo' ? t.status === 'done' || t.status === 'old' : t.status !== status && t.status !== 'old' && t.status !== 'done';
+  status === 'todo'
+    ? t.status === 'done' || t.status === 'old' || t.status === 'backlog'
+    : status === 'backlog'
+      ? t.status === 'todo' || t.status === 'in_progress'
+      : t.status !== status && t.status !== 'old' && t.status !== 'done';
+
+const markTitle = (status: Status, title: string) =>
+  status === 'todo' ? `Move “${title}” to To do` : status === 'backlog' ? `Move “${title}” to the Backlog` : `Mark “${title}” ${STATUS_LABELS[status].toLowerCase()}`;
 
 function statusCommand(id: string, status: Status, aliases: string[], title: string, icon: IconName): Command {
-  const verb = status === 'todo' ? 'reopen' : STATUS_LABELS[status].toLowerCase();
+  const verb = status === 'todo' ? 'reopen' : status === 'backlog' ? 'later' : STATUS_LABELS[status].toLowerCase();
   return {
     id,
     aliases,
@@ -41,7 +50,7 @@ function statusCommand(id: string, status: Status, aliases: string[], title: str
             key: task.id,
             score: 1,
             icon: statusDot(task),
-            title: `Mark “${task.title}” ${status === 'todo' ? 'as to do' : STATUS_LABELS[status].toLowerCase()}`,
+            title: markTitle(status, task.title),
             preview: taskPreview(ctx, task, `${STATUS_LABELS[task.status]} → ${STATUS_LABELS[status]}`, { status }),
             chip: verb,
             onSelect: () => ctx.actions.updateTask(task.id, { status }),
@@ -58,4 +67,5 @@ function statusCommand(id: string, status: Status, aliases: string[], title: str
 
 export const doneCommand = statusCommand('done', 'done', ['done', 'finish'], 'Mark a task done', 'check');
 export const doingCommand = statusCommand('doing', 'in_progress', ['doing', 'start'], 'Start a task', 'play');
-export const reopenCommand = statusCommand('reopen', 'todo', ['reopen'], 'Reopen a task', 'undo');
+export const reopenCommand = statusCommand('reopen', 'todo', ['reopen', 'pull'], 'Reopen a task or pull it from the Backlog', 'undo');
+export const backlogCommand = statusCommand('backlog', 'backlog', ['backlog', 'later', 'someday'], 'Move a task to the Backlog', 'to-backlog');

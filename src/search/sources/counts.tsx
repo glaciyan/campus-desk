@@ -4,7 +4,7 @@ import { STATUS_LABELS, type Task } from '../../types';
 import type { SearchContext, SearchSource } from '../types';
 
 /**
- * `overdue`, `today`, `this week`, `todo`, `doing`, `done`, `old`, `open`:
+ * `overdue`, `today`, `this week`, `todo`, `doing`, `backlog`, `done`, `old`, `open`:
  * the number of matching tasks as a gray chip after the text, with the tasks
  * themselves listed below. Respects the course scope chip (ctx.tasks).
  */
@@ -15,7 +15,7 @@ interface Count {
   match: (task: Task) => boolean;
 }
 
-const isOpen = (t: Task) => t.status === 'todo' || t.status === 'in_progress';
+const isOpen = (t: Task) => t.status === 'todo' || t.status === 'in_progress' || t.status === 'backlog';
 
 const COUNTS: Count[] = [
   { words: ['overdue'], title: 'Overdue', match: (t) => deadlineState(t.deadline, t.status) === 'overdue' },
@@ -32,6 +32,7 @@ const COUNTS: Count[] = [
   { words: ['open', 'tasks'], title: 'Open tasks', match: isOpen },
   { words: ['todo', 'to do'], title: STATUS_LABELS.todo, match: (t) => t.status === 'todo' },
   { words: ['doing', 'in progress'], title: STATUS_LABELS.in_progress, match: (t) => t.status === 'in_progress' },
+  { words: ['backlog', 'later', 'someday'], title: STATUS_LABELS.backlog, match: (t) => t.status === 'backlog' },
   { words: ['done'], title: STATUS_LABELS.done, match: (t) => t.status === 'done' },
   { words: ['old', 'archived'], title: STATUS_LABELS.old, match: (t) => t.status === 'old' },
 ];

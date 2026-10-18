@@ -29,7 +29,7 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'Commands',
-    text: 'Type a command and a space: task, done, doing, reopen, move, timer, focus. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab (or a click on a suggestion) fills it and opens the next one.',
+    text: 'Type a command and a space: task, done, doing, reopen, backlog, move, timer, focus. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab (or a click on a suggestion) fills it and opens the next one.',
     example: 'task ',
     keywords: 'command pill verb slot argument',
   },
@@ -42,10 +42,10 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'Mark a task done',
-    text: 'done, doing or reopen, then part of the task name in the box. The best match is previewed; Enter applies it, other matches are listed below.',
+    text: 'done, doing, reopen (or pull) or backlog (or later), then part of the task name in the box. The best match is previewed; Enter applies it, other matches are listed below.',
     example: 'done tutorial',
     tokens: [pill(commandPill('done', 'done')), input('task', 'task', 'tutorial')],
-    keywords: 'finish complete start status update doing reopen',
+    keywords: 'finish complete start status update doing reopen pull backlog later someday',
   },
   {
     title: 'Move a deadline',
@@ -95,7 +95,7 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'Task counts',
-    text: 'overdue, today, this week, open, todo, doing, done or old show how many tasks match and list them.',
+    text: 'overdue, today, this week, open, todo, doing, backlog, done or old show how many tasks match and list them.',
     example: 'overdue',
     keywords: 'count how many overdue deadline',
   },

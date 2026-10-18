@@ -50,6 +50,12 @@ accounts are device profiles and nothing is sent anywhere.
 ## Features
 
 - Kanban view with drag & drop and animated card movement
+- Backlog: a side tray left of To do for tasks that are real but not now.
+  Its cards are one line (course dot, title, date); hover shows a "To do"
+  button. To do's header action sends undated tasks and ones due in over 2
+  weeks there (with undo). Nothing moves back by itself: due-soon and overdue
+  backlog cards turn amber/red, show on the collapsed rail and in the daily
+  nudge, which can pull them to To do
 - Airtable-style layout: collapsible sidebar with an Agenda (overdue, due
   today and Doing Today tasks) and today's Mensa menu, dark/light theme
 - Finder-style search bar (top centre, `/` or Ctrl/Cmd+K) that finds links,
@@ -97,6 +103,7 @@ sheet, and open the full **Search guide** from there.
 | `mensa [day] [diet] [text]`            | canteen dishes, e.g. `mensa fri vegan curry`                  |
 | `task Title ⇥ course ⇥ date`           | creates a To do task: `task Read ch 5` Tab `db` Tab `fri`     |
 | `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |
+| `backlog` / `later` + task, `pull` + task | moves a task to the Backlog, or from it back to To do      |
 | `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
 | `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
 | `focus` / `pomodoro` + task ⇥ work ⇥ pause | pomodoro on a task, cycling work and pause (25 and 5 min default); mark it done from the island |
@@ -168,7 +175,8 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
   free color. If omitted, the task has no course.
 - `due:` deadline as `YYYY-MM-DD`, `today` / `tomorrow`, a weekday, `in 3 days`,
   `24.10.` or `16 oct`.
-- `status:` one of `todo` (default), `doing` / `in progress`, `done`, or `old`.
+- `status:` one of `todo` (default), `doing` / `in progress`, `backlog` (also
+  `later` / `someday`), `done`, or `old`.
 - `desc:` description (aliases: `description:`, `notes:`). Supports inline
   markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs.
 - Blank lines and lines starting with `#` are ignored.
