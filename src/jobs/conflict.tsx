@@ -15,7 +15,7 @@ import { IslandButton, IslandButtons, IslandMessage } from './ui';
 
 export type ConflictReason = 'overlap' | 'rollback' | 'integrity';
 
-export interface ConflictState {
+interface ConflictState {
   reason: ConflictReason;
   /** The server's version could be loaded (not after a failed integrity check). */
   canLoadTheirs: boolean;

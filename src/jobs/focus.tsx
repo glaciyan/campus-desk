@@ -119,7 +119,7 @@ export const focusJob: JobKind<FocusState> = {
         {task && (
           <button type="button" className="island__focus-task" onClick={() => app.openTask(task)}>
             {course && <Dot size="sm" color={course.color} />}
-            <span className="island__focus-title">{task.title}</span>
+            <span className="island__focus-title truncate">{task.title}</span>
             {course && <span className="island__focus-course">{course.name}</span>}
           </button>
         )}

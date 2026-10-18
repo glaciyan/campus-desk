@@ -63,7 +63,7 @@ export default function SemesterPane(props: SettingsProps & { semester: Semester
                   onChange={(e) => props.onUpdateCourse(semester.id, c.id, { name: e.target.value })}
                   aria-label="Course name"
                 />
-                <span className="manager__course-count">{taskCountByCourse.get(c.id) ?? 0} tasks</span>
+                <span className="linkman__count">{taskCountByCourse.get(c.id) ?? 0} tasks</span>
                 <IconButton look="box" danger icon="trash" label="Remove course" size={13} onClick={() => props.onRemoveCourse(semester.id, c.id)} />
               </div>
               <div className="linkman__row-bottom">

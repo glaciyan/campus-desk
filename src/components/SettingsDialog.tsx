@@ -36,7 +36,7 @@ export default function SettingsDialog(props: SettingsProps) {
       <span className={`linkman__nav-icon linkman__nav-icon--${id === 'general' || id === 'global' || id === 'tasks' ? 'import' : 'semester'}`}>
         <Icon name={icon} size={13} />
       </span>
-      <span className="linkman__nav-label">{label}</span>
+      <span className="linkman__nav-label truncate">{label}</span>
       {active && <ActivePill />}
       {count !== undefined && count > 0 && <span className="nav-item__count">{count}</span>}
     </button>
@@ -84,7 +84,7 @@ export default function SettingsDialog(props: SettingsProps) {
           {semester ? (
             <div className="linkman__name">
               <input
-                className="manager__semester-title linkman__semester-title"
+                className="linkman__semester-title"
                 value={semester.name}
                 onChange={(e) => props.onRenameSemester(semester.id, e.target.value)}
                 aria-label="Semester name"

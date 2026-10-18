@@ -69,7 +69,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
         onClick={onEdit ? () => onEdit(task) : undefined}
       >
         <Dot size="sm" color={course?.color} />
-        <h3 className="card__title">{task.title}</h3>
+        <h3 className="card__title truncate">{task.title}</h3>
         {count}
         {task.deadline && (
           <span className="card__date" data-deadline={state}>

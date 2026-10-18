@@ -8,7 +8,7 @@ import type { SettingsProps } from './props';
 
 const NO_COURSE = '';
 
-export function courseOptions(courses: Course[]) {
+function courseOptions(courses: Course[]) {
   return [{ value: NO_COURSE, label: 'No course' }, ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color }))];
 }
 

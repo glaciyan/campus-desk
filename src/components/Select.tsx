@@ -39,7 +39,7 @@ export default function Select({ value, options, onChange, compact = false, trig
         {trigger?.children ?? (
           <>
             {selected?.color !== undefined && <Dot color={selected.color} />}
-            <span className="select__label">{selected ? selected.label : 'Select'}</span>
+            <span className="select__label truncate">{selected ? selected.label : 'Select'}</span>
             <Icon name="chevron-down" size={15} />
           </>
         )}
@@ -58,7 +58,7 @@ export default function Select({ value, options, onChange, compact = false, trig
               }}
             >
               <Dot color={o.color} />
-              <span className="select__label">{o.label}</span>
+              <span className="select__label truncate">{o.label}</span>
               {o.value === value && <Icon name="check" size={15} />}
             </button>
           ))}

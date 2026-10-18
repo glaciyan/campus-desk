@@ -73,7 +73,7 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
         {rows.map((row, i) => (
           <li key={row.seq} className={`history__row${row.verified ? '' : ' history__row--bad'}`}>
             <span className="history__time">{formatTime(row.createdAt)}</span>
-            <span className="history__desc">{row.description}</span>
+            <span className="history__desc truncate">{row.description}</span>
             {i === 0 ? (
               <span className="history__current">Current</span>
             ) : (

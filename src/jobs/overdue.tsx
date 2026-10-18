@@ -70,7 +70,7 @@ export const overdueJob: JobKind<OverdueState> = {
                 <li key={task.id}>
                   <button type="button" className="island__focus-task" onClick={() => app.openTask(task)}>
                     {course && <Dot size="sm" color={course.color} />}
-                    <span className="island__focus-title">
+                    <span className="island__focus-title truncate">
                       {task.title}
                       {task.status === 'backlog' && <span className="island__focus-tag"> · backlog</span>}
                     </span>

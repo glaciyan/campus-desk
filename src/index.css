@@ -423,6 +423,15 @@ button {
   color: var(--muted);
 }
 
+/* One line, cut with an ellipsis (the flex child that gives way in a row). */
+.truncate {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- icon buttons ---------- */
 
 /* Borderless, faint until hovered (close, clear, collapse, column and sheet actions). */
@@ -839,36 +848,6 @@ button {
   gap: 12px;
 }
 
-/* ---------- course manager ---------- */
-
-.manager {
-  display: grid;
-  grid-template-columns: 230px 1fr;
-  gap: 18px;
-}
-
-.manager__semester-title {
-  background: none;
-  border: none;
-  border-bottom: 1px dashed var(--border-strong);
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 600;
-  padding: 2px 0;
-  flex: 1;
-}
-
-.manager__semester-title:focus {
-  outline: none;
-  border-bottom-color: var(--accent);
-}
-
-.manager__course-count {
-  color: var(--muted);
-  font-size: var(--fs-12);
-  white-space: nowrap;
-}
-
 /* ---------- responsive ---------- */
 
 @media (max-width: 900px) {
@@ -883,10 +862,6 @@ button {
   .board {
     padding: 14px 12px 24px;
   }
-
-  .manager {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* ---------- date picker ---------- */
@@ -900,22 +875,30 @@ button {
   display: flex;
 }
 
-.datepicker__trigger {
+.datepicker__trigger,
+.select__trigger {
   display: flex;
   align-items: center;
   gap: 8px;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 8px 32px 8px 10px;
   width: 100%;
   font-size: var(--fs-13);
   color: var(--text);
   text-align: left;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.datepicker__trigger--empty {
+.datepicker__trigger {
+  padding: 8px 32px 8px 10px;
+}
+
+.select__trigger {
+  padding: 8px 10px;
+}
+
+.datepicker__trigger--empty,
+.select__trigger--empty {
   color: var(--faint);
 }
 
@@ -1023,24 +1006,6 @@ button {
 
 /* ---------- select ---------- */
 
-.select__trigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 8px 10px;
-  width: 100%;
-  font-size: var(--fs-13);
-  color: var(--text);
-  text-align: left;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.select__trigger--empty {
-  color: var(--faint);
-}
 
 .select__trigger:focus-visible {
   outline: none;
@@ -1052,13 +1017,6 @@ button {
   color: var(--faint);
   margin-left: auto;
   flex: none;
-}
-
-.select__label {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .select--compact .select__trigger {
@@ -1274,8 +1232,6 @@ button {
   text-decoration: underline;
 }
 
-/* ---------- sync conflict banner ---------- */
-
 /* ---------- account dialog ---------- */
 
 .account__who {
@@ -1357,14 +1313,6 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.history__desc {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .history__current {
   font-size: var(--fs-12);
   color: var(--green);
@@ -1390,7 +1338,6 @@ button {
   .history__desc {
     flex-basis: 100%;
     order: 3;
-    white-space: normal;
   }
 }
 
@@ -1570,15 +1517,10 @@ button {
 }
 
 .card--compact .card__title {
-  flex: 1;
-  min-width: 0;
   margin: 0;
   font-size: var(--fs-13);
   font-weight: 500;
   line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .card__date {
@@ -2929,14 +2871,6 @@ button {
   background: rgba(255, 255, 255, 0.11);
 }
 
-.island__focus-title {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .island__focus-course {
   flex: none;
   font-size: var(--fs-12);
@@ -3078,12 +3012,7 @@ button {
 
 
 .linkman__nav-label {
-  flex: 1;
-  min-width: 0;
   color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .linkman__head h2 {
@@ -3091,7 +3020,8 @@ button {
   font-size: 20px;
 }
 
-.linkman__list {
+.linkman__list,
+.mensa__list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -3165,13 +3095,26 @@ button {
 }
 
 .linkman__semester-title {
+  background: none;
+  border: none;
+  border-bottom: 1px dashed var(--border-strong);
+  color: var(--text);
   margin-right: 12px;
+  padding: 2px 0;
   font-size: 20px;
   font-weight: 700;
   min-width: 0;
+  flex: 1;
 }
 
-.linkman__row-top .manager__course-count {
+.linkman__semester-title:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+.linkman__count {
+  color: var(--muted);
+  font-size: var(--fs-12);
   white-space: nowrap;
 }
 
@@ -3600,15 +3543,6 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.mensa__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
 }
 
 .mensa__dish {

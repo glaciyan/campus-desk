@@ -10,7 +10,7 @@ export const statusDot = (task: Task) => (
   <Dot size="lg" color={statusColor(task.status)} />
 );
 
-export function courseTag(ctx: SearchContext, task: Task): ReactNode {
+function courseTag(ctx: SearchContext, task: Task): ReactNode {
   const course = ctx.courseById.get(task.courseId);
   return (
     course && (
