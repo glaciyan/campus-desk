@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import Logo from './Logo';
+import Field from './Field';
 import Switch from './Switch';
 import IconButton from './IconButton';
 
@@ -97,48 +98,40 @@ export default function VaultGate({
           </p>
         )}
 
-        <label className="field">
-          <span>Username</span>
-          <input
-            autoFocus={!initialUsername || signup}
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-        </label>
-        <label className="field">
-          <span>Password</span>
-          <input
-            type="password"
-            autoFocus={Boolean(initialUsername) && !signup}
-            autoComplete={signup ? 'new-password' : 'current-password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <Field
+          label="Username"
+          autoFocus={!initialUsername || signup}
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={username}
+          onChange={setUsername}
+        />
+        <Field
+          label="Password"
+          type="password"
+          autoFocus={Boolean(initialUsername) && !signup}
+          autoComplete={signup ? 'new-password' : 'current-password'}
+          value={password}
+          onChange={setPassword}
+        />
         {signup && (
-          <label className="field">
-            <span>Confirm password</span>
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-            />
-          </label>
+          <Field
+            label="Confirm password"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={setConfirm}
+          />
         )}
         {signup && remoteEnabled && (
-          <label className="field">
-            <span>Invite code</span>
-            <input
-              autoComplete="off"
-              spellCheck={false}
-              value={invite}
-              onChange={(e) => setInvite(e.target.value)}
-            />
-          </label>
+          <Field
+            label="Invite code"
+            autoComplete="off"
+            spellCheck={false}
+            value={invite}
+            onChange={setInvite}
+          />
         )}
 
         <label className="gate__keep">

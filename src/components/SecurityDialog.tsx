@@ -3,6 +3,7 @@ import { notify } from '../jobs';
 import { WrongPasswordError } from '../lib/crypto';
 import { OfflineError } from '../lib/remote';
 import type { AccountActions } from './Workspace';
+import Field from './Field';
 import Icon from './Icons';
 import Modal, { ModalHead } from './Modal';
 
@@ -88,34 +89,28 @@ export default function SecurityDialog({ account, onClose }: Props) {
 
       <form onSubmit={changePassword}>
         <h3 className="account__section">Change password</h3>
-        <label className="field">
-          <span>Current password</span>
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-          />
-        </label>
+        <Field
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          value={current}
+          onChange={setCurrent}
+        />
         <div className="field-row">
-          <label className="field">
-            <span>New password</span>
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>Confirm new password</span>
-            <input
-              type="password"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-            />
-          </label>
+          <Field
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            value={next}
+            onChange={setNext}
+          />
+          <Field
+            label="Confirm new password"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={setConfirm}
+          />
         </div>
         <div className="account__actions">
           <button
@@ -145,16 +140,14 @@ export default function SecurityDialog({ account, onClose }: Props) {
       <h3 className="account__section">Danger zone</h3>
       {deleting ? (
         <form onSubmit={deleteAccount}>
-          <label className="field">
-            <span>Password to confirm deletion</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              autoFocus
-              value={deletePassword}
-              onChange={(e) => setDeletePassword(e.target.value)}
-            />
-          </label>
+          <Field
+            label="Password to confirm deletion"
+            type="password"
+            autoComplete="current-password"
+            autoFocus
+            value={deletePassword}
+            onChange={setDeletePassword}
+          />
           <div className="account__actions">
             <button type="button" className="btn" onClick={() => setDeleting(false)}>
               Cancel
