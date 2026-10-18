@@ -39,6 +39,8 @@ import { useOutsideClick } from '../lib/useOutsideClick';
  * stays until the island folds.
  */
 
+/** How often running timers redraw. */
+const TICK_MS = 250;
 /** How long a finished job stays folded before the island lets it go. */
 const LINGER_MS = 2600;
 /** After the pointer leaves, a notice that already expired still stays this long. */
@@ -93,7 +95,7 @@ export default function Island() {
 
   useEffect(() => {
     if (!ticking) return;
-    const id = setInterval(() => setTick((t) => t + 1), 250);
+    const id = setInterval(() => setTick((t) => t + 1), TICK_MS);
     return () => clearInterval(id);
   }, [ticking]);
 

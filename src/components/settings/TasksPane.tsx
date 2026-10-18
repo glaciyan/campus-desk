@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { buildImportPrompt } from '../../lib/importPrompt';
+import { useTimeout } from '../../lib/useTimeout';
 import ImportDialog from '../ImportDialog';
 import { SettingGroup, SettingRow } from './SettingRow';
 import type { SettingsProps } from './props';
 
+/** How long the button says "Copied". */
+const COPIED_MS = 1500;
+
 function CopyPromptButton({ semesters, activeSemesterId }: Pick<SettingsProps, 'semesters' | 'activeSemesterId'>) {
   const [copied, setCopied] = useState(false);
+  useTimeout(copied, COPIED_MS, () => setCopied(false));
   const copy = () => {
     void navigator.clipboard
       ?.writeText(buildImportPrompt(semesters, activeSemesterId))
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      })
+      .then(() => setCopied(true))
       .catch(() => {});
   };
   return (

@@ -36,6 +36,8 @@ import type { SyncState } from '../jobs';
 const SNAPSHOT_SIZE_SHARE = 0.5;
 const SNAPSHOT_DELTA_LIMIT = 100;
 const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** Autosave waits this long after the last edit. */
+const AUTOSAVE_DEBOUNCE_MS = 600;
 /** While pushes fail (sync status in the island), retry this often. */
 const SYNC_RETRY_MS = 30_000;
 /**
@@ -334,7 +336,7 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
     if (dragging) return;
     const timer = setTimeout(() => {
       void runSave();
-    }, 600);
+    }, AUTOSAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [data, dragging, runSave]);
 

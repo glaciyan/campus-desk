@@ -29,16 +29,16 @@ offline-only app (accounts are device profiles).
 
 ```
 src/
-  App.tsx            gate: accounts/unlock, sync core, conflict handling
+  App.tsx            gate: accounts, passwords, unlock/lock (sync: lib/useVaultSync)
   types.ts seed.ts   AppData model; demo data
   components/
-    Workspace.tsx    the app once unlocked; ALL data mutations, searchActions
+    Workspace.tsx    the app once unlocked; applies ALL data mutations, searchActions
     Board/Column/TaskCard   dnd-kit board, collapsible + compact columns
     TaskSheet.tsx    the open task (grows out of its card, edits save at once)
-    SubtaskList.tsx  the sheet's checklist
+    SubtaskList.tsx  the sheet's checklist (+ SubtaskBar)
     TopBar/Sidebar/SidebarMensa/TodayPanel/CalendarView/MensaView
-    SettingsDialog   General, Global links, per-semester courses/links,
-                     import/export (ImportDialog = embedded paste form)
+    SettingsDialog   shell + settings/ (a pane per file: General, Tasks,
+                     Semester, LinkList); ImportDialog = embedded paste form
     SecurityDialog   password, lock, sign out, delete; HistoryDialog: versions
     SearchBar.tsx    renders src/search results; keyboard + chip state
     RichInput.tsx    the bar's contenteditable (tokens, ghost, slots)
@@ -46,15 +46,20 @@ src/
     Island.tsx       dynamic island behind the bar
     VaultGate.tsx    sign-in / sign-up
     Select/DatePicker/ColorPicker/VolumeSlider/Switch   custom controls
+    Modal IconButton Field Popover Dot CoursePill   shared parts
     Markdown.tsx     inline markdown (React nodes only)
     Icons.tsx        inline SVG icons (add to PATHS)
   search/            index.ts (SOURCES, useSearch, scope, ghosts), types.ts,
                      tokens.ts, args.ts, prefill.ts (openSearchWith), calc.ts,
                      score.ts, mensaQuery.ts, commands/ (+ slots.ts, shared),
                      sources/ (one file per source)
-  jobs/              store.ts, ui.tsx, index.ts (KINDS); kinds: timer, focus,
-                     notice, taskNotice, undo, sync, overdue
+  jobs/              store.ts, ui.tsx, index.ts (KINDS), colors.ts (ISLAND),
+                     entries.ts (order/squares), chimes.ts (ring/schedule);
+                     kinds: timer, focus, notice, taskNotice, undo, sync,
+                     overdue, conflict
   lib/
+    useVaultSync.ts sync core: session, local cache, autosave, pull, conflicts
+    dataOps.ts       pure AppData -> AppData steps (Workspace applies them)
     crypto.ts        ALL browser crypto (keys, bundle, seal/open)
     chain.ts         verify + decrypt chain runs, ChainBreakError
     vault.ts keycache.ts   localStorage state; session key cache (never KEK)
@@ -63,7 +68,8 @@ src/
     tasks.ts subtasks.ts   createTask() defaults; subtask helpers
     dateParse.ts dates.ts duration.ts sort.ts
     importParse.ts exportTasks.ts importPrompt.ts
-    links.ts mensa.ts chime.ts confetti.ts usePopover.ts debug.ts
+    links.ts mensa.ts chime.ts confetti.ts debug.ts text.ts cx.ts
+    hooks: useEscape useOutsideClick useTimeout useTheme usePopover
 shared/              protocol.ts (wire format for browser AND worker), mensa.ts
 worker/              index.ts (router, CSRF), http.ts, auth.ts, vault.ts,
                      mensa.ts (24 h D1-cached feed), ratelimit.ts, migrations/
@@ -83,15 +89,17 @@ docs/                design notes (timetable.md is planned, backlog.md shipped)
   HMAC(SERVER_SECRET, authKey)) and `KEK` (wraps DEK + signing key). Password
   change re-wraps and revokes other sessions; data is never re-encrypted.
   Changing a derivation breaks every account: version it.
-- **Mutations** only in `Workspace.tsx` via `update()` (wraps `setData`).
-  Autosave in `App.tsx` is debounced 600 ms, paused during drags
-  (`onDraggingChange`), diffs against `baseRef`, encrypts only the change.
-  Keep `persistLocal()` before every push (`study-kanban.state.<userId>`
-  holds encrypted `base` + unsynced `current`).
+- **Mutations** only in `Workspace.tsx` via `update()` (wraps `setData`); the
+  pure `AppData -> AppData` steps live in `lib/dataOps.ts` and only Workspace
+  calls them. Autosave (`lib/useVaultSync.ts`) is debounced 600 ms, paused
+  during drags (`onDraggingChange`), diffs against `baseRef`, encrypts only
+  the change. Keep `persistLocal()` before every push
+  (`study-kanban.state.<userId>` holds encrypted `base` + unsynced `current`).
 - **Concurrency.** `headRef` = `{seq, hash}`; push is `seq+1` with
   `prevHash = hash`. A 409 brings the newer entries (or the client fetches
   them); disjoint edits auto-merge; overlaps, rollbacks/forks and integrity
-  failures raise the banner (`ConflictInfo.reason`) and pause autosave/pull.
+  failures raise the `conflict` island job (`ConflictInfo.reason`) and pause
+  autosave/pull. All of this is `useVaultSync`; `App` only supplies accounts.
   Never silently overwrite. Pull-on-focus skips if a pull runs or the head was
   seen under `PULL_MIN_INTERVAL_MS` ago.
 - **D1.** Vault GET/PUT authenticate inside their batch (`batchedSession`,
@@ -112,14 +120,22 @@ docs/                design notes (timetable.md is planned, backlog.md shipped)
   automatically; the user pulls). Sort: open, backlog, done, old. `Board`
   shows unknown statuses in To do.
 - **UI.** No native dropdowns/date inputs/checkboxes: `Select`, `DatePicker`,
-  `ColorPicker`, `Switch` (popovers share `usePopoverAnchor`, capture phase).
-  Icons only in `Icons.tsx`. Styles in `src/index.css`, BEM-ish, themed via
-  CSS variables (`:root` / `[data-theme='dark']`). Descriptions via
-  `Markdown.tsx`, never `dangerouslySetInnerHTML`; its links stop propagation.
+  `ColorPicker`, `Switch` (popovers are `Popover` + `usePopoverAnchor`, capture
+  phase). Reuse before writing JSX: `Modal`/`ModalHead` (dialogs, Esc, label),
+  `IconButton` (icon-only buttons), `Field` (labelled input), `Dot`,
+  `CoursePill`, `Select`; hooks `useEscape`, `useOutsideClick`, `useTimeout`.
+  Icons only in `Icons.tsx` (exceptions: the live timer ring `TimerGlyph`;
+  `Logo` is `public/favicon.svg`). Styles in `src/index.css`, BEM-ish, every
+  color/radius/font size from a variable (`:root` / `[data-theme='dark']`;
+  `--urgent` follows `data-deadline`); shared bases (`.ghost-btn`, `.popover`,
+  `.dot`) before per-component copies. Inline `style` only for runtime values
+  (course colors, positions, progress). Descriptions via `Markdown.tsx`, never
+  `dangerouslySetInnerHTML`; its links stop propagation.
 - **Import/export.** Format in the README, parsed by `lib/importParse.ts`;
   `lib/exportTasks.ts` must stay parseable by it (extend and test both).
   `course:` maps to an existing course only on strong matches (score >= 65).
-- **Dates** only through `lib/dateParse.ts` (`parseDateAt` / `parseDateText`).
+- **Dates** only through `lib/dateParse.ts` (`parseDateAt` / `parseDateText`,
+  `fromISO` / `toLocalISO` / `shiftISO`) and `lib/dates.ts` (`daysUntil`, deadline state).
 
 ## Search bar
 
@@ -159,7 +175,8 @@ behavior is in `src/search`.
 ## Island (background jobs)
 
 Any status, notice, progress or confirmation goes through the island; don't
-build a toast, banner or ad-hoc popup.
+build a toast, banner or ad-hoc popup. (The lock screen has no island: its
+notice and form errors stay inline there, as do a dialog's field errors.)
 
 - **Model.** A job is `{id, kind, state}` (`jobs/store.ts`). A `JobKind` has
   `view(state, now)` (folded glyph + text, colour, ARIA label, `ticking`,
@@ -167,13 +184,15 @@ build a toast, banner or ad-hoc popup.
   (`state`, `now`, `job.update/end/fold`; shell ≥ 70 px). Build expanded
   content from `jobs/ui.tsx` (`IslandButton(s)`, `IslandClock`,
   `IslandMessage`). App data via `useJobApp()` (tasks, courses, openTask,
-  updateTask, setDeadlines, retrySync); persisted jobs store ids only. New
-  job: a kind in `src/jobs`, added to `KINDS`, started from an action.
+  updateTask, setDeadlines, retrySync, resolveConflict); persisted jobs store
+  ids only. Colors come from `ISLAND` (CSS tokens). New job: a kind in
+  `src/jobs`, added to `KINDS`, started from an action, or kept alive by app
+  state with `useStatusJob` (sync trouble, conflict).
 - **Entering** (`startJob(kind, state, { show })`, or `notify()`): `folded`
   for background work (timers, focus); `expanded` for urgent feedback on what
   you just did (undo, task created); `announce` for things to notice (offline:
   opens when nothing is expanded and search is unfocused, folds after
-  `ANNOUNCE_MS` unless hovered).
+  `ANNOUNCE_MS` unless hovered; sync trouble, conflict).
 - **Behavior.** Front job = expanded, else finished, else highest `priority`,
   newest first; others are squares beside the bar (`bringToFront`). Ticks
   every 250 ms while `ticking`; chimes 3× on `finished` (`nextChime` is

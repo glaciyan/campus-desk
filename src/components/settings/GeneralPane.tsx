@@ -6,6 +6,9 @@ import VolumeSlider from '../VolumeSlider';
 import { SettingGroup, SettingRow } from './SettingRow';
 import type { SettingsProps } from './props';
 
+/** The pause between the pick-up and the drop sound of the preview. */
+const DROP_PREVIEW_DELAY_MS = 400;
+
 function CardSoundsSwitch() {
   const [on, set] = useState(getCardSounds);
   return (
@@ -18,7 +21,7 @@ function CardSoundsSwitch() {
         if (!next) return;
         // Turning them on plays what they sound like: a pick-up, then the drop.
         cardSound('pick', true);
-        setTimeout(() => cardSound('drop', true), 400);
+        setTimeout(() => cardSound('drop', true), DROP_PREVIEW_DELAY_MS);
       }}
     />
   );
