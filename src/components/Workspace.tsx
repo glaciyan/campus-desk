@@ -210,6 +210,16 @@ export default function Workspace({
     toggleTheme: onToggleTheme,
     openGuide: () => setGuideOpen(true),
     lock: account.onLock,
+    signOut: account.onSignOut,
+    deleteTask: (id) => deleteTask(id),
+    archiveDone: () => archiveDone(),
+    sendToBacklog: () => sendToBacklog(),
+    deleteArchived: () => deleteOldTasks(),
+    sortColumn: (status) => update((d) => ops.sortColumnByDeadline(d, status)),
+    exportTasks: () => downloadTasks(data),
+    openSettings: () => setSettingsOpen(true),
+    openAccount: () => setSecurityOpen(true),
+    openHistory: history ? () => setHistoryOpen(true) : undefined,
     openMensa: (date) => {
       setMensaDate(date);
       setView('mensa');
@@ -281,7 +291,7 @@ export default function Workspace({
     id: 'sort-deadline',
     label: 'Sort by deadline',
     icon: 'sort',
-    onRun: () => update((d) => ops.sortColumnByDeadline(d, status)),
+    onRun: () => searchActions.sortColumn(status),
   });
 
   // Declutters To do: undated tasks and ones due more than two weeks out go
@@ -435,9 +445,9 @@ export default function Workspace({
           courseById={courseById}
           onOpenTask={openTask}
           onOpenMensa={searchActions.openMensa}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onOpenSecurity={() => setSecurityOpen(true)}
-          onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
+          onOpenSettings={searchActions.openSettings}
+          onOpenSecurity={searchActions.openAccount}
+          onOpenHistory={searchActions.openHistory}
         />
         <div className="app__body">
           <TopBar
@@ -452,7 +462,6 @@ export default function Workspace({
                 courseById={courseById}
                 actions={searchActions}
                 app={{ view, theme }}
-                onOpenSettings={() => setSettingsOpen(true)}
               />
             }
           />
@@ -517,7 +526,7 @@ export default function Workspace({
             onLock={account.onLock}
             courses={activeSemesterCourses}
             onImportTasks={importTasks}
-            onExport={() => downloadTasks(data)}
+            onExport={searchActions.exportTasks}
             onClose={() => setSettingsOpen(false)}
             onActivateSemester={activateSemester}
             onAddSemester={addSemester}

@@ -29,7 +29,7 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'Commands',
-    text: 'Type a command and a space: task, done, doing, reopen, backlog, move, timer, focus. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab (or a click on a suggestion) fills it and opens the next one.',
+    text: 'Type a command and a space: task, done, doing, reopen, backlog, move, delete, timer, focus. The word becomes a pill and its first argument opens as a box with the cursor in it; Tab (or a click on a suggestion) fills it and opens the next one.',
     example: 'task ',
     keywords: 'command pill verb slot argument',
   },
@@ -46,6 +46,13 @@ const TOPICS: Topic[] = [
     example: 'done tutorial',
     tokens: [pill(commandPill('done', 'done')), input('task', 'task', 'tutorial')],
     keywords: 'finish complete start status update doing reopen pull backlog later someday',
+  },
+  {
+    title: 'Delete a task',
+    text: 'delete (or remove, trash), then part of the task name. Enter deletes the best match; the island shows Undo.',
+    example: 'delete tutorial',
+    tokens: [pill(commandPill('delete', 'delete')), input('task', 'task', 'tutorial')],
+    keywords: 'remove trash erase undo',
   },
   {
     title: 'Move a deadline',
@@ -101,9 +108,9 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'App commands',
-    text: 'Switch view with kanban, calendar or mensa. Also dark, light and lock.',
+    text: 'Switch view with kanban, calendar or mensa. Also dark, light, lock, sign out, settings, account, history, export, sort, archive and delete archived: everything the buttons do.',
     example: 'calendar',
-    keywords: 'view theme dark light lock calendar kanban',
+    keywords: 'view theme dark light lock calendar kanban settings account history export sort archive sign out delete',
   },
   {
     title: 'Keys',

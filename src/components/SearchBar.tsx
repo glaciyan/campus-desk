@@ -19,7 +19,6 @@ interface Props {
   courseById: Map<string, Course>;
   actions: SearchActions;
   app: SearchAppState;
-  onOpenSettings: () => void;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -38,7 +37,7 @@ function isTyping(target: EventTarget | null): boolean {
  *
  * Cmd/Ctrl+K or "/" focuses it from anywhere.
  */
-export default function SearchBar({ links, semesters, activeSemesterId, tasks, courseById, actions, app, onOpenSettings }: Props) {
+export default function SearchBar({ links, semesters, activeSemesterId, tasks, courseById, actions, app }: Props) {
   const [tokens, setRawTokens] = useState<Token[]>([]);
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -280,7 +279,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
                 className="btn btn--medium"
                 onClick={() => {
                   setOpen(false);
-                  onOpenSettings();
+                  actions.openSettings();
                 }}
               >
                 <Icon name="sliders" size={13} />

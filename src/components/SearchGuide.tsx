@@ -131,7 +131,7 @@ const SECTIONS: Section[] = [
       <>
         <p>
           Type a command word and a space (or a comma): <code>task</code>, <code>done</code>, <code>doing</code>,{' '}
-          <code>reopen</code>, <code>backlog</code>, <code>move</code>, <code>timer</code>, <code>focus</code>. The word becomes a <strong>command pill</strong> and its first argument
+          <code>reopen</code>, <code>backlog</code>, <code>move</code>, <code>delete</code>, <code>timer</code>, <code>focus</code>. The word becomes a <strong>command pill</strong> and its first argument
           opens as a <strong>box</strong>: a tinted input with the cursor inside and a placeholder (<em>Title</em>,{' '}
           <em>course</em>, <em>task</em>) while empty. The bar then only shows that command: one preview row with what{' '}
           <kbd>Enter</kbd> will do, and suggestions for the open box. Dashed slots after it name the arguments still
@@ -268,6 +268,10 @@ const SECTIONS: Section[] = [
           other matches are listed below. With the box empty, the list only picks a task (Enter fills it in, a second
           Enter applies it). Marking a task done celebrates as usual.
         </p>
+        <h3>Delete</h3>
+        <div className="guide__table">
+          <Ex code="delete tutorial">Also <code>remove</code>, <code>trash</code>. Deletes the best matching task; the island offers Undo.</Ex>
+        </div>
         <h3>Deadline</h3>
         <div className="guide__table">
           <Ex code="move tutorial ⇥ friday">Also <code>postpone</code>, <code>reschedule</code>. Any date from the adding section.</Ex>
@@ -339,6 +343,13 @@ const SECTIONS: Section[] = [
           <Ex code="kanban · calendar · mensa">Switch the view. The current view is hidden.</Ex>
           <Ex code="dark · light">Switch the theme. Hidden when it is already active.</Ex>
           <Ex code="lock">Clears the vault key from this device; your password is needed next time.</Ex>
+          <Ex code="sign out">Removes this account from the device (asks first if edits have not reached the server).</Ex>
+          <Ex code="settings · account · history">Open the settings, the account dialog or the version history (not offered in local-only builds).</Ex>
+          <Ex code="export">Downloads every task as text you can import again.</Ex>
+          <Ex code="sort todo">Sorts a column by deadline: one row per column.</Ex>
+          <Ex code="archive">Moves every Done task to Old. Hidden when there is none.</Ex>
+          <Ex code="send later tasks to backlog">Undated To do tasks and ones due in over 2 weeks go to the Backlog.</Ex>
+          <Ex code="delete archived">Deletes every archived task (Undo in the island). Hidden when there is none.</Ex>
         </div>
         <p>
           Each word you type must start one of the command's keywords, so <code>cal</code> or <code>tab</code> is enough.
