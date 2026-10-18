@@ -441,7 +441,7 @@ export default function SearchGuide({ onClose }: { onClose: () => void }) {
   const groups = [...new Set(SECTIONS.map((s) => s.group))];
 
   return (
-    <Modal onClose={onClose} className="modal--wide linkman">
+    <Modal onClose={onClose} label="Search guide" className="modal--wide linkman">
       <aside className="linkman__side">
         <h2 className="linkman__title">Search guide</h2>
         {groups.map((group) => (

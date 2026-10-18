@@ -3,6 +3,7 @@ import { toLocalISO, inDays } from '../../lib/dateParse';
 import { STATUS_LABELS, type Task } from '../../types';
 import { statusDot } from '../commands/shared';
 import type { SearchContext, SearchSource } from '../types';
+import { plural } from '../../lib/text';
 
 /**
  * `overdue`, `today`, `this week`, `todo`, `doing`, `backlog`, `done`, `old`, `open`:
@@ -47,15 +48,13 @@ function find(ctx: SearchContext) {
 /** True when the query is one of the count keywords (the plain task search steps aside). */
 export const isCountQuery = (ctx: SearchContext) => find(ctx) !== null;
 
-const plural = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`;
-
 export const countsSource: SearchSource = {
   id: 'counts',
   chip: 'edit',
   title: (ctx) => find(ctx)?.count.title ?? 'Tasks',
   answer: (ctx) => {
     const hit = find(ctx);
-    return hit ? plural(hit.tasks.length) : null;
+    return hit ? plural(hit.tasks.length, 'task') : null;
   },
   search(ctx) {
     const hit = find(ctx);

@@ -62,7 +62,7 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
   };
 
   return (
-    <Modal onClose={onClose} className="modal--wide">
+    <Modal onClose={onClose} label="Version history" className="modal--wide">
       <ModalHead title="Version history" onClose={onClose} />
       <p className="account__info">
         Every saved change, newest first. Restoring a version saves it as a new change, so

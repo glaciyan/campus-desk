@@ -51,7 +51,7 @@ export default function SettingsDialog(props: SettingsProps) {
   };
 
   return (
-    <Modal onClose={onClose} className="modal--wide linkman">
+    <Modal onClose={onClose} label="Settings" className="modal--wide linkman">
       <aside className="linkman__side">
         <h2 className="linkman__title">Settings</h2>
         <div className="linkman__group">{navItem('general', 'sliders', 'General')}</div>

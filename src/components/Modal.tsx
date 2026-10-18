@@ -3,12 +3,12 @@ import { cx } from '../lib/cx';
 import { useEscape } from '../lib/useEscape';
 import IconButton from './IconButton';
 
-/** A dialog over a dimmed backdrop; a click outside or Escape closes it. `className` adds modifiers to `.modal`. */
-export default function Modal({ onClose, className, children }: { onClose: () => void; className?: string; children: ReactNode }) {
+/** A dialog over a dimmed backdrop; a click outside or Escape closes it. `label` names it for screen readers, `className` adds modifiers to `.modal`. */
+export default function Modal({ onClose, label, className, children }: { onClose: () => void; label: string; className?: string; children: ReactNode }) {
   useEscape(onClose);
   return (
     <div className="modal__backdrop" onMouseDown={onClose}>
-      <div className={cx('modal', className)} onMouseDown={(e) => e.stopPropagation()}>
+      <div className={cx('modal', className)} role="dialog" aria-modal="true" aria-label={label} onMouseDown={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>

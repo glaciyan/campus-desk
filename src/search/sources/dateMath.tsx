@@ -2,6 +2,7 @@ import { inDays, parseDateText, shiftISO } from '../../lib/dateParse';
 import { daysUntil } from '../../lib/dates';
 import { dateLabel } from '../tokens';
 import { answerSource } from './answer';
+import { plural } from '../../lib/text';
 
 /**
  * Date quick answers, shown as a gray chip after the text:
@@ -13,10 +14,6 @@ import { answerSource } from './answer';
  */
 
 const UNIT_DAYS: Record<string, number> = { d: 1, day: 1, days: 1, w: 7, week: 7, weeks: 7, month: 30, months: 30 };
-
-function plural(n: number, unit: string) {
-  return `${n} ${unit}${n === 1 ? '' : 's'}`;
-}
 
 function dateAnswer(query: string): string | null {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');

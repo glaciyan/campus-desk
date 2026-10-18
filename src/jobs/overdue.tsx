@@ -8,6 +8,7 @@ import { ISLAND } from './colors';
 import { startJob, useJobApp, type JobKind } from './store';
 import { IslandButton, IslandButtons } from './ui';
 import Dot from '../components/Dot';
+import { plural } from '../lib/text';
 
 /**
  * Once a day, after unlocking with tasks whose cards are red (overdue) or
@@ -26,8 +27,6 @@ interface OverdueState {
 }
 
 const LISTED = 3;
-
-const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /** "1 overdue, 2 due soon" */
 function summary(overdue: number, soon: number): string {

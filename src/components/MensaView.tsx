@@ -1,13 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import type { DietKey, MensaDay, MensaDish, MensaMenu } from '../../shared/mensa';
 import { ISLAND, notify } from '../jobs';
+import { DAY_MS } from '../lib/dates';
 import { berlinToday, useMensa } from '../lib/mensa';
 import DietIcon, { DIET_ORDER } from './DietIcon';
 import CoursePill from './CoursePill';
 import IconButton from './IconButton';
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
-const DAY_MS = 86_400_000;
 
 // Dates are plain yyyy-mm-dd strings in Europe/Berlin; calendar math runs in UTC.
 const toUtc = (date: string) => new Date(`${date}T00:00:00Z`).getTime();

@@ -187,9 +187,7 @@ async function sessionRowUser(env: Env, hash: string, row: SessionRow | null, no
  * result to `user()`, which returns the user or throws 401.
  */
 export async function batchedSession(request: Request, env: Env) {
-  const token = readSessionToken(request);
-  if (!token) throw new HttpError(401, 'unauthenticated');
-  const hash = await sessionHash(env, token);
+  const { hash } = await readSession(request, env);
   const now = Date.now();
   return {
     hash,
@@ -200,10 +198,15 @@ export async function batchedSession(request: Request, env: Env) {
   };
 }
 
-async function requireSession(request: Request, env: Env) {
+/** The request's session cookie and its hash; 401 without one. */
+async function readSession(request: Request, env: Env) {
   const token = readSessionToken(request);
   if (!token) throw new HttpError(401, 'unauthenticated');
-  const hash = await sessionHash(env, token);
+  return { token, hash: await sessionHash(env, token) };
+}
+
+async function requireSession(request: Request, env: Env) {
+  const { token, hash } = await readSession(request, env);
   const row = await env.DB.prepare(SESSION_ROW_SQL).bind(hash).first<SessionRow>();
   if (!row) throw new HttpError(401, 'unauthenticated');
   const user = await sessionRowUser(env, hash, row, Date.now());
@@ -406,17 +409,23 @@ export async function logout(request: Request, env: Env): Promise<Response> {
   return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(request, '', 0) });
 }
 
+/** A signed-in request that also proves the password (`authKey` in the body), for changes only the owner may make. */
+async function requireOwner(request: Request, env: Env) {
+  const authed = await requireUser(request, env);
+  const body = await readJson(request, SMALL_BODY);
+  const user = await loadUser(env, 'id', authed.id);
+  if (!user) throw new HttpError(401, 'unauthenticated');
+  await checkPassword(request, env, user, readAuthKey(body.authKey));
+  return { authed, user, body };
+}
+
 /**
  * POST /api/auth/password { authKey, newAuthKey, salt, iterations, keyBundle }
  * Re-wraps the same vault keys under a new password; data is untouched.
  * Every other session of the account is signed out.
  */
 export async function changePassword(request: Request, env: Env): Promise<Response> {
-  const authed = await requireUser(request, env);
-  const body = await readJson(request, SMALL_BODY);
-  const user = await loadUser(env, 'id', authed.id);
-  if (!user) throw new HttpError(401, 'unauthenticated');
-  await checkPassword(request, env, user, readAuthKey(body.authKey));
+  const { authed, user, body } = await requireOwner(request, env);
   const creds = await readCredentials(env, body, 'newAuthKey');
   await env.DB.batch([
     env.DB.prepare(
@@ -444,11 +453,7 @@ export async function changePassword(request: Request, env: Env): Promise<Respon
 
 /** POST /api/auth/delete { authKey } — removes the account and all its data. */
 export async function deleteAccount(request: Request, env: Env): Promise<Response> {
-  const authed = await requireUser(request, env);
-  const body = await readJson(request, SMALL_BODY);
-  const user = await loadUser(env, 'id', authed.id);
-  if (!user) throw new HttpError(401, 'unauthenticated');
-  await checkPassword(request, env, user, readAuthKey(body.authKey));
+  const { user } = await requireOwner(request, env);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM vault_entries WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),

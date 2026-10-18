@@ -73,7 +73,7 @@ export default function SecurityDialog({ account, onClose }: Props) {
   };
 
   return (
-    <Modal onClose={onClose}>
+    <Modal onClose={onClose} label="Account">
       <ModalHead title="Account" onClose={onClose} />
 
       <div className="account__who">

@@ -50,11 +50,10 @@ import {
 import { applyDelta, diffAppData } from '../lib/sync';
 import { inDays } from '../lib/dateParse';
 import { wakeAudio } from '../lib/chime';
+import { plural } from '../lib/text';
 
 const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', calendar: 'Calendar', mensa: 'Mensa' };
 
-
-const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /** “Read ch 5”, “Tutorial 3” and 2 more */
 function titles(tasks: Task[]): string {
