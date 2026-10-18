@@ -339,10 +339,6 @@ button {
   z-index: 20;
 }
 
-.topbar__actions {
-  justify-content: flex-end;
-}
-
 .topbar__title {
   display: flex;
   flex-direction: column;
@@ -369,13 +365,6 @@ button {
   margin: 1px 0 0;
   font-size: 12px;
   color: var(--muted);
-}
-
-.topbar__actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 
 .icon-btn {
@@ -751,19 +740,6 @@ button {
   background: var(--hover);
 }
 
-.modal__hint {
-  color: var(--amber);
-  font-size: 12.5px;
-  margin: 0 0 8px;
-}
-
-.modal__foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 16px;
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -826,86 +802,12 @@ button {
   gap: 12px;
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* ---------- course manager ---------- */
 
 .manager {
   display: grid;
   grid-template-columns: 230px 1fr;
   gap: 18px;
-}
-
-.manager__semesters {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-right: 1px solid var(--border);
-  padding-right: 16px;
-}
-
-.manager__semester {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  border-radius: 8px;
-  padding: 6px 8px;
-}
-
-.manager__semester--selected {
-  background: var(--accent-soft);
-}
-
-.manager__semester-name {
-  background: none;
-  border: none;
-  text-align: left;
-  padding: 4px;
-  color: var(--text);
-  flex: 1;
-  font-size: 13.5px;
-}
-
-.manager__semester-actions {
-  display: flex;
-  align-items: center;
-}
-
-.manager__add {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.manager__add input {
-  flex: 1;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 7px 10px;
-  min-width: 0;
-  font-size: 13px;
-}
-
-.manager__add input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.manager__courses-head {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 12px;
 }
 
 .manager__semester-title {
@@ -924,50 +826,10 @@ button {
   border-bottom-color: var(--accent);
 }
 
-.manager__course-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.manager__course {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 10px;
-}
-
-.manager__course input {
-  flex: 1;
-  background: none;
-  border: none;
-  border-bottom: 1px solid transparent;
-  color: var(--text);
-  padding: 2px 0;
-  min-width: 0;
-  font-size: 13.5px;
-}
-
-.manager__course input:focus {
-  outline: none;
-  border-bottom-color: var(--accent);
-}
-
 .manager__course-count {
   color: var(--muted);
   font-size: 12px;
   white-space: nowrap;
-}
-
-.manager__course-empty {
-  color: var(--faint);
-  font-size: 13px;
 }
 
 /* ---------- responsive ---------- */
@@ -992,12 +854,6 @@ button {
 
   .manager {
     grid-template-columns: 1fr;
-  }
-
-  .manager__semesters {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    padding: 0 0 12px;
   }
 }
 
@@ -1302,10 +1158,6 @@ button {
 }
 
 /* delete action in the edit dialog footer */
-
-.modal__foot .btn--danger {
-  margin-right: auto;
-}
 
 /* ---------- vault gate ---------- */
 
@@ -1656,19 +1508,6 @@ button {
 
 .card__desc strong {
   font-weight: 600;
-}
-
-.field__hint {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--faint);
-}
-
-.field__hint code {
-  background: var(--hover);
-  border-radius: 4px;
-  padding: 0 4px;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
 /* ---------- collapsed columns / Old archive ---------- */
@@ -2236,20 +2075,6 @@ button {
   color: var(--accent);
 }
 
-.finder__pin {
-  flex: none;
-  max-width: 40%;
-  padding: 3px 9px;
-  border-radius: 7px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* The bar's leading icon: search, or the active command's icon. */
 .finder__lead {
   flex: none;
@@ -2468,11 +2293,6 @@ button {
   min-width: 0;
 }
 
-.finder__pin--course {
-  background: color-mix(in srgb, var(--course-color) 16%, transparent);
-  color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
-}
-
 .finder__editor {
   flex: 1;
   min-width: 0;
@@ -2667,7 +2487,6 @@ button {
   flex: none;
 }
 
-.finder__chip,
 .finder__tag {
   display: inline-flex;
   align-items: center;
@@ -3458,10 +3277,6 @@ button {
   border-radius: 10px;
 }
 
-.linkman__list--spaced {
-  margin-top: 18px;
-}
-
 .linkman__list--spaced-below {
   margin-bottom: 12px;
 }
@@ -3545,10 +3360,6 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .topbar__actions {
-    justify-content: flex-start;
-  }
-
   .modal.linkman {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
@@ -3573,14 +3384,6 @@ button {
   font-size: 20px;
   font-weight: 700;
   min-width: 0;
-}
-
-
-.linkman__semester-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
 }
 
 .linkman__add {
@@ -3642,10 +3445,6 @@ button {
 
 .linkman__group-title + .linkman__hint {
   margin-top: -2px;
-}
-
-.linkman__semester-bar {
-  margin: 10px 10px 0;
 }
 
 .linkman__side-add {
@@ -3784,10 +3583,6 @@ button {
   background: #8e8e93;
 }
 
-.linkman__nav-icon--global {
-  background: #0a84ff;
-}
-
 .linkman__nav-icon--semester {
   background: #f98012;
 }
@@ -3810,7 +3605,6 @@ button {
 .field input,
 .field select,
 .field textarea,
-.manager__add input,
 .linkman__input,
 .import-textarea,
 .finder__bar,
@@ -3822,7 +3616,6 @@ button {
 .field input:focus,
 .field select:focus,
 .field textarea:focus,
-.manager__add input:focus,
 .linkman__input:focus,
 .import-textarea:focus,
 .datepicker__trigger:focus-visible,
