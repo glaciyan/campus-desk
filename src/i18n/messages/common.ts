@@ -36,8 +36,8 @@ export default defineMessages(
   {
     'status.backlog': 'Backlog',
     'status.todo': 'To-do',
-    'status.in_progress': 'Heute in Arbeit',
-    'status.done': 'Erledigt',
+    'status.in_progress': 'Doing Today',
+    'status.done': 'Fertig',
     'status.old': 'Archiv',
 
     'view.kanban': 'Kanban',
