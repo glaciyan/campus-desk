@@ -1,5 +1,6 @@
 import type { Status } from '../types';
 import { parseDateText } from './dateParse';
+import { parseSubtaskLine } from './subtasks';
 
 /**
  * Import format: one task per line.
@@ -15,6 +16,8 @@ import { parseDateText } from './dateParse';
  *   `16 oct`, `24.10.` (see dateParse.ts).
  * - `status:` todo / doing / in-progress / done / backlog (default todo).
  * - `desc:` description (aliases: `description:`, `notes:`).
+ * - `sub:` subtasks separated by `;`, done ones prefixed `[x]`
+ *   (alias `subtasks:`); may repeat.
  * - Blank lines and lines starting with `#` are ignored.
  */
 
@@ -25,6 +28,7 @@ export interface ParsedTask {
   deadline: string; // '' or yyyy-mm-dd
   status: Status;
   course: string; // raw course name, '' = use default course
+  subtasks: { title: string; done: boolean }[];
 }
 
 export interface ParseError {
@@ -81,6 +85,7 @@ export function parseImport(text: string): ParseResult {
     let deadline = '';
     let status: Status = 'todo';
     let description = '';
+    const subtasks: ParsedTask['subtasks'] = [];
     let invalid = false;
 
     for (const part of parts.slice(1)) {
@@ -128,17 +133,22 @@ export function parseImport(text: string): ParseResult {
         status = resolved;
       } else if (key === 'desc' || key === 'description' || key === 'notes') {
         description = value;
+      } else if (key === 'sub' || key === 'subtasks') {
+        for (const item of value.split(';')) {
+          const parsed = parseSubtaskLine(item);
+          if (parsed) subtasks.push(parsed);
+        }
       } else {
         errors.push({
           line: lineNumber,
-          reason: `unknown key "${key}" (use semester / course / due / status / desc)`,
+          reason: `unknown key "${key}" (use semester / course / due / status / desc / sub)`,
         });
         invalid = true;
         break;
       }
     }
 
-    if (!invalid) tasks.push({ title, semester, description, deadline, status, course });
+    if (!invalid) tasks.push({ title, semester, description, deadline, status, course, subtasks });
   });
 
   return { tasks, errors };

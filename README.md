@@ -56,6 +56,10 @@ accounts are device profiles and nothing is sent anywhere.
   weeks there (with undo). Nothing moves back by itself: due-soon and overdue
   backlog cards turn amber/red, show on the collapsed rail and in the daily
   nudge, which can pull them to To do
+- Subtasks: a small checklist inside a task (edit dialog). Open items are
+  small cards you can drag to reorder; checking one slides it down into a
+  Done section and saves at once. Cards show progress (`2/5`); finishing all
+  subtasks never moves the task itself
 - Airtable-style layout: collapsible sidebar with an Agenda (overdue, due
   today and Doing Today tasks) and today's Mensa menu, dark/light theme
 - Finder-style search bar (top centre, `/` or Ctrl/Cmd+K) that finds links,
@@ -179,6 +183,8 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
   `later` / `someday`), `done`, or `old`.
 - `desc:` description (aliases: `description:`, `notes:`). Supports inline
   markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs.
+- `sub:` subtasks separated by `;`; prefix done ones with `[x]`
+  (`sub: Exercise 1; [x] Read chapter 3`). Alias `subtasks:`; may repeat.
 - Blank lines and lines starting with `#` are ignored.
 - The `|` delimiter cannot appear inside values.
 - Any line with an error blocks the import and is reported with its line
@@ -192,7 +198,8 @@ the agent's answer into the import box. The prompt is built by
 
 The **Export** row on the same page downloads every task (across all
 semesters) as a file in this format, so exports can be re-imported. Export is
-slightly lossy: newlines become spaces, `|` becomes `¦`, and course colors and
+slightly lossy: newlines become spaces, `|` becomes `¦`, `;` in subtask titles
+becomes `,`, and course colors and
 task ids/order are not preserved.
 
 Example:

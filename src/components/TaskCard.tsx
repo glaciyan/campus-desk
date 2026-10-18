@@ -3,8 +3,10 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Course, Task } from '../types';
 import { deadlineState, formatDeadline, relativeDeadline } from '../lib/dates';
+import { subtaskProgress } from '../lib/subtasks';
 import Markdown from './Markdown';
 import Icon from './Icons';
+import { SubtaskBar } from './SubtaskList';
 
 interface CardProps {
   task: Task;
@@ -47,6 +49,8 @@ function SortableCard({ task, course, onEdit, compact, onPull }: CardProps) {
 
 export function CardView({ task, course, onEdit, overlay, compact, onPull }: CardProps) {
   const state = deadlineState(task.deadline, task.status);
+  const progress = subtaskProgress(task);
+  const progressLabel = progress && `${progress.done} of ${progress.total} subtasks done`;
 
   if (compact) {
     return (
@@ -62,6 +66,14 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
           style={course ? ({ '--course-color': course.color } as CSSProperties) : undefined}
         />
         <h3 className="card__title">{task.title}</h3>
+        {progress && (
+          <span
+            className={`card__sub-count${progress.done === progress.total ? ' card__sub-count--all' : ''}`}
+            aria-label={progressLabel ?? undefined}
+          >
+            {progress.done}/{progress.total}
+          </span>
+        )}
         {task.deadline && (
           <span className="card__date" data-deadline={state}>
             {formatDeadline(task.deadline)}
@@ -105,6 +117,18 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
         <p className="card__desc">
           <Markdown text={task.description} />
         </p>
+      )}
+      {progress && (
+        <div
+          className={`card__subtasks${progress.done === progress.total ? ' card__subtasks--all' : ''}`}
+          aria-label={progressLabel ?? undefined}
+        >
+          <Icon name="checklist" size={14} />
+          <SubtaskBar done={progress.done} total={progress.total} />
+          <span>
+            {progress.done}/{progress.total}
+          </span>
+        </div>
       )}
       {task.deadline && (
         <span className="card__deadline" data-deadline={state}>

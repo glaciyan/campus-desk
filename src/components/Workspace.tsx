@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import type { AppData, Course, Semester, Status, Task, View } from '../types';
+import type { AppData, Course, Semester, Status, Subtask, Task, View } from '../types';
 import { nextCourseColor, uid } from '../seed';
 import { fireConfettiAtCard } from '../lib/confetti';
 import Board from './Board';
@@ -23,6 +23,7 @@ import { exportTasks } from '../lib/exportTasks';
 import type { CoursePatch, NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
 import { createTask } from '../lib/tasks';
+import { addSubtasks, newSubtask, withSubtasks } from '../lib/subtasks';
 import { byDeadline } from '../lib/sort';
 import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
@@ -339,7 +340,7 @@ export default function Workspace({
       const newTasks = tasks.map((t, i) => {
         const semester = t.semester ? ensureSemester(t.semester) : active;
         const courseId = t.course ? ensureCourse(semester, t.course).id : '';
-        return createTask({
+        const task = createTask({
           title: t.title,
           description: t.description,
           deadline: t.deadline,
@@ -347,6 +348,7 @@ export default function Workspace({
           courseId,
           createdAt: created + i,
         });
+        return withSubtasks(task, addSubtasks([], t.subtasks.map((st) => newSubtask(st.title, st.done))));
       });
       return {
         ...d,
@@ -486,6 +488,9 @@ export default function Workspace({
     // column); the confetti fires there on the next paint.
     if (task.status === 'done' && prev?.status !== 'done') fireConfettiAtCard(task.id);
   };
+
+  const saveSubtasks = (id: string, subtasks: Subtask[]) =>
+    update((d) => ({ ...d, tasks: d.tasks.map((t) => (t.id === id ? withSubtasks(t, subtasks) : t)) }));
 
   const deleteTask = (id: string) => {
     const task = data.tasks.find((t) => t.id === id);
@@ -746,6 +751,7 @@ export default function Workspace({
               onDelete={deleteTask}
               onClose={() => setDialogTask(null)}
               onSave={saveTask}
+              onSubtasks={saveSubtasks}
             />
           </Suspense>
         )}

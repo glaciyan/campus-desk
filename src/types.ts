@@ -17,6 +17,13 @@ export type Semester = {
   courses: Course[];
 };
 
+/** A checklist item inside a task. Open items come first, then done ones. */
+export type Subtask = {
+  id: string;
+  title: string;
+  done: boolean;
+};
+
 export type Task = {
   id: string;
   title: string;
@@ -25,6 +32,8 @@ export type Task = {
   status: Status;
   courseId: string;
   createdAt: number;
+  /** Absent (never empty) when the task has no subtasks. */
+  subtasks?: Subtask[];
 };
 
 /**

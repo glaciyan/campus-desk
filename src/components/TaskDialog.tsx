@@ -5,12 +5,15 @@ import {
   STATUS_LABELS,
   type Course,
   type Status,
+  type Subtask,
   type Task,
 } from '../types';
 import { createTask } from '../lib/tasks';
+import { withSubtasks } from '../lib/subtasks';
 import Icon from './Icons';
 import DatePicker from './DatePicker';
 import Select from './Select';
+import SubtaskList from './SubtaskList';
 
 interface Props {
   task: Task | null;
@@ -20,6 +23,8 @@ interface Props {
   onDelete: (id: string) => void;
   onClose: () => void;
   onSave: (task: Task) => void;
+  /** An existing task's checklist saves at once, without Save. */
+  onSubtasks: (id: string, subtasks: Subtask[]) => void;
 }
 
 export default function TaskDialog({
@@ -30,12 +35,19 @@ export default function TaskDialog({
   onDelete,
   onClose,
   onSave,
+  onSubtasks,
 }: Props) {
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
   const [deadline, setDeadline] = useState(task?.deadline ?? initialDeadline);
   const [status, setStatus] = useState<Status>(task?.status ?? initialStatus);
   const [courseId, setCourseId] = useState(task?.courseId ?? '');
+  const [subtasks, setSubtasks] = useState<Subtask[]>(task?.subtasks ?? []);
+
+  const changeSubtasks = (next: Subtask[]) => {
+    setSubtasks(next);
+    if (task) onSubtasks(task.id, next);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -49,14 +61,17 @@ export default function TaskDialog({
     e.preventDefault();
     if (!title.trim()) return;
     onSave(
-      createTask({
-        ...(task && { id: task.id, createdAt: task.createdAt }),
-        title: title.trim(),
-        description: description.trim(),
-        deadline,
-        status,
-        courseId,
-      })
+      withSubtasks(
+        createTask({
+          ...(task && { id: task.id, createdAt: task.createdAt }),
+          title: title.trim(),
+          description: description.trim(),
+          deadline,
+          status,
+          courseId,
+        }),
+        subtasks
+      )
     );
     onClose();
   };
@@ -98,6 +113,8 @@ export default function TaskDialog({
           />
           <span className="field__hint">Markdown supported</span>
         </label>
+
+        <SubtaskList subtasks={subtasks} onChange={changeSubtasks} />
 
         <div className="field-row">
           <div className="field">

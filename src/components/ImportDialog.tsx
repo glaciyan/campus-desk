@@ -39,7 +39,7 @@ export default function ImportDialog({ courses, onImport }: Props) {
         One task per line:{" "}
         <code>
           Title | semester: Semester | course: Course | due: YYYY-MM-DD |
-          status: todo | desc: Notes
+          status: todo | desc: Notes | sub: Step 1; [x] Step 2
         </code>
         . Dates may also be <code>today</code> or <code>tomorrow</code>; status
         accepts <code>todo</code>, <code>doing</code>, <code>done</code> or{" "}

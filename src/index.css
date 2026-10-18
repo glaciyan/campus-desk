@@ -1959,6 +1959,268 @@ button {
   display: inline-flex;
 }
 
+/* ---------- subtasks ---------- */
+
+/* Thin progress bar (dialog head and card). */
+.subtask-bar {
+  flex: 1;
+  height: 4px;
+  min-width: 24px;
+  border-radius: 4px;
+  background: var(--column-bg);
+  overflow: hidden;
+}
+
+.subtask-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.subtask-bar--all > span {
+  background: var(--status-done);
+}
+
+.card__subtasks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.card__subtasks--all {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.card__sub-count {
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.card__sub-count--all {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.subtasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.subtasks__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.subtasks__count {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.subtasks__count--all {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.subtask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 6px 4px 2px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
+  animation: subtask-in 0.22s ease;
+  transition: border-color 0.15s ease, background-color 0.2s ease;
+}
+
+.subtask:hover {
+  border-color: var(--border-strong);
+}
+
+.subtask--dragging {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--shadow-pop);
+}
+
+/* Done items: flat and quiet, lined up with the open ones' checkboxes. */
+.subtask--done {
+  padding-left: 26px;
+  background: var(--card-foot);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.subtask__grip,
+.subtask__remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--faint);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.subtask__grip {
+  cursor: grab;
+  touch-action: none;
+}
+
+.subtask__remove:hover {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+.subtask:hover .subtask__grip,
+.subtask:hover .subtask__remove,
+.subtask__grip:focus-visible,
+.subtask__remove:focus-visible {
+  opacity: 1;
+}
+
+.subtask__check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--card-bg);
+  color: #fff;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.subtask__check:hover {
+  border-color: var(--status-done);
+  background: color-mix(in srgb, var(--status-done) 12%, transparent);
+}
+
+.subtask--done .subtask__check {
+  border-color: var(--status-done);
+  background: var(--status-done);
+}
+
+.subtask__check svg {
+  stroke-width: 3.2;
+}
+
+.subtask__title {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.subtask--done .subtask__title {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+
+.subtask__input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--panel);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+}
+
+.subtasks__add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 8px 0 26px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+  color: var(--faint);
+  cursor: text;
+}
+
+.subtasks__add:focus-within {
+  border-style: solid;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.subtasks__add input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.subtasks__add input::placeholder {
+  color: var(--faint);
+}
+
+.subtasks__done-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.subtasks__done-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+@keyframes subtask-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subtask {
+    animation: none;
+  }
+}
+
 .card--compact:hover .card__date,
 .card-slot:focus-visible .card__date,
 .card--compact:focus-within .card__date {
