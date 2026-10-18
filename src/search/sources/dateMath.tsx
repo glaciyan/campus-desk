@@ -1,8 +1,7 @@
-import Icon from '../../components/Icons';
 import { inDays, parseDateText, shiftISO } from '../../lib/dateParse';
 import { daysUntil } from '../../lib/dates';
 import { dateLabel } from '../tokens';
-import type { SearchContext, SearchSource } from '../types';
+import { answerSource } from './answer';
 
 /**
  * Date quick answers, shown as a gray chip after the text:
@@ -50,30 +49,4 @@ function dateAnswer(query: string): string | null {
   return null;
 }
 
-export const dateMathSource: SearchSource = {
-  id: 'date-math',
-  chip: 'copy',
-  title: () => 'Date',
-  answer: (ctx) => dateAnswer(ctx.query),
-  search(ctx: SearchContext) {
-    const answer = dateAnswer(ctx.query);
-    if (answer === null) return [];
-    return [
-      {
-        key: 'result',
-        score: 1,
-        icon: <Icon name="calendar" size={15} />,
-        title: answer,
-        preview: (
-          <span className="finder__result">
-            <span className="card__course finder__editor-chip finder__chip--gray">{answer}</span>
-            <span className="finder__sub">{ctx.query.trim()} · Enter copies the result</span>
-          </span>
-        ),
-        onSelect: () => {
-          void navigator.clipboard?.writeText(answer).catch(() => {});
-        },
-      },
-    ];
-  },
-};
+export const dateMathSource = answerSource('date-math', 'Date', 'calendar', (ctx) => dateAnswer(ctx.query));
