@@ -259,9 +259,42 @@ wrangler secret put INVITE_CODES    # comma-separated; sign-up is closed when un
 pnpm db:migrate:remote
 ```
 
-To ship changes:
+To ship changes by hand:
 
 ```sh
 pnpm build      # frontend into dist/
 pnpm deploy     # worker + dist/ static assets
 ```
+
+### GitHub Actions
+
+- `.github/workflows/deploy.yml` — every push to `main` (or a manual run):
+  install, typecheck, build, apply D1 migrations to production, `wrangler
+  deploy`. One prod deploy at a time; a running one is never cancelled.
+- `.github/workflows/preview.yml` — every push to any other branch: the same
+  checks, then a version of the separate `study-kanban-preview` Worker
+  (`[env.preview]` in `wrangler.toml`, own D1 database, own secrets) uploaded
+  under a per-branch alias, `https://<branch-slug>-study-kanban-preview.<subdomain>.workers.dev`.
+  The URL lands in the run summary. Previews never touch production data. The
+  job skips (stays green) while `CLOUDFLARE_API_TOKEN` is unset or the preview
+  D1 id is still the placeholder.
+
+Repository secrets (Settings → Secrets and variables → Actions):
+
+- `CLOUDFLARE_API_TOKEN` — account token with Workers Scripts: Edit, D1: Edit
+  and Account Settings: Read.
+- `CLOUDFLARE_ACCOUNT_ID` — the account id (dashboard sidebar).
+
+One-time preview setup:
+
+```sh
+pnpm exec wrangler d1 create study-kanban-preview
+# paste the printed database_id over REPLACE_WITH_PREVIEW_D1_ID in wrangler.toml
+pnpm db:migrate:preview
+pnpm build && pnpm deploy:preview   # creates the Worker (CI also does this if missing)
+pnpm exec wrangler secret put SERVER_SECRET --env preview  # NOT the production value
+pnpm exec wrangler secret put INVITE_CODES --env preview   # NOT the production codes
+```
+
+All previews share the preview database, and its migrations run on every
+preview push, so a branch migration lands there before it reaches `main`.

@@ -15,3 +15,20 @@ migrations_dir = "worker/migrations"
 #   SERVER_SECRET  >= 32 random chars; peppers auth verifiers and session
 #                  hashes. Never rotate it: every login depends on it.
 #   INVITE_CODES   comma-separated; sign-up is closed while unset.
+
+# Preview environment (`--env preview`): branch previews from CI. A separate
+# Worker and a separate D1 database, so previews never touch production vaults.
+# `main`, `compatibility_date` and `assets` are inherited from the top level;
+# bindings are not, so D1 is declared again. Secrets are per environment:
+# `wrangler secret put SERVER_SECRET --env preview` (and INVITE_CODES), with
+# values that differ from production.
+[env.preview]
+name = "study-kanban-preview"
+preview_urls = true
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "study-kanban-preview"
+# One-time: `pnpm exec wrangler d1 create study-kanban-preview`, paste its id.
+database_id = "REPLACE_WITH_PREVIEW_D1_ID"
+migrations_dir = "worker/migrations"
