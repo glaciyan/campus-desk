@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import Icon from './Icons';
 import Logo from './Logo';
+import Switch from './Switch';
 
 export type GateMode = 'signin' | 'signup';
 
@@ -142,11 +143,7 @@ export default function VaultGate({
         )}
 
         <label className="gate__keep">
-          <input
-            type="checkbox"
-            checked={keepSignedIn}
-            onChange={(e) => setKeepSignedIn(e.target.checked)}
-          />
+          <Switch checked={keepSignedIn} onChange={setKeepSignedIn} label="Keep me signed in on this device" />
           <span>Keep me signed in on this device</span>
         </label>
         {keepSignedIn && (
