@@ -849,11 +849,19 @@ button {
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: var(--shadow-pop);
-  transform-origin: 0 0;
   outline: none;
 }
 
-/* Grown out of its card by TaskSheet; this is the fallback when the card is not on screen. */
+/* The copy of a card that TaskSheet flies between the card and the sheet. */
+.card--ghost {
+  position: fixed;
+  z-index: 51;
+  margin: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* Fallback when the card is not on screen. */
 .sheet--pop {
   animation: modal-in 0.18s ease;
 }

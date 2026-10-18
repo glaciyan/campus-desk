@@ -29,9 +29,28 @@ function cardOf(id: string): HTMLElement | null {
   return el && el.getClientRects().length ? el : null;
 }
 
-/** The transform that lays `box` (positioned at `to`) over `from`; the sheet's origin is its top left. */
-function over(from: DOMRect, to: DOMRect): string {
-  return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
+/**
+ * Flies a copy of the card from one box to another above the backdrop (the
+ * real card stays where it is), fading it by `fade`; removed when it lands.
+ * The copy keeps the card's own layout and is only scaled, so it always
+ * reads as the card.
+ */
+function flyClone(card: HTMLElement, from: DOMRect, to: DOMRect, ms: number, fade: Keyframe[]): Promise<void> {
+  const base = card.getBoundingClientRect();
+  const ghost = card.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('data-task-id');
+  ghost.classList.add('card--ghost');
+  Object.assign(ghost.style, { left: `${base.left}px`, top: `${base.top}px`, width: `${base.width}px`, height: `${base.height}px` });
+  document.body.append(ghost);
+  const at = (r: DOMRect) =>
+    `translate(${r.left - base.left}px, ${r.top - base.top}px) scale(${r.width / base.width}, ${r.height / base.height})`;
+  ghost.animate(fade, { duration: ms, fill: 'forwards' });
+  return ghost
+    .animate([{ transform: at(from) }, { transform: at(to) }], { duration: ms, easing: 'cubic-bezier(0.2, 0.8, 0.25, 1)', fill: 'forwards' })
+    .finished.then(
+      () => ghost.remove(),
+      () => ghost.remove()
+    );
 }
 
 /** Grows a textarea to its content, so the sheet reads like the card. */
@@ -55,20 +74,12 @@ export default function TaskSheet({ task, courses, onPatch, onSubtasks, onDelete
   const descRef = useRef<HTMLTextAreaElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  // The card hidden while the sheet stands in for it.
-  const hidden = useRef<HTMLElement | null>(null);
   const closing = useRef(false);
 
   const course = courses.find((c) => c.id === task.courseId);
   const state = deadlineState(task.deadline, task.status);
 
-  const hide = (card: HTMLElement | null) => {
-    if (hidden.current && hidden.current !== card) hidden.current.style.visibility = '';
-    hidden.current = card;
-    if (card) card.style.visibility = 'hidden';
-  };
-
-  // Opening: the sheet grows out of the card (its content fades in as it lands).
+  // Opening: a copy of the card grows into the sheet's place and hands over to it.
   useLayoutEffect(() => {
     const sheet = sheetRef.current;
     if (!sheet) return;
@@ -79,41 +90,32 @@ export default function TaskSheet({ task, courses, onPatch, onSubtasks, onDelete
       sheet.classList.add('sheet--pop');
       return;
     }
-    const transform = over(card.getBoundingClientRect(), sheet.getBoundingClientRect());
-    hide(card);
-    sheet.animate([{ transform }, { transform: 'none' }], { duration: GROW_MS, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' });
-    for (const child of Array.from(sheet.children)) {
-      child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: GROW_MS, easing: 'ease-out' });
-    }
+    void flyClone(card, card.getBoundingClientRect(), sheet.getBoundingClientRect(), GROW_MS, [
+      { opacity: 1 },
+      { opacity: 1, offset: 0.5 },
+      { opacity: 0 },
+    ]);
+    sheet.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: GROW_MS });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // However it ends (closed, or the task deleted under it), the card shows again.
-  useEffect(() => () => hide(null), []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Closing: back into the card, wherever it is now (a status change may have moved it).
+  // Closing: a copy shrinks back into the card, wherever it is now (a status change may have moved it).
   const close = () => {
     const sheet = sheetRef.current;
     if (closing.current || !sheet) return;
     closing.current = true;
-    const card = cardOf(task.id) ?? hidden.current;
+    const card = cardOf(task.id);
     if (!card || reducedMotion()) {
-      hide(null);
       onClose();
       return;
     }
-    hide(card);
-    const transform = over(card.getBoundingClientRect(), sheet.getBoundingClientRect());
-    for (const child of Array.from(sheet.children)) {
-      child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SHRINK_MS * 0.5, fill: 'forwards' });
-    }
+    sheet.animate([{ opacity: 1 }, { opacity: 0, offset: 0.4 }, { opacity: 0 }], { duration: SHRINK_MS, fill: 'forwards' });
     backdropRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SHRINK_MS, fill: 'forwards' });
-    sheet
-      .animate([{ transform: 'none' }, { transform }], { duration: SHRINK_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' })
-      .finished.then(() => {
-        hide(null);
-        onClose();
-      });
+    void flyClone(card, sheet.getBoundingClientRect(), card.getBoundingClientRect(), SHRINK_MS, [
+      { opacity: 0 },
+      { opacity: 1, offset: 0.4 },
+      { opacity: 1 },
+    ]).then(onClose);
   };
   const closeRef = useRef(close);
   closeRef.current = close;
