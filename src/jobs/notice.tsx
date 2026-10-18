@@ -1,4 +1,5 @@
 import Icon, { type IconName } from '../components/Icons';
+import { ISLAND } from './colors';
 import { startJob, type JobKind } from './store';
 import { IslandButton, IslandButtons, IslandMessage } from './ui';
 
@@ -15,7 +16,7 @@ export interface NoticeAction {
   run: () => void;
 }
 
-export interface NoticeState {
+interface NoticeState {
   icon: IconName;
   /** Small coloured line in the expanded island ("Task created"). */
   heading: string;
@@ -30,13 +31,11 @@ export interface NoticeState {
   dismiss: boolean;
 }
 
-export const NOTICE_GREEN = '#30d158';
-
 export const noticeJob: JobKind<NoticeState> = {
   id: 'notice',
   view: (s) => ({
     glyph: (
-      <span className="island__badge" style={{ color: s.color }}>
+      <span className="island__badge">
         <Icon name={s.icon} size={14} />
       </span>
     ),
@@ -88,7 +87,7 @@ export interface Notice {
 }
 
 /** Pops the island open with a message. */
-export function notify({ heading, message, icon = 'check', short = 'New', color = NOTICE_GREEN, actions = [], ms = 5000, dismiss = true }: Notice) {
+export function notify({ heading, message, icon = 'check', short = 'New', color = ISLAND.green, actions = [], ms = 5000, dismiss = true }: Notice) {
   return startJob(
     noticeJob,
     { icon, heading, message, short, color, actions, dismiss, expiresAt: Date.now() + ms },

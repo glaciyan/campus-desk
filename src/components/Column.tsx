@@ -1,9 +1,11 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { STATUS_LABELS, type Course, type Status, type Task } from '../types';
+import { STATUS_LABELS, statusColor, type Course, type Status, type Task } from '../types';
 import TaskCard from './TaskCard';
 import { deadlineState } from '../lib/dates';
 import Icon, { type IconName } from './Icons';
+import Dot from './Dot';
+import IconButton from './IconButton';
 
 // A column-level bulk action, rendered as an icon button in the column header.
 // Actions with showCollapsed also appear in the collapsed column rail.
@@ -63,7 +65,7 @@ export default function Column({
           onClick={onToggleCollapsed}
           title={`Expand ${STATUS_LABELS[status]}`}
         >
-          <span className="column__dot" />
+          <Dot color={statusColor(status)} />
           <span className="column__count">{tasks.length}</span>
           {late > 0 && (
             <span className="column__urgent" data-deadline="overdue" title={`${late} overdue`}>
@@ -80,18 +82,15 @@ export default function Column({
         {actions
           ?.filter((action) => action.showCollapsed)
           .map((action) => (
-            <button
+            <IconButton
               key={action.id}
-              type="button"
-              className={`column__collapsed-action${
-                action.danger ? ' column__action--danger' : ''
-              }`}
+              className="column__collapsed-action"
+              icon={action.icon}
+              label={action.label}
+              size={14}
+              danger={action.danger}
               onClick={action.onRun}
-              aria-label={action.label}
-              title={action.label}
-            >
-              <Icon name={action.icon} size={14} />
-            </button>
+            />
           ))}
       </section>
     );
@@ -104,30 +103,19 @@ export default function Column({
       data-status={status}
     >
       <header className="column__head">
-        <span className="column__dot" />
+        <Dot color={statusColor(status)} />
         <h2 className="column__name">{STATUS_LABELS[status]}</h2>
         <span className="column__count">{tasks.length}</span>
         {actions?.map((action) => (
-          <button
-            key={action.id}
-            type="button"
-            className={`column__action${action.danger ? ' column__action--danger' : ''}`}
-            onClick={action.onRun}
-            aria-label={action.label}
-            title={action.label}
-          >
-            <Icon name={action.icon} size={14} />
-          </button>
+          <IconButton key={action.id} icon={action.icon} label={action.label} size={14} danger={action.danger} onClick={action.onRun} />
         ))}
-        <button
-          type="button"
-          className="column__collapse"
-          onClick={onToggleCollapsed}
-          aria-label={`Collapse ${STATUS_LABELS[status]}`}
+        <IconButton
+          icon="chevrons-left"
+          label={`Collapse ${STATUS_LABELS[status]}`}
+          size={14}
           title="Collapse column"
-        >
-          <Icon name="chevrons-right" size={14} />
-        </button>
+          onClick={onToggleCollapsed}
+        />
       </header>
       <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
         <div className="column__list">

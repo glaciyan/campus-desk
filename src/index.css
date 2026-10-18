@@ -32,12 +32,57 @@
   --status-done: #17b26a;
   --status-old: #a1a7b0;
   /* Gray with a touch of orange; also used for column/day drop targets. */
-  --focus-border: color-mix(in srgb, #ec8a3c 45%, var(--faint));
+  --focus-border: color-mix(in srgb, var(--orange) 45%, var(--faint));
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus-border) 24%, transparent);
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
   --shadow-card-hover: 0 4px 12px rgba(16, 24, 40, 0.08), 0 1px 3px rgba(16, 24, 40, 0.06);
   --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
   --backdrop: rgb(15 23 42 / 0.32);
+  --orange: #ec8a3c;
+  --orange-strong: #f98012;
+  --on-accent: #fff;
+  /* The island is black in both themes, so its palette is not themed. */
+  --island-bg: #0a0a0a;
+  --island-line: #262626;
+  --island-line-hover: #3a3a3a;
+  --island-focus: #6b6b6b;
+  --island-control: #333;
+  --island-track: #2c2c2c;
+  --island-dim: #a3a3a3;
+  --island-fg: #f2f2f2;
+  --island-red: #ff6961;
+  --island-amber: #ffb340;
+  --island-orange: #ff9f0a;
+  --island-green: #30d158;
+  --island-purple: #bf5af2;
+  --island-sage: #9cc5a1;
+  --island-glyph: 56px;
+  --island-text: 84px;
+  /* Shrinking: fast start, soft landing, no overshoot. */
+  --island-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --diet-vegan-bg: #dcf3e5;
+  --diet-vegetarian-bg: #eaf2c6;
+  --diet-pork-bg: #fbe3ec;
+  --diet-beef-bg: #fbe4de;
+  --diet-veal-bg: #fbe9d4;
+  --diet-poultry-bg: #f6edbd;
+  --diet-fish-bg: #dfeafb;
+  /* Shape and type scale: values that repeat across components. */
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --fs-11: 11px;
+  --fs-115: 11.5px;
+  --fs-12: 12px;
+  --fs-125: 12.5px;
+  --fs-13: 13px;
+  --fs-135: 13.5px;
+  --fs-14: 14px;
+  --fs-145: 14.5px;
+  --ring-accent: 0 0 0 3px var(--accent-soft);
 }
 
 [data-theme='dark'] {
@@ -75,6 +120,24 @@
   --shadow-card-hover: 0 2px 8px rgba(0, 0, 0, 0.30);
   --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.35);
   --backdrop: rgb(0 0 0 / 0.45);
+  --diet-vegan-bg: #17351f;
+  --diet-vegetarian-bg: #2f3414;
+  --diet-pork-bg: #45202f;
+  --diet-beef-bg: #4a231b;
+  --diet-veal-bg: #44301f;
+  --diet-poultry-bg: #3b3516;
+  --diet-fish-bg: #1f3152;
+}
+
+/* A deadline state (data-deadline="soon" | "overdue", set from lib/dates.ts) hands its colors to whatever sits inside. */
+[data-deadline='soon'] {
+  --urgent: var(--amber);
+  --urgent-soft: var(--amber-soft);
+}
+
+[data-deadline='overdue'] {
+  --urgent: var(--red);
+  --urgent-soft: var(--red-soft);
 }
 
 * {
@@ -174,23 +237,13 @@ button {
 
 .sidebar__brand {
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-14);
   flex: 1;
   white-space: nowrap;
 }
 
-.sidebar__collapse {
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 4px;
-  border-radius: 6px;
-  flex: none;
-}
-
-.sidebar__collapse:hover {
-  background: var(--hover);
-  color: var(--text);
+.sidebar__head .ghost-btn {
+  padding: 6px 4px;
 }
 
 .sidebar__section {
@@ -208,7 +261,7 @@ button {
 
 .sidebar__section-title {
   margin: 0 0 6px 8px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--faint);
@@ -217,7 +270,7 @@ button {
 
 .sidebar__empty {
   margin: 2px 8px;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   color: var(--faint);
 }
 
@@ -235,7 +288,7 @@ button {
   border-radius: 7px;
   padding: 7px 9px;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: var(--fs-135);
   white-space: nowrap;
   width: 100%;
   text-align: left;
@@ -257,17 +310,28 @@ button {
   font-weight: 600;
 }
 
-.nav-item__dot {
+.dot {
   width: 9px;
   height: 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   flex: none;
+  background: var(--border-strong);
+}
+
+.dot--sm {
+  width: 8px;
+  height: 8px;
+}
+
+.dot--lg {
+  width: 11px;
+  height: 11px;
 }
 
 .nav-item__count {
   margin-left: auto;
   flex: none;
-  font-size: 11.5px;
+  font-size: var(--fs-115);
   color: var(--faint);
 }
 
@@ -284,7 +348,7 @@ button {
 }
 
 .today__item {
-  font-size: 13px;
+  font-size: var(--fs-13);
   padding: 6px 9px;
 }
 
@@ -298,16 +362,12 @@ button {
 .today__tag,
 .today__price {
   flex: none;
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--faint);
 }
 
-.today__tag[data-deadline='soon'] {
-  color: var(--amber);
-}
-
-.today__tag[data-deadline='overdue'] {
-  color: var(--red);
+.today__tag {
+  color: var(--urgent, var(--faint));
 }
 
 .today__emoji {
@@ -315,13 +375,13 @@ button {
   flex: none;
   display: inline-flex;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 /* ---------- topbar ---------- */
 
+/* Title left, finder-style search centred, actions right. */
 .topbar {
-  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -329,18 +389,10 @@ button {
   background: var(--bg);
   flex-wrap: wrap;
   transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-/* Title left, finder-style search centred, actions right. */
-.topbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 580px) minmax(0, 1fr);
   position: relative;
   z-index: 20;
-}
-
-.topbar__actions {
-  justify-content: flex-end;
 }
 
 .topbar__title {
@@ -352,7 +404,7 @@ button {
 
 .topbar__area {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -367,24 +419,52 @@ button {
 
 .topbar__title p {
   margin: 1px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--muted);
 }
 
-.topbar__actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+/* One line, cut with an ellipsis (the flex child that gives way in a row). */
+.truncate {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.icon-btn {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  border-radius: 8px;
-  padding: 7px 9px;
+/* ---------- icon buttons ---------- */
+
+/* Borderless, faint until hovered (close, clear, collapse, column and sheet actions). */
+.ghost-btn {
   display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--faint);
+}
+
+.ghost-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.ghost-btn--danger:hover,
+.ghost-btn--danger:focus-visible {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+/* The bordered variant (nav arrows, theme toggle, delete in settings lists). */
+.icon-btn {
+  display: inline-flex;
+  flex: none;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
   transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
@@ -394,20 +474,16 @@ button {
   border-color: var(--border-strong);
 }
 
-
-
-
-
-.search__clear {
+.icon-btn--danger {
   background: none;
-  border: none;
-  color: var(--faint);
-  padding: 2px;
-  display: inline-flex;
+  border-color: transparent;
 }
 
-.search__clear:hover {
-  color: var(--text);
+.icon-btn--danger:hover,
+.icon-btn--danger:focus-visible {
+  background: var(--red-soft);
+  border-color: color-mix(in srgb, var(--red) 35%, transparent);
+  color: var(--red);
 }
 
 /* ---------- buttons ---------- */
@@ -415,10 +491,10 @@ button {
 .btn {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--text);
   padding: 7px 13px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -437,7 +513,7 @@ button {
 .btn--primary {
   background: var(--accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -448,14 +524,14 @@ button {
 
 .btn--medium {
   padding: 5px 14px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   border-radius: 7px;
 }
 
 .btn--small {
   padding: 3px 9px;
-  font-size: 12px;
-  border-radius: 6px;
+  font-size: var(--fs-12);
+  border-radius: var(--radius-sm);
 }
 
 .btn--danger {
@@ -487,7 +563,7 @@ button {
   flex: none;
   background: var(--column-bg);
   border: 1px solid var(--column-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
   min-height: 220px;
@@ -506,34 +582,18 @@ button {
   padding: 10px 12px 8px;
 }
 
-.column__dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: var(--status-todo);
-  flex: none;
-}
-
-.column[data-status='in_progress'] .column__dot {
-  background: var(--status-in_progress);
-}
-
-.column[data-status='done'] .column__dot {
-  background: var(--status-done);
-}
-
 .column__name {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-135);
   font-weight: 600;
   flex: 1;
 }
 
 .column__count {
-  font-size: 11.5px;
+  font-size: var(--fs-115);
   color: var(--faint);
   background: var(--column-hover);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 1px 8px;
 }
 
@@ -549,11 +609,11 @@ button {
 .column__empty {
   margin: 4px 2px;
   border: 1px dashed var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--faint);
   text-align: center;
   padding: 20px 8px;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
 }
 
 .column__add-card {
@@ -563,9 +623,9 @@ button {
   background: none;
   border: none;
   color: var(--faint);
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   padding: 6px 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   margin-top: 2px;
 }
 
@@ -588,7 +648,7 @@ button {
   position: relative;
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 10px 12px;
   cursor: grab;
   box-shadow: var(--shadow-card);
@@ -610,12 +670,12 @@ button {
 .card__course {
   --course-color: var(--accent);
   display: inline-block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 700;
   color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
   background: color-mix(in srgb, var(--course-color) 10%, transparent);
   padding: 3px 9px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   margin-bottom: 6px;
   overflow-wrap: anywhere;
 }
@@ -663,25 +723,14 @@ button {
   margin-left: auto;
 }
 
-.card__deadline[data-deadline='overdue'] {
-  background: var(--red-soft);
-  border-top-color: color-mix(in srgb, var(--red) 30%, transparent);
-  color: var(--red);
+.card__deadline:is([data-deadline='soon'], [data-deadline='overdue']) {
+  background: var(--urgent-soft);
+  border-top-color: color-mix(in srgb, var(--urgent) 30%, transparent);
+  color: var(--urgent);
 }
 
-.card__deadline[data-deadline='overdue'] .card__deadline-rel {
-  color: var(--red);
-  opacity: 0.8;
-}
-
-.card__deadline[data-deadline='soon'] {
-  background: var(--amber-soft);
-  border-top-color: color-mix(in srgb, var(--amber) 30%, transparent);
-  color: var(--amber);
-}
-
-.card__deadline[data-deadline='soon'] .card__deadline-rel {
-  color: var(--amber);
+.card__deadline:is([data-deadline='soon'], [data-deadline='overdue']) .card__deadline-rel {
+  color: var(--urgent);
   opacity: 0.8;
 }
 
@@ -712,7 +761,7 @@ button {
 .modal {
   background: var(--sidebar-bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-pop);
   padding: 20px;
   width: min(440px, calc(100vw - 32px));
@@ -735,33 +784,6 @@ button {
 .modal__head h2 {
   margin: 0;
   font-size: 15.5px;
-}
-
-.modal__close {
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 2px;
-  display: inline-flex;
-  border-radius: 6px;
-}
-
-.modal__close:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
-.modal__hint {
-  color: var(--amber);
-  font-size: 12.5px;
-  margin: 0 0 8px;
-}
-
-.modal__foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 16px;
 }
 
 @keyframes fade-in {
@@ -791,7 +813,7 @@ button {
   flex-direction: column;
   gap: 5px;
   margin-bottom: 12px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--muted);
 }
@@ -801,11 +823,11 @@ button {
 .field textarea {
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--text);
   padding: 8px 10px;
   width: 100%;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 .field textarea {
@@ -817,157 +839,13 @@ button {
 .field textarea:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--ring-accent);
 }
 
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* ---------- course manager ---------- */
-
-.manager {
-  display: grid;
-  grid-template-columns: 230px 1fr;
-  gap: 18px;
-}
-
-.manager__semesters {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border-right: 1px solid var(--border);
-  padding-right: 16px;
-}
-
-.manager__semester {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  border-radius: 8px;
-  padding: 6px 8px;
-}
-
-.manager__semester--selected {
-  background: var(--accent-soft);
-}
-
-.manager__semester-name {
-  background: none;
-  border: none;
-  text-align: left;
-  padding: 4px;
-  color: var(--text);
-  flex: 1;
-  font-size: 13.5px;
-}
-
-.manager__semester-actions {
-  display: flex;
-  align-items: center;
-}
-
-.manager__add {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.manager__add input {
-  flex: 1;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 7px 10px;
-  min-width: 0;
-  font-size: 13px;
-}
-
-.manager__add input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.manager__courses-head {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.manager__semester-title {
-  background: none;
-  border: none;
-  border-bottom: 1px dashed var(--border-strong);
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 600;
-  padding: 2px 0;
-  flex: 1;
-}
-
-.manager__semester-title:focus {
-  outline: none;
-  border-bottom-color: var(--accent);
-}
-
-.manager__course-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.manager__course {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 10px;
-}
-
-.manager__course input {
-  flex: 1;
-  background: none;
-  border: none;
-  border-bottom: 1px solid transparent;
-  color: var(--text);
-  padding: 2px 0;
-  min-width: 0;
-  font-size: 13.5px;
-}
-
-.manager__course input:focus {
-  outline: none;
-  border-bottom-color: var(--accent);
-}
-
-.manager__course-count {
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.manager__course-empty {
-  color: var(--faint);
-  font-size: 13px;
 }
 
 /* ---------- responsive ---------- */
@@ -984,21 +862,6 @@ button {
   .board {
     padding: 14px 12px 24px;
   }
-
-  .topbar {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-
-  .manager {
-    grid-template-columns: 1fr;
-  }
-
-  .manager__semesters {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    padding: 0 0 12px;
-  }
 }
 
 /* ---------- date picker ---------- */
@@ -1012,29 +875,37 @@ button {
   display: flex;
 }
 
-.datepicker__trigger {
+.datepicker__trigger,
+.select__trigger {
   display: flex;
   align-items: center;
   gap: 8px;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 32px 8px 10px;
+  border-radius: var(--radius);
   width: 100%;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text);
   text-align: left;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.datepicker__trigger--empty {
+.datepicker__trigger {
+  padding: 8px 32px 8px 10px;
+}
+
+.select__trigger {
+  padding: 8px 10px;
+}
+
+.datepicker__trigger--empty,
+.select__trigger--empty {
   color: var(--faint);
 }
 
 .datepicker__trigger:focus-visible {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--ring-accent);
 }
 
 .datepicker__trigger svg {
@@ -1047,28 +918,27 @@ button {
   right: 7px;
   top: 50%;
   transform: translateY(-50%);
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 2px;
-  display: inline-flex;
-  border-radius: 5px;
 }
 
-.datepicker__clear:hover {
-  color: var(--red);
+.datepicker__nav {
+  padding: 4px;
+  color: var(--muted);
 }
 
-.datepicker__popover {
+/* The floating panel under Select, DatePicker and ColorPicker (components/Popover.tsx). */
+.popover {
   position: fixed;
   z-index: 60;
   background: var(--sidebar-bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-pop);
+  animation: modal-in 0.15s ease;
+}
+
+.datepicker__popover {
   padding: 12px;
   width: 264px;
-  animation: modal-in 0.15s ease;
 }
 
 .datepicker__head {
@@ -1079,21 +949,7 @@ button {
 }
 
 .datepicker__head strong {
-  font-size: 13.5px;
-}
-
-.datepicker__nav {
-  background: none;
-  border: none;
-  color: var(--muted);
-  padding: 4px;
-  border-radius: 6px;
-  display: inline-flex;
-}
-
-.datepicker__nav:hover {
-  background: var(--hover);
-  color: var(--text);
+  font-size: var(--fs-135);
 }
 
 .datepicker__grid {
@@ -1103,7 +959,7 @@ button {
 }
 
 .datepicker__grid--head span {
-  font-size: 11px;
+  font-size: var(--fs-11);
   color: var(--faint);
   text-align: center;
   padding: 4px 0;
@@ -1115,7 +971,7 @@ button {
   border: none;
   border-radius: 7px;
   padding: 6px 0;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   color: var(--text);
   text-align: center;
   transition: background 0.1s ease, color 0.1s ease;
@@ -1132,7 +988,7 @@ button {
 
 .datepicker__day--selected {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -1150,29 +1006,11 @@ button {
 
 /* ---------- select ---------- */
 
-.select__trigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 10px;
-  width: 100%;
-  font-size: 13px;
-  color: var(--text);
-  text-align: left;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.select__trigger--empty {
-  color: var(--faint);
-}
 
 .select__trigger:focus-visible {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--ring-accent);
 }
 
 .select__trigger svg {
@@ -1181,44 +1019,19 @@ button {
   flex: none;
 }
 
-.select__dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  flex: none;
-}
-
-.select__dot--none {
-  background: var(--border-strong);
-}
-
-.select__label {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .select--compact .select__trigger {
   background: var(--panel);
   padding: 5px 9px;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   width: auto;
   min-width: 150px;
 }
 
 .select__popover {
-  position: fixed;
-  z-index: 60;
-  background: var(--sidebar-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-pop);
   padding: 5px;
   width: 244px;
   max-height: 300px;
   overflow-y: auto;
-  animation: modal-in 0.15s ease;
 }
 
 .select__option {
@@ -1230,7 +1043,7 @@ button {
   border: none;
   border-radius: 7px;
   padding: 7px 9px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text);
   text-align: left;
   transition: background 0.1s ease;
@@ -1268,24 +1081,17 @@ button {
 }
 
 .colorpicker__popover {
-  position: fixed;
-  z-index: 60;
-  background: var(--sidebar-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-pop);
   padding: 8px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   width: 200px;
-  animation: modal-in 0.15s ease;
 }
 
 .colorpicker__swatch {
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: var(--radius);
   border: none;
   cursor: pointer;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
@@ -1302,10 +1108,6 @@ button {
 }
 
 /* delete action in the edit dialog footer */
-
-.modal__foot .btn--danger {
-  margin-right: auto;
-}
 
 /* ---------- vault gate ---------- */
 
@@ -1354,18 +1156,18 @@ button {
 
 .gate__hint {
   margin: 6px 0 2px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--muted);
   line-height: 1.45;
 }
 
 .gate__warning {
   margin: 10px 0 4px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--amber);
   background: var(--amber-soft);
   border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 8px 10px;
   line-height: 1.45;
 }
@@ -1382,22 +1184,14 @@ button {
   align-items: center;
   gap: 8px;
   margin-top: 12px;
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.gate__keep input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--accent);
+  font-size: var(--fs-125);
   cursor: pointer;
 }
 
 .gate__keep-hint {
   align-self: flex-start;
-  margin: 4px 0 0 23px;
-  font-size: 12px;
+  margin: 4px 0 0 46px;
+  font-size: var(--fs-12);
   color: var(--muted);
   text-align: left;
   line-height: 1.45;
@@ -1405,7 +1199,7 @@ button {
 
 .gate__error {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   color: var(--red);
 }
 
@@ -1417,10 +1211,10 @@ button {
 
 .gate__notice {
   margin: 10px 0 4px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--accent);
   background: var(--accent-soft);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 8px 10px;
   line-height: 1.45;
 }
@@ -1430,34 +1224,12 @@ button {
   background: none;
   border: none;
   color: var(--accent);
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   padding: 4px;
 }
 
 .gate__switch:hover:not(:disabled) {
   text-decoration: underline;
-}
-
-/* ---------- sync conflict banner ---------- */
-
-.conflictbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 8px 20px 0;
-  padding: 10px 14px;
-  background: var(--amber-soft);
-  border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
-  border-radius: 8px;
-  font-size: 13px;
-  color: var(--amber);
-  animation: modal-in 0.18s ease;
-}
-
-.conflictbar__text {
-  flex: 1;
-  min-width: 200px;
 }
 
 /* ---------- account dialog ---------- */
@@ -1466,19 +1238,19 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text);
   margin-bottom: 8px;
 }
 
 .account__who span {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .account__info {
   margin: 0 0 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   color: var(--muted);
   line-height: 1.5;
 }
@@ -1487,7 +1259,7 @@ button {
   margin: 18px 0 10px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 .account__actions {
@@ -1503,12 +1275,6 @@ button {
   gap: 6px;
 }
 
-.account__done {
-  margin: 8px 0 0;
-  font-size: 12.5px;
-  color: var(--green);
-}
-
 /* ---------- version history ---------- */
 
 .history {
@@ -1516,7 +1282,7 @@ button {
   margin: 0;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   max-height: 55vh;
   overflow-y: auto;
 }
@@ -1526,7 +1292,7 @@ button {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   border-bottom: 1px solid var(--border);
   min-height: 42px;
 }
@@ -1543,26 +1309,18 @@ button {
   flex: none;
   width: 116px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-variant-numeric: tabular-nums;
 }
 
-.history__desc {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .history__current {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--green);
   font-weight: 600;
 }
 
 .history__status {
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   color: var(--muted);
   margin: 10px 0 0;
 }
@@ -1580,7 +1338,6 @@ button {
   .history__desc {
     flex-basis: 100%;
     order: 3;
-    white-space: normal;
   }
 }
 
@@ -1588,7 +1345,7 @@ button {
 
 .import-format {
   margin: 0 0 10px;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   color: var(--muted);
   line-height: 1.55;
 }
@@ -1597,7 +1354,7 @@ button {
   background: var(--hover);
   border-radius: 5px;
   padding: 1px 6px;
-  font-size: 11.5px;
+  font-size: var(--fs-115);
   color: var(--text);
 }
 
@@ -1605,11 +1362,11 @@ button {
   width: 100%;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   color: var(--text);
   padding: 10px 12px;
-  font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
-  font-size: 12.5px;
+  font-family: var(--mono);
+  font-size: var(--fs-125);
   line-height: 1.6;
   resize: vertical;
 }
@@ -1617,19 +1374,19 @@ button {
 .import-textarea:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--ring-accent);
 }
 
 .import-summary {
   margin: 10px 0 0;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   color: var(--green);
 }
 
 .import-errors {
   margin: 10px 0 0;
   padding: 0 0 0 18px;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   color: var(--red);
   line-height: 1.6;
 }
@@ -1651,24 +1408,11 @@ button {
   border-radius: 4px;
   padding: 0 4px;
   font-size: 0.92em;
-  font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  font-family: var(--mono);
 }
 
 .card__desc strong {
   font-weight: 600;
-}
-
-.field__hint {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--faint);
-}
-
-.field__hint code {
-  background: var(--hover);
-  border-radius: 4px;
-  padding: 0 4px;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
 /* ---------- collapsed columns / Old archive ---------- */
@@ -1701,66 +1445,27 @@ button {
 }
 
 .column__collapsed-action {
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 3px;
-  border-radius: 6px;
-  display: inline-flex;
   align-self: center;
   margin: -2px 0 8px;
 }
 
-.column__collapsed-action:hover {
-  background: var(--column-hover);
-  color: var(--text);
+/* Columns sit a shade below the canvas, so their hover is too. */
+.column .ghost-btn {
+  padding: 3px;
 }
 
-.column__collapsed-action.column__action--danger:hover {
-  color: var(--red);
+.column .ghost-btn:hover {
+  background: var(--column-hover);
 }
 
 .column__collapsed-label {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-}
-
-.column__collapse,
-.column__action {
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 3px;
-  border-radius: 6px;
-  display: inline-flex;
-  flex: none;
-}
-
-.column__collapse:hover {
-  background: var(--column-hover);
-  color: var(--text);
-}
-
-.column__collapse svg {
-  transform: rotate(180deg);
-}
-
-.column__action:hover {
-  background: var(--column-hover);
-  color: var(--text);
-}
-
-.column__action--danger:hover {
-  color: var(--red);
-}
-
-.column[data-status='old'] .column__dot {
-  background: var(--status-old);
 }
 
 /* ---------- Backlog: the side tray left of To do ---------- */
@@ -1781,10 +1486,6 @@ button {
   border-color: var(--focus-border);
 }
 
-.column[data-status='backlog'] .column__dot {
-  background: var(--status-backlog);
-}
-
 .column--compact .column__name {
   color: var(--muted);
 }
@@ -1797,17 +1498,12 @@ button {
 .column__urgent {
   min-width: 18px;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 700;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 1px 5px;
-  color: var(--amber);
-  background: var(--amber-soft);
-}
-
-.column__urgent[data-deadline='overdue'] {
-  color: var(--red);
-  background: var(--red-soft);
+  color: var(--urgent, var(--amber));
+  background: var(--urgent-soft, var(--amber-soft));
 }
 
 /* One line: course dot, title, short date (or the To do button on hover). */
@@ -1820,51 +1516,27 @@ button {
   border-radius: 7px;
 }
 
-.card__dot {
-  --course-color: var(--border-strong);
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  flex: none;
-  background: var(--course-color);
-}
-
 .card--compact .card__title {
-  flex: 1;
-  min-width: 0;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 500;
   line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .card__date {
   flex: none;
-  font-size: 11px;
-  color: var(--faint);
+  font-size: var(--fs-11);
+  color: var(--urgent, var(--faint));
   white-space: nowrap;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-family: var(--mono);
 }
 
-.card__date[data-deadline='soon'] {
-  color: var(--amber);
+.card__date:is([data-deadline='soon'], [data-deadline='overdue']) {
   font-weight: 600;
 }
 
-.card__date[data-deadline='overdue'] {
-  color: var(--red);
-  font-weight: 600;
-}
-
-.card--compact[data-deadline='soon'] {
-  border-color: color-mix(in srgb, var(--amber) 35%, var(--border));
-}
-
-.card--compact[data-deadline='overdue'] {
-  border-color: color-mix(in srgb, var(--red) 40%, var(--border));
+.card--compact:is([data-deadline='soon'], [data-deadline='overdue']) {
+  border-color: color-mix(in srgb, var(--urgent) 38%, var(--border));
 }
 
 .card__pull {
@@ -1876,7 +1548,7 @@ button {
   border: none;
   border-radius: 5px;
   color: var(--text);
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 600;
   padding: 3px 6px;
 }
@@ -1971,7 +1643,7 @@ button {
 .calendar__weekday {
   /* Lines up with the day number: cell border + padding + number padding. */
   padding: 0 15px 2px;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--faint);
 }
@@ -2036,7 +1708,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--muted);
 }
@@ -2050,7 +1722,7 @@ button {
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: none;
   color: var(--muted);
   display: flex;
@@ -2109,7 +1781,7 @@ button {
   padding: 3px 8px;
   border-radius: 7px;
   background: color-mix(in srgb, var(--course-color) 15%, var(--panel));
-  font-size: 13.5px;
+  font-size: var(--fs-135);
   line-height: 19px;
   font-weight: 500;
 }
@@ -2153,7 +1825,7 @@ button {
   pointer-events: none;
   flex: none;
   padding: 0 8px;
-  font-size: 13.5px;
+  font-size: var(--fs-135);
   line-height: 19px;
   color: var(--muted);
 }
@@ -2181,7 +1853,7 @@ button {
 
 .calendar__panel-head p {
   margin: 1px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--muted);
 }
 
@@ -2210,44 +1882,8 @@ button {
   position: relative;
 }
 
-.finder__bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 42px;
-  padding: 0 14px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  color: var(--faint);
-  box-shadow: var(--shadow-card);
-  cursor: text;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
-}
-
 .finder__bar:hover {
   border-color: var(--border-strong);
-}
-
-.finder__bar--open,
-.finder__bar:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-  color: var(--accent);
-}
-
-.finder__pin {
-  flex: none;
-  max-width: 40%;
-  padding: 3px 9px;
-  border-radius: 7px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* The bar's leading icon: search, or the active command's icon. */
@@ -2265,16 +1901,16 @@ button {
 .finder__bar:focus-within .finder__lead--command {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   align-items: center;
   justify-content: center;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .finder__icon--command {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 @keyframes finder-lead-in {
@@ -2306,7 +1942,7 @@ button {
   display: flex;
   align-items: center;
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--fs-145);
   white-space: pre;
   overflow: hidden;
   pointer-events: none;
@@ -2354,7 +1990,7 @@ button {
   margin-left: 4px;
   background: var(--panel);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: var(--fs-135);
   font-weight: 500;
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
@@ -2366,7 +2002,7 @@ button {
   display: inline-block;
   margin: 0 0 0 4px;
   padding: 1px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--accent) 7%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
   line-height: 20px;
@@ -2420,8 +2056,8 @@ button {
   height: 22px;
   padding: 0 7px;
   border: 1px dashed color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: var(--radius);
+  font-size: var(--fs-12);
 }
 
 .finder__param--optional {
@@ -2451,11 +2087,11 @@ button {
   max-width: 100%;
   margin-top: 2px;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--hover);
   color: var(--text);
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-family: var(--mono);
+  font-size: var(--fs-12);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2468,16 +2104,11 @@ button {
   min-width: 0;
 }
 
-.finder__pin--course {
-  background: color-mix(in srgb, var(--course-color) 16%, transparent);
-  color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
-}
-
 .finder__editor {
   flex: 1;
   min-width: 0;
   outline: none;
-  font-size: 14.5px;
+  font-size: var(--fs-145);
   /* Exactly the pill height: pills fill the line, so they sit at the field's center like the mirror's slots and tags. */
   line-height: 22px;
   color: var(--text);
@@ -2510,14 +2141,14 @@ button {
   background: none;
   border: none;
   outline: none;
-  font-size: 14.5px;
+  font-size: var(--fs-145);
   color: var(--text);
 }
 
 .finder__kbd,
 .finder__hints kbd {
   font: inherit;
-  font-size: 11px;
+  font-size: var(--fs-11);
   padding: 1px 6px;
   border: 1px solid var(--border);
   border-bottom-width: 2px;
@@ -2553,7 +2184,7 @@ button {
 
 .finder__group-title {
   margin: 6px 10px 4px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -2582,7 +2213,7 @@ button {
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2591,13 +2222,13 @@ button {
 }
 
 .finder__icon--moodle {
-  background: #f98012;
-  color: #fff;
+  background: var(--orange-strong);
+  color: var(--on-accent);
 }
 
 .finder__icon--link {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .finder__main {
@@ -2615,7 +2246,7 @@ button {
 }
 
 .finder__preview-label {
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--faint);
@@ -2631,7 +2262,7 @@ button {
 }
 
 .finder__preview .card__title {
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 .finder__preview .card__course {
@@ -2645,7 +2276,7 @@ button {
 
 .finder__title {
   color: var(--text);
-  font-size: 13.5px;
+  font-size: var(--fs-135);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2654,7 +2285,7 @@ button {
 
 .finder__sub {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-12);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2667,15 +2298,14 @@ button {
   flex: none;
 }
 
-.finder__chip,
 .finder__tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: var(--fs-115);
   color: var(--muted);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--hover);
   white-space: nowrap;
   max-width: 150px;
@@ -2683,24 +2313,12 @@ button {
   text-overflow: ellipsis;
 }
 
-.finder__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-}
-
-.finder__dot--lg {
-  width: 11px;
-  height: 11px;
-}
-
 .finder__empty {
   margin: 0;
   padding: 22px 12px;
   text-align: center;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 .finder__foot {
@@ -2711,7 +2329,7 @@ button {
   padding: 8px 12px;
   border-top: 1px solid var(--border);
   background: var(--bg);
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--faint);
 }
 
@@ -2734,20 +2352,25 @@ button {
    below the bar with the job's controls and a large value. Island.tsx only
    sets the state classes; the motion is these transitions. */
 
-:root {
-  --island-glyph: 56px;
-  --island-text: 84px;
-  /* Shrinking: fast start, soft landing, no overshoot. */
-  --island-ease: cubic-bezier(0.32, 0.72, 0, 1);
-}
-
 .finder__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--faint);
+  box-shadow: var(--shadow-card);
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
   position: relative;
   z-index: 2;
 }
 
 .island {
-  --job-color: #ff9f0a;
+  --job-color: var(--island-orange);
   position: absolute;
   inset: 0;
 }
@@ -2757,8 +2380,8 @@ button {
   z-index: 0;
   inset: 0;
   border: 1px solid transparent;
-  border-radius: 12px;
-  background: #0a0a0a;
+  border-radius: var(--radius-lg);
+  background: var(--island-bg);
   /* Shrinking settles without overshoot; growing and expanding spring (below). */
   transition:
     left 0.5s var(--island-ease),
@@ -2775,7 +2398,7 @@ button {
   left: calc(-1 * var(--island-glyph));
   right: calc(-1 * var(--island-text));
   border-radius: 17px;
-  border-color: #262626;
+  border-color: var(--island-line);
   transition:
     left 0.62s cubic-bezier(0.34, 1.3, 0.5, 1),
     right 0.62s cubic-bezier(0.34, 1.3, 0.5, 1),
@@ -2790,7 +2413,7 @@ button {
   bottom: -7px;
   left: calc(-3px - var(--island-glyph));
   right: calc(-3px - var(--island-text));
-  border-color: #2e2e2e;
+  border-color: var(--island-line-hover);
 }
 
 .island--expanded .island__shell {
@@ -2831,7 +2454,7 @@ button {
 .island__lobe--text {
   right: calc(-1 * var(--island-text));
   width: var(--island-text);
-  font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: 15px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -2882,9 +2505,9 @@ button {
 }
 
 .island__lobe:focus-visible {
-  outline: 2px solid #6b6b6b;
+  outline: 2px solid var(--island-focus);
   outline-offset: -4px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .island__badge {
@@ -2894,7 +2517,8 @@ button {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: color-mix(in srgb, currentColor 22%, #0a0a0a);
+  background: color-mix(in srgb, var(--job-color) 22%, var(--island-bg));
+  color: var(--job-color);
 }
 
 .island__panel {
@@ -2967,8 +2591,8 @@ button {
   padding: 0;
   border: 0;
   border-radius: 28px;
-  background: #333;
-  color: #f2f2f2;
+  background: var(--island-control);
+  color: var(--island-fg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2985,12 +2609,12 @@ button {
 }
 
 .island__control:focus-visible {
-  outline: 2px solid #6b6b6b;
+  outline: 2px solid var(--island-focus);
   outline-offset: 2px;
 }
 
 .island__control--primary {
-  background: color-mix(in srgb, var(--job-color) 30%, #0a0a0a);
+  background: color-mix(in srgb, var(--job-color) 30%, var(--island-bg));
   color: var(--job-color);
 }
 
@@ -3069,7 +2693,7 @@ button {
 }
 
 .island__message-heading {
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 500;
   color: var(--job-color);
   white-space: nowrap;
@@ -3081,7 +2705,7 @@ button {
   font-size: 19px;
   font-weight: 500;
   line-height: 1.25;
-  color: #f2f2f2;
+  color: var(--island-fg);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3089,6 +2713,14 @@ button {
 
 .timer-glyph__ring {
   transition: stroke-dashoffset 0.9s linear, stroke 0.3s ease;
+}
+
+.timer-glyph__track {
+  stroke: var(--island-track);
+}
+
+.timer-glyph__bar {
+  fill: var(--island-dim);
 }
 
 /* While expanded, the island floats over everything, modals included (an undo
@@ -3128,9 +2760,9 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #262626;
-  border-radius: 12px;
-  background: #0a0a0a;
+  border: 1px solid var(--island-line);
+  border-radius: var(--radius-lg);
+  background: var(--island-bg);
   color: var(--job-color);
   cursor: pointer;
   /* It pops in on the spring, but takes its slot on the merge curve: next to a square merging
@@ -3151,7 +2783,7 @@ button {
 
 .island__square:hover {
   transform: scale(1.08);
-  border-color: #3a3a3a;
+  border-color: var(--island-line-hover);
 }
 
 .island__square:active {
@@ -3159,7 +2791,7 @@ button {
 }
 
 .island__square:focus-visible {
-  outline: 2px solid #6b6b6b;
+  outline: 2px solid var(--island-focus);
   outline-offset: 2px;
 }
 
@@ -3226,11 +2858,11 @@ button {
   gap: 8px;
   padding: 6px 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.06);
-  color: #f2f2f2;
+  color: var(--island-fg);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-14);
   text-align: left;
   cursor: pointer;
 }
@@ -3239,33 +2871,18 @@ button {
   background: rgba(255, 255, 255, 0.11);
 }
 
-.island__focus-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.island__focus-title {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .island__focus-course {
   flex: none;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: rgba(255, 255, 255, 0.5);
 }
 
 .island__focus-course--late {
-  color: #ff6961;
+  color: var(--island-red);
 }
 
 .island__focus-course--soon {
-  color: #ffb340;
+  color: var(--island-amber);
 }
 
 .island__list {
@@ -3281,12 +2898,12 @@ button {
 
 .island__focus-tag {
   color: rgba(255, 255, 255, 0.5);
-  font-size: 11.5px;
+  font-size: var(--fs-115);
 }
 
 .island__list-more {
   padding: 0 8px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: rgba(255, 255, 255, 0.5);
 }
 
@@ -3336,12 +2953,12 @@ button {
   gap: 14px;
   height: 36px;
   padding: 0 16px 0 10px;
-  border: 1px solid #262626;
+  border: 1px solid var(--island-line);
   border-radius: 14px;
-  background: #0a0a0a;
-  color: #ff9f0a;
-  font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
-  font-size: 14px;
+  background: var(--island-bg);
+  color: var(--island-orange);
+  font-family: var(--mono);
+  font-size: var(--fs-14);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -3379,31 +2996,10 @@ button {
   overflow: hidden;
 }
 
-.linkman__side {
-  background: var(--bg);
-  border-right: 1px solid var(--border);
-  padding: 18px 12px;
-  overflow-y: auto;
-}
-
-.linkman__title {
-  margin: 0 8px 14px;
-  font-size: 20px;
-}
-
 .linkman__group {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.linkman__group-title {
-  margin: 16px 10px 6px;
-  font-size: 11.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--faint);
 }
 
 
@@ -3416,26 +3012,7 @@ button {
 
 
 .linkman__nav-label {
-  flex: 1;
-  min-width: 0;
   color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-
-
-.linkman__detail {
-  padding: 18px 22px 22px;
-  overflow-y: auto;
-  min-width: 0;
-}
-
-.linkman__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 
 .linkman__head h2 {
@@ -3443,32 +3020,18 @@ button {
   font-size: 20px;
 }
 
-.linkman__hint {
-  margin: 6px 0 0;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.linkman__list {
+.linkman__list,
+.mensa__list {
   list-style: none;
   margin: 0;
   padding: 0;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
-}
-
-.linkman__list--spaced {
-  margin-top: 18px;
+  border-radius: var(--radius-md);
 }
 
 .linkman__list--spaced-below {
   margin-bottom: 12px;
-}
-
-.linkman__row,
-.linkman__empty {
-  padding: 9px 12px;
 }
 
 .linkman__row + .linkman__row {
@@ -3477,19 +3040,7 @@ button {
 
 .linkman__empty {
   color: var(--faint);
-  font-size: 13px;
-}
-
-.linkman__row-top,
-.linkman__row-bottom,
-.linkman__add-fields {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.linkman__row-bottom {
-  margin-top: 6px;
+  font-size: var(--fs-13);
 }
 
 .linkman__input {
@@ -3497,9 +3048,9 @@ button {
   flex: 1;
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 7px 10px;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text);
 }
 
@@ -3508,8 +3059,8 @@ button {
 }
 
 .linkman__input--mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-family: var(--mono);
+  font-size: var(--fs-12);
   flex: 2;
 }
 
@@ -3523,30 +3074,11 @@ button {
   background: var(--red-soft);
 }
 
-.linkman__add-card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.linkman__import-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 12px;
-}
-
 @media (max-width: 900px) {
   .topbar {
+    padding-left: 12px;
+    padding-right: 12px;
     grid-template-columns: 1fr;
-  }
-
-  .topbar__actions {
-    justify-content: flex-start;
   }
 
   .modal.linkman {
@@ -3562,32 +3094,27 @@ button {
   }
 }
 
-.linkman__side-add {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-
 .linkman__semester-title {
+  background: none;
+  border: none;
+  border-bottom: 1px dashed var(--border-strong);
+  color: var(--text);
   margin-right: 12px;
+  padding: 2px 0;
   font-size: 20px;
   font-weight: 700;
   min-width: 0;
+  flex: 1;
 }
 
-
-.linkman__semester-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+.linkman__semester-title:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
 }
 
-.linkman__add {
-  margin-top: 8px;
-}
-
-.linkman__row-top .manager__course-count {
+.linkman__count {
+  color: var(--muted);
+  font-size: var(--fs-12);
   white-space: nowrap;
 }
 
@@ -3596,29 +3123,38 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13.5px;
+  font-size: var(--fs-135);
 }
 
 .linkman__row--action small {
   display: block;
   margin-top: 1px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--muted);
 }
 
 /* ---------- settings: spacing and card-style pills ---------- */
 
 .linkman__side {
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   padding: 22px 16px;
 }
 
 .linkman__title {
+  font-size: 20px;
   margin: 0 8px 18px;
 }
 
 .linkman__group-title {
+  font-size: var(--fs-115);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
   margin: 22px 10px 8px;
 }
 
@@ -3628,14 +3164,21 @@ button {
 }
 
 .linkman__detail {
+  overflow-y: auto;
+  min-width: 0;
   padding: 22px 28px 28px;
 }
 
 .linkman__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 4px;
 }
 
 .linkman__hint {
+  font-size: var(--fs-125);
+  color: var(--muted);
   margin: 4px 10px 12px;
   line-height: 1.45;
 }
@@ -3644,11 +3187,10 @@ button {
   margin-top: -2px;
 }
 
-.linkman__semester-bar {
-  margin: 10px 10px 0;
-}
-
 .linkman__side-add {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
   margin: 10px 4px 0;
 }
 
@@ -3660,6 +3202,8 @@ button {
 .linkman__row-top,
 .linkman__row-bottom,
 .linkman__add-fields {
+  display: flex;
+  align-items: center;
   gap: 10px;
 }
 
@@ -3672,10 +3216,20 @@ button {
 }
 
 .linkman__add-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 12px 14px;
 }
 
 .linkman__import-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
   margin: 14px 4px 0;
 }
 
@@ -3685,12 +3239,8 @@ button {
   font-weight: 700;
   color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
   background: color-mix(in srgb, var(--course-color) 10%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 3px 9px;
-}
-
-.linkman__input--course:focus {
-  border-color: var(--course-color);
 }
 
 .finder__course {
@@ -3727,7 +3277,7 @@ button {
 .btn--danger-solid {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .btn--danger-solid:hover:not(:disabled) {
@@ -3737,7 +3287,7 @@ button {
 }
 
 [data-theme='dark'] .btn--danger-solid {
-  color: #1c1915;
+  color: var(--bg);
 }
 
 .linkman__delete {
@@ -3745,7 +3295,7 @@ button {
   justify-content: center;
   margin-top: 32px;
   padding: 11px 16px;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 
@@ -3755,45 +3305,29 @@ button {
 }
 
 /* Neutral icon button that only turns red when you reach for it. */
-.icon-btn--danger {
-  flex: none;
-  background: none;
-  border-color: transparent;
-}
-
-.icon-btn--danger:hover,
-.icon-btn--danger:focus-visible {
-  background: var(--red-soft);
-  border-color: color-mix(in srgb, var(--red) 35%, transparent);
-  color: var(--red);
-}
 
 /* Category icons keep their fill, selected or not. */
 .linkman__nav-icon {
   flex: none;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .linkman__nav-icon--general {
-  background: #8e8e93;
-}
-
-.linkman__nav-icon--global {
-  background: #0a84ff;
+  background: var(--faint);
 }
 
 .linkman__nav-icon--semester {
-  background: #f98012;
+  background: var(--orange-strong);
 }
 
 .linkman__nav-icon--import {
-  background: #30a46c;
+  background: var(--status-done);
 }
 
 
@@ -3810,7 +3344,6 @@ button {
 .field input,
 .field select,
 .field textarea,
-.manager__add input,
 .linkman__input,
 .import-textarea,
 .finder__bar,
@@ -3822,7 +3355,6 @@ button {
 .field input:focus,
 .field select:focus,
 .field textarea:focus,
-.manager__add input:focus,
 .linkman__input:focus,
 .import-textarea:focus,
 .datepicker__trigger:focus-visible,
@@ -3835,9 +3367,9 @@ button {
 
 .finder__bar--open,
 .finder__bar:focus-within {
-  border-color: #ec8a3c;
-  box-shadow: 0 0 0 3px rgba(236, 138, 60, 0.22);
-  color: #e57a22;
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 22%, transparent);
+  color: var(--orange);
 }
 
 .linkman__input--course:focus {
@@ -3852,26 +3384,6 @@ button {
 }
 
 /* ---------- mensa ---------- */
-
-:root {
-  --diet-vegan-bg: #dcf3e5;
-  --diet-vegetarian-bg: #eaf2c6;
-  --diet-pork-bg: #fbe3ec;
-  --diet-beef-bg: #fbe4de;
-  --diet-veal-bg: #fbe9d4;
-  --diet-poultry-bg: #f6edbd;
-  --diet-fish-bg: #dfeafb;
-}
-
-[data-theme='dark'] {
-  --diet-vegan-bg: #17351f;
-  --diet-vegetarian-bg: #2f3414;
-  --diet-pork-bg: #45202f;
-  --diet-beef-bg: #4a231b;
-  --diet-veal-bg: #44301f;
-  --diet-poultry-bg: #3b3516;
-  --diet-fish-bg: #1f3152;
-}
 
 .diet-bg--vegan { background: var(--diet-vegan-bg); }
 .diet-bg--vegetarian { background: var(--diet-vegetarian-bg); }
@@ -3906,7 +3418,7 @@ button {
 .mensa__kicker,
 .mensa__label {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3921,7 +3433,7 @@ button {
 
 .mensa__legend {
   margin-right: 8px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--muted);
 }
 
@@ -3929,16 +3441,7 @@ button {
   margin: 0;
   padding: 24px 4px;
   color: var(--muted);
-  font-size: 14px;
-}
-
-.mensa__stale {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--amber-soft);
-  color: var(--amber);
-  font-size: 13px;
+  font-size: var(--fs-14);
 }
 
 .mensa__days {
@@ -3958,7 +3461,7 @@ button {
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -3990,13 +3493,13 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 18px;
   font-weight: 600;
 }
 
 .mensa__day-name {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -4017,7 +3520,7 @@ button {
 
 .mensa__day--today.mensa__day--active .mensa__day-num {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .mensa__day--active .mensa__day-name {
@@ -4032,7 +3535,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--faint);
 }
 
@@ -4040,15 +3543,6 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.mensa__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
 }
 
 .mensa__dish {
@@ -4065,7 +3559,7 @@ button {
 .mensa__cat {
   flex: none;
   width: 112px;
-  font-size: 11px;
+  font-size: var(--fs-11);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4104,7 +3598,7 @@ button {
 }
 
 .mensa__codes {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--faint);
 }
 
@@ -4122,7 +3616,7 @@ button {
 }
 
 .mensa__price-rest {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--muted);
 }
 
@@ -4139,7 +3633,7 @@ button {
   padding: 16px 18px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .mensa__side-col {
@@ -4152,7 +3646,7 @@ button {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .mensa__side .diet {
@@ -4162,7 +3656,7 @@ button {
 
 .mensa__disclaimer {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--faint);
 }
 
@@ -4197,7 +3691,7 @@ button {
 /* ---------- search guide ---------- */
 
 .guide {
-  font-size: 13.5px;
+  font-size: var(--fs-135);
   line-height: 1.6;
   color: var(--muted);
   padding-bottom: 8px;
@@ -4205,7 +3699,7 @@ button {
 
 .guide h3 {
   margin: 22px 0 6px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -4232,8 +3726,8 @@ button {
 
 .guide code,
 .guide kbd {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-family: var(--mono);
+  font-size: var(--fs-12);
   padding: 1px 6px;
   border-radius: 5px;
   background: var(--hover);
@@ -4250,7 +3744,7 @@ button {
 .guide__table {
   margin: 8px 0 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--panel);
   overflow: hidden;
 }
@@ -4275,7 +3769,7 @@ button {
 
 .guide__note {
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--text);
 }
@@ -4296,7 +3790,7 @@ button {
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border-strong);
   cursor: pointer;
   transition: background 0.2s ease;
@@ -4318,7 +3812,7 @@ button {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-accent);
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.12),
     0 1px 2px rgba(0, 0, 0, 0.22);
@@ -4365,7 +3859,7 @@ button {
   height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -4430,7 +3924,7 @@ button {
   top: 50%;
   height: 4px;
   transform: translateY(-50%);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border-strong);
   overflow: hidden;
   transition: height 0.15s ease;
@@ -4458,7 +3952,7 @@ button {
   height: 16px;
   margin: -8px 0 0 -8px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-accent);
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.14),
     0 1px 3px rgba(0, 0, 0, 0.24);
@@ -4486,7 +3980,7 @@ button {
 
 .volume__value {
   min-width: 34px;
-  font-size: 12.5px;
+  font-size: var(--fs-125);
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--muted);
@@ -4538,7 +4032,7 @@ button {
 }
 
 .card__sub-count {
-  font: 11px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font: 11px var(--mono);
   color: var(--muted);
 }
 
@@ -4557,7 +4051,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--muted);
 }
 
@@ -4576,7 +4070,7 @@ button {
   min-height: 34px;
   padding: 0 6px 0 8px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--card-bg);
 }
 
@@ -4604,7 +4098,7 @@ button {
   border: 1.5px solid var(--border-strong);
   border-radius: 50%;
   background: none;
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .subtask__check:hover,
@@ -4623,7 +4117,7 @@ button {
   border: none;
   background: none;
   outline: none;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text);
 }
 
@@ -4633,11 +4127,6 @@ button {
 }
 
 .subtask__remove {
-  display: grid;
-  padding: 2px;
-  border: none;
-  background: none;
-  color: var(--faint);
   opacity: 0;
 }
 
@@ -4662,7 +4151,7 @@ button {
   padding: 16px 20px 0;
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-pop);
   transform-origin: 0 0;
   outline: none;
@@ -4686,10 +4175,10 @@ button {
   gap: 6px;
   padding: 4px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--hover);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 
@@ -4709,20 +4198,7 @@ button {
   place-items: center;
   width: 32px;
   height: 32px;
-  border: none;
-  border-radius: 8px;
-  background: none;
-  color: var(--faint);
-}
-
-.sheet__icon:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.sheet__icon--danger:hover {
-  background: var(--red-soft);
-  color: var(--red);
+  border-radius: var(--radius);
 }
 
 .sheet__title,
@@ -4730,7 +4206,7 @@ button {
   margin: 0 -6px;
   padding: 4px 6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text);
   resize: none;
@@ -4744,7 +4220,7 @@ button {
 }
 
 .sheet__desc {
-  font-size: 14.5px;
+  font-size: var(--fs-145);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -4775,7 +4251,7 @@ button {
   border-top: 1px solid var(--border);
   background: var(--card-foot);
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 .sheet__deadline-rel {
@@ -4783,12 +4259,7 @@ button {
   opacity: 0.8;
 }
 
-.sheet__deadline[data-deadline='overdue'] {
-  background: color-mix(in srgb, var(--red) 8%, var(--card-bg));
-  color: var(--red);
-}
-
-.sheet__deadline[data-deadline='soon'] {
-  background: color-mix(in srgb, var(--amber) 10%, var(--card-bg));
-  color: var(--amber);
+.sheet__deadline:is([data-deadline='soon'], [data-deadline='overdue']) {
+  background: color-mix(in srgb, var(--urgent) 9%, var(--card-bg));
+  color: var(--urgent);
 }

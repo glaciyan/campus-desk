@@ -7,7 +7,7 @@
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
-export const MAX_DURATION = 24 * HOUR;
+const MAX_DURATION = 24 * HOUR;
 
 /** Unit words a duration can use, in the order completions offer them. */
 export const DURATION_UNITS: { word: string; ms: number }[] = [

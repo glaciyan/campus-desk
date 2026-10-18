@@ -3,14 +3,14 @@ export interface D1Result<T = unknown> {
   meta?: { changes?: number };
 }
 
-export interface D1PreparedStatement {
+interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   first<T>(): Promise<T | null>;
   all<T>(): Promise<{ results: T[] }>;
   run(): Promise<D1Result>;
 }
 
-export interface D1Database {
+interface D1Database {
   prepare(query: string): D1PreparedStatement;
   /** Runs the statements in order, in one transaction and one round trip. */
   batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;

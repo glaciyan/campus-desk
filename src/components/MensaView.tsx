@@ -1,11 +1,13 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { DietKey, MensaDay, MensaDish, MensaMenu } from '../../shared/mensa';
+import { ISLAND, notify } from '../jobs';
+import { DAY_MS } from '../lib/dates';
 import { berlinToday, useMensa } from '../lib/mensa';
 import DietIcon, { DIET_ORDER } from './DietIcon';
-import Icon from './Icons';
+import CoursePill from './CoursePill';
+import IconButton from './IconButton';
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
-const DAY_MS = 86_400_000;
 
 // Dates are plain yyyy-mm-dd strings in Europe/Berlin; calendar math runs in UTC.
 const toUtc = (date: string) => new Date(`${date}T00:00:00Z`).getTime();
@@ -30,6 +32,9 @@ function longDate(date: string): string {
     month: 'long',
   });
 }
+
+/** How long the "feed unreachable" notice stays in the island. */
+const STALE_NOTICE_MS = 6000;
 
 const euro = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
 
@@ -99,6 +104,12 @@ function MensaMenuView({
   const today = berlinToday();
   const day = byDate.get(date);
 
+  useEffect(() => {
+    if (!menu.stale) return;
+    const saved = new Date(menu.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    notify({ heading: 'Mensa feed unreachable', message: `Showing the menu saved on ${saved}`, icon: 'alert', short: 'Stale', color: ISLAND.amber, ms: STALE_NOTICE_MS });
+  }, [menu.stale, menu.fetchedAt]);
+
   const goWeek = (target: string | undefined) => {
     if (!target) return;
     const first = menu.days.find((d) => mondayOf(d.date) === target);
@@ -127,33 +138,16 @@ function MensaMenuView({
           <button type="button" className="btn" onClick={() => onSelect(initialDate(menu.days))}>
             Today
           </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Previous week"
-            disabled={weekIndex <= 0}
-            onClick={() => goWeek(weeks[weekIndex - 1])}
-          >
-            <Icon name="chevron-left" />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Next week"
+          <IconButton look="box" icon="chevron-left" label="Previous week" disabled={weekIndex <= 0} onClick={() => goWeek(weeks[weekIndex - 1])} />
+          <IconButton
+            look="box"
+            icon="chevron-right"
+            label="Next week"
             disabled={weekIndex < 0 || weekIndex >= weeks.length - 1}
             onClick={() => goWeek(weeks[weekIndex + 1])}
-          >
-            <Icon name="chevron-right" />
-          </button>
+          />
         </div>
       </div>
-
-      {menu.stale && (
-        <p className="mensa__stale" role="status">
-          The Mensa feed is unreachable right now; showing the menu saved on{' '}
-          {new Date(menu.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}.
-        </p>
-      )}
 
       <div className="mensa__days">
         {WEEKDAYS.map((label, i) => {
@@ -175,13 +169,9 @@ function MensaMenuView({
                 <span className="mensa__day-num">{Number(d.slice(8))}</span>
                 <span className="mensa__day-name">{label}</span>
                 {entry && hasKoeriwerk(entry.dishes) && (
-                  <span
-                    className="card__course mensa__koeri"
-                    style={{ '--course-color': '#ec8a3c' } as CSSProperties}
-                    title="[koeri]werk is on the menu"
-                  >
+                  <CoursePill color="var(--orange)" className="mensa__koeri" title="[koeri]werk is on the menu">
                     [koeri]
-                  </span>
+                  </CoursePill>
                 )}
               </span>
               <span className="mensa__day-diet">

@@ -1,5 +1,6 @@
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import type { Sound } from '../lib/chime';
+import { storageGetJson, storageRemove, storageSetJson } from '../lib/storage';
 import { uid } from '../seed';
 import type { Course, Task } from '../types';
 
@@ -39,7 +40,7 @@ export interface JobHandle<S> {
   fold: () => void;
 }
 
-export interface ExpandedProps<S> {
+interface ExpandedProps<S> {
   state: S;
   /** The time this render is for (the island re-renders while `ticking`). */
   now: number;
@@ -106,6 +107,8 @@ export interface JobApp {
   pullToTodo: (ids: string[]) => void;
   /** Pushes unsynced edits now. */
   retrySync: () => void;
+  /** Settles a sync conflict: keep this device's copy or load the server's. */
+  resolveConflict: (keep: 'mine' | 'theirs') => void;
 }
 
 export const JobAppContext = createContext<JobApp | null>(null);
@@ -143,7 +146,7 @@ let queue: readonly { id: string; ms: number | null }[] = [];
 let held: string | null = null;
 
 /** How long an announcement stays expanded before it folds into the background. */
-export const ANNOUNCE_MS = 4500;
+const ANNOUNCE_MS = 4500;
 let storageKey: string | null = null;
 const listeners = new Set<() => void>();
 
@@ -155,24 +158,15 @@ function commit(next: readonly Job[]) {
   }
   if (queue.some((q) => !next.some((j) => j.id === q.id))) queue = queue.filter((q) => next.some((j) => j.id === q.id));
   const saved = next.filter((j) => !j.ephemeral);
-  try {
-    if (storageKey && saved.length) sessionStorage.setItem(storageKey, JSON.stringify(saved));
-    else if (storageKey) sessionStorage.removeItem(storageKey);
-  } catch {
-    // Storage full or blocked: the jobs still run for this page.
-  }
+  if (storageKey && saved.length) storageSetJson(storageKey, saved, 'session');
+  else if (storageKey) storageRemove(storageKey, 'session');
   listeners.forEach((l) => l());
 }
 
 /** Loads the jobs of one account (Workspace mount). */
 export function openJobs(owner: string) {
   storageKey = `study-kanban.jobs.${owner}`;
-  let saved: unknown = null;
-  try {
-    saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
-  } catch {
-    saved = null;
-  }
+  const saved = storageGetJson<unknown>(storageKey, 'session');
   jobs = Array.isArray(saved) ? saved.filter((j): j is Job => typeof j?.id === 'string' && typeof j?.kind === 'string') : [];
   listeners.forEach((l) => l());
 }
@@ -200,7 +194,7 @@ export function closeJobs() {
  */
 export type Show = 'folded' | 'expanded' | 'announce';
 
-export interface StartOptions {
+interface StartOptions {
   /** End the running jobs of the same kind first (one focus session at a time). */
   replace?: boolean;
   show?: Show;
@@ -235,6 +229,22 @@ export function startJob<S>(kind: JobKind<S>, state: S, { replace = false, show 
   }
   commit([...jobs.filter((j) => !replace || j.kind !== kind.id), job]);
   return id;
+}
+
+/**
+ * Keeps one job of `kind` running for as long as `state` is not null (a status the app
+ * reports, like sync trouble); changes to `state` update it. `state` must be plain data.
+ */
+export function useStatusJob<S>(kind: JobKind<S>, state: S | null, options: StartOptions) {
+  const id = useRef<string | null>(null);
+  useEffect(() => {
+    if (state === null) {
+      if (id.current) endJob(id.current);
+      id.current = null;
+    } else if (id.current && jobExists(id.current)) setJobState(id.current, state);
+    else id.current = startJob(kind, state, options);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(state)]);
 }
 
 /** Shows the job in the expanded island (it stays: the user asked), or folds it (null). */
@@ -308,6 +318,8 @@ export function bringToFront(id: string, front?: string) {
   [next[at], next[other]] = [next[other], next[at]];
   commit(next);
 }
+
+const jobExists = (id: string) => jobs.some((j) => j.id === id);
 
 export function setJobState(id: string, state: unknown) {
   commit(jobs.map((j) => (j.id === id ? { ...j, state } : j)));

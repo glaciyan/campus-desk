@@ -12,21 +12,13 @@ import {
   useFoldAt,
   useJobs,
   useQueuedAnnouncements,
-  type Job,
   type JobHandle,
-  type JobKind,
-  type JobView,
 } from '../jobs';
-import {
-  ALARM_MS,
-  audioClockOffset,
-  audioRunning,
-  onAudioState,
-  playSound,
-  resumeAudio,
-  wakeAudio,
-  type Sound,
-} from '../lib/chime';
+import { useJobChimes } from '../jobs/chimes';
+import { arrange, entriesOf, MAX_SQUARES, pick, ranked, type Entry } from '../jobs/entries';
+import { useEscape } from '../lib/useEscape';
+import { useTimeout } from '../lib/useTimeout';
+import { useOutsideClick } from '../lib/useOutsideClick';
 
 /**
  * The search bar's dynamic island: a black shell behind the bar. While a
@@ -47,12 +39,8 @@ import {
  * stays until the island folds.
  */
 
-interface Entry {
-  job: Job;
-  kind: JobKind<unknown>;
-  view: JobView;
-}
-
+/** How often running timers redraw. */
+const TICK_MS = 250;
 /** How long a finished job stays folded before the island lets it go. */
 const LINGER_MS = 2600;
 /** After the pointer leaves, a notice that already expired still stays this long. */
@@ -70,50 +58,6 @@ const SWAP_MS = 420;
 /** How long the lobes take to fade out as the island expands (matches the CSS). */
 const LOBES_MS = 300;
 
-function entriesOf(jobs: readonly Job[], now: number): Entry[] {
-  return jobs.flatMap((job) => {
-    const kind = kindOf(job);
-    return kind ? [{ job, kind, view: kind.view(job.state, now) }] : [];
-  });
-}
-
-/** Highest priority first, newest first within one. */
-const ranked = (entries: Entry[]) => [...entries].reverse().sort((a, b) => (b.view.priority ?? 0) - (a.view.priority ?? 0));
-
-function pick(entries: Entry[], expandedId: string | null): Entry | null {
-  return entries.find((e) => e.job.id === expandedId) ?? entries.find((e) => e.view.finished) ?? ranked(entries)[0] ?? null;
-}
-
-/** Squares beside the bar (more would crowd it; the rest come forward as these end). */
-const MAX_SQUARES = 4;
-
-/**
- * The squares in the order they already have (`prev`, ids), so none jumps when the front
- * changes. `ranked` decides only where a new square goes: into the slot of the square that is
- * merging into the island (the front job drops into the square it came from) unless a square
- * behind that has a higher priority (offline stays at the back), else before the first square
- * that ranks below it. `gone` squares (their job ended) keep their slot while they leave.
- */
-function arrange(ranked: Entry[], prev: readonly string[], merging: Entry | null, gone: readonly Entry[]): Entry[] {
-  const byId = new Map(ranked.map((e) => [e.job.id, e]));
-  for (const e of gone) byId.set(e.job.id, e);
-  if (merging) byId.set(merging.job.id, merging);
-  const order = prev.flatMap((id) => byId.get(id) ?? []);
-  const rank = (e: Entry) => (e === merging ? -1 : ranked.indexOf(e));
-  const priority = (e: Entry) => e.view.priority ?? 0;
-  for (const e of ranked) {
-    if (order.includes(e)) continue;
-    const m = merging ? order.indexOf(merging) : -1;
-    if (m >= 0 && order.slice(m + 1).every((o) => priority(o) <= priority(e))) {
-      order.splice(m + 1, 0, e);
-      continue;
-    }
-    const below = order.findIndex((o) => rank(o) > rank(e));
-    order.splice(below >= 0 ? below : order.length, 0, e);
-  }
-  return order;
-}
-
 const handleFor = (id: string): JobHandle<unknown> => ({
   update: (state) => setJobState(id, state),
   end: () => endJob(id),
@@ -122,21 +66,6 @@ const handleFor = (id: string): JobHandle<unknown> => ({
 
 /** The expanded panel's least height (the design's: 56px buttons with room around them). */
 const PANEL_MIN = 70;
-
-/** A chime scheduled on the audio clock for a job's `nextChime`. */
-interface Scheduled {
-  /** The `nextChime` it was scheduled for (sound@at). */
-  key: string;
-  sound: Sound;
-  at: number;
-  /** audioClockOffset() when scheduled. */
-  offset: number;
-  cancel: () => void;
-}
-
-/** Audio and wall clock may part this much (s) before a chime counts as off: they drift a little anyway. */
-const MAX_DRIFT_S = 1;
-const drifted = (s: Scheduled) => Math.abs(audioClockOffset() - s.offset) > MAX_DRIFT_S;
 
 export default function Island() {
   const jobs = useJobs();
@@ -162,15 +91,11 @@ export default function Island() {
     setPrevExpanded(expanded);
     setFolding(!expanded);
   }
-  useEffect(() => {
-    if (!folding) return;
-    const t = setTimeout(() => setFolding(false), FOLD_MS);
-    return () => clearTimeout(t);
-  }, [folding]);
+  useTimeout(folding, FOLD_MS, () => setFolding(false));
 
   useEffect(() => {
     if (!ticking) return;
-    const id = setInterval(() => setTick((t) => t + 1), 250);
+    const id = setInterval(() => setTick((t) => t + 1), TICK_MS);
     return () => clearInterval(id);
   }, [ticking]);
 
@@ -214,16 +139,8 @@ export default function Island() {
       setMerging(mergeFrom(primaryId));
     }
   }
-  useEffect(() => {
-    if (!lobesOf) return;
-    const t = setTimeout(() => setLobesOf(null), LOBES_MS);
-    return () => clearTimeout(t);
-  }, [lobesOf]);
-  useEffect(() => {
-    if (!swap) return;
-    const t = setTimeout(() => setSwap(null), SWAP_MS);
-    return () => clearTimeout(t);
-  }, [swap]);
+  useTimeout(lobesOf, LOBES_MS, () => setLobesOf(null));
+  useTimeout(swap, SWAP_MS, () => setSwap(null));
   const leaving = expanded ? swap : null;
   useEffect(() => {
     if (!handoff) return;
@@ -234,11 +151,7 @@ export default function Island() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handoff]);
-  useEffect(() => {
-    if (!merging) return;
-    const t = setTimeout(() => setMerging(null), MERGE_MS);
-    return () => clearTimeout(t);
-  }, [merging]);
+  useTimeout(merging, MERGE_MS, () => setMerging(null));
 
   const shown = handoff?.entry ?? primary ?? last.current;
 
@@ -256,135 +169,7 @@ export default function Island() {
     return () => ro.disconnect();
   }, [shownId]);
 
-  // Chimes are scheduled ahead on the audio clock (below), so they ring on time even when the
-  // browser throttles this tab's timers (hidden for a few minutes, it re-renders about once a
-  // minute). The two effects that follow are the fallback for when nothing could be scheduled
-  // (audio still suspended): they ring as soon as the island sees the change.
-  const scheduled = useRef(new Map<string, Scheduled>());
-  /** Whether a scheduled chime for this job has already rung. */
-  const rang = (id: string) => {
-    const s = scheduled.current.get(id);
-    return !!s && s.at <= Date.now() && !drifted(s);
-  };
-
-  // Every job chimes once per finish (a restarted timer chimes again); some open the island.
-  const chimed = useRef(new Set<string>());
-  for (const e of entries) if (!e.view.finished) chimed.current.delete(e.job.id);
-  const finishedKey = entries
-    .filter((e) => e.view.finished)
-    .map((e) => e.job.id)
-    .join(' ');
-  useEffect(() => {
-    const fresh = entries.filter((e) => e.view.finished && !chimed.current.has(e.job.id));
-    if (!fresh.length) return;
-    fresh.forEach((e) => chimed.current.add(e.job.id));
-    const unrung = fresh.filter((e) => !rang(e.job.id));
-    // An alarm rings on until dismissed, so it is kept with the scheduled ones to be cancelled;
-    // one that is long over (a timer that ran out before a reload) stays quiet.
-    const alarm = unrung.find((e) => e.view.nextChime?.sound === 'alarm');
-    const now = Date.now();
-    if (alarm?.view.nextChime && alarm.view.nextChime.at + ALARM_MS > now) {
-      const next = alarm.view.nextChime;
-      scheduled.current.get(alarm.job.id)?.cancel();
-      scheduled.current.set(alarm.job.id, {
-        key: chimeKeyOf(next),
-        sound: 'alarm',
-        at: now,
-        offset: audioClockOffset(),
-        cancel: playSound('alarm'),
-      });
-    }
-    if (unrung.some((e) => e.view.nextChime?.sound !== 'alarm')) playSound('done');
-    const opener = fresh.find((e) => e.view.expandOnFinish);
-    if (opener) bringToFront(opener.job.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [finishedKey]);
-
-  // A running job can cue a chime too (pomodoro phase change); the first sight of a job is silent.
-  const cues = useRef(new Map<string, string>());
-  const cueKey = entries.map((e) => `${e.job.id}:${e.view.cue ?? ''}`).join(' ');
-  useEffect(() => {
-    let ring: string | null = null;
-    for (const e of entries) {
-      const cue = e.view.cue;
-      if (cue === undefined) continue;
-      const prev = cues.current.get(e.job.id);
-      if (prev !== undefined && prev !== cue && !rang(e.job.id)) ring = cue.split(':')[0];
-      cues.current.set(e.job.id, cue);
-    }
-    if (ring === 'work' || ring === 'break') playSound(ring);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cueKey]);
-
-  // Scheduling. Runs after the fallbacks above, which still need the record of what rang.
-  // A browser only lets audio start after a click or key press, so every one resumes it.
-  const [audioState, setAudioState] = useState(0);
-  useEffect(() => onAudioState(() => setAudioState((n) => n + 1)), []);
-  useEffect(() => {
-    window.addEventListener('pointerdown', resumeAudio, true);
-    window.addEventListener('keydown', resumeAudio, true);
-    return () => {
-      window.removeEventListener('pointerdown', resumeAudio, true);
-      window.removeEventListener('keydown', resumeAudio, true);
-    };
-  }, []);
-  const chimeKeyOf = (c: JobView['nextChime']) => (c ? `${c.sound}@${c.at}` : '');
-  const chimeKey = entries.map((e) => `${e.job.id}:${chimeKeyOf(e.view.nextChime)}`).join(' ');
-  useEffect(() => {
-    const now = Date.now();
-    const running = audioRunning();
-    const want = new Map(entries.flatMap((e) => (e.view.nextChime ? [[e.job.id, e.view.nextChime] as const] : [])));
-    for (const [id, s] of scheduled.current) {
-      const same = s.key === chimeKeyOf(want.get(id));
-      if (drifted(s)) {
-        // The computer slept: the audio clock lags, so this rings late or not yet. Start over.
-        s.cancel();
-        scheduled.current.delete(id);
-      } else if (s.at <= now) {
-        // Already rang: kept while the job still shows that chime, so the fallbacks stay quiet.
-        // An alarm still ringing stops with it (dismissed, restarted, expired).
-        if (!same) {
-          if (s.sound === 'alarm') s.cancel();
-          scheduled.current.delete(id);
-        }
-      } else if (!same || !running) {
-        // Paused, stopped or restarted, or the audio was suspended (a chime held back by a
-        // suspended context would ring late; the fallbacks cover it instead).
-        s.cancel();
-        scheduled.current.delete(id);
-      }
-    }
-    if (!want.size) return;
-    // Not running yet: try now; the state change brings this effect back.
-    if (!running) return wakeAudio();
-    for (const [id, next] of want) {
-      if (next.at > now && !scheduled.current.has(id)) {
-        const offset = audioClockOffset();
-        scheduled.current.set(id, {
-          key: chimeKeyOf(next),
-          sound: next.sound,
-          at: next.at,
-          offset,
-          cancel: playSound(next.sound, next.at),
-        });
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chimeKey, audioState]);
-  // After a sleep nothing above changes, but the clock tick re-renders: reschedule from here.
-  useEffect(() => {
-    for (const s of scheduled.current.values()) {
-      if (s.at > Date.now() && drifted(s)) return setAudioState((n) => n + 1);
-    }
-  });
-  // Signing out or locking: nothing rings on the lock screen.
-  useEffect(() => {
-    const pending = scheduled.current;
-    return () => {
-      pending.forEach((s) => (s.at > Date.now() || s.sound === 'alarm') && s.cancel());
-      pending.clear();
-    };
-  }, []);
+  useJobChimes(entries);
 
   // Folded, a finished job goes after a moment; expanded, it waits for the fold; one waiting for a
   // held island (a timer finishing behind a ringing one) waits for its turn.
@@ -458,22 +243,8 @@ export default function Island() {
     return () => holdIsland(null);
   }, [holding]);
 
-  useEffect(() => {
-    if (!expanded) return;
-    const onDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) foldIsland();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') foldIsland();
-    };
-    // Capture phase: modals stop mousedown propagation.
-    document.addEventListener('mousedown', onDown, true);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown, true);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [expanded]);
+  useOutsideClick([rootRef], foldIsland, expanded);
+  useEscape(foldIsland, expanded);
 
   const open = !!primary && !handoff;
   const press = {
@@ -501,11 +272,7 @@ export default function Island() {
     );
     if (ended.length) setGone([...gone, ...ended]);
   }
-  useEffect(() => {
-    if (!gone.length) return;
-    const t = setTimeout(() => setGone([]), GONE_MS);
-    return () => clearTimeout(t);
-  }, [gone]);
+  useTimeout(gone.length > 0 && gone, GONE_MS, () => setGone([]));
   const squares = arrange(rest, shownSquares.current.map((e) => e.job.id), mergingSquare, gone).slice(
     0,
     MAX_SQUARES + (mergingSquare ? 1 : 0) + gone.length,

@@ -1,11 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties } from 'react';
-import { STATUSES, STATUS_COLORS, STATUS_LABELS, type Course, type Status, type Task } from '../types';
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
+import { STATUSES, STATUS_LABELS, statusColor, type Course, type Status, type Task } from '../types';
 import { deadlineState, formatDeadlineLong, relativeDeadline } from '../lib/dates';
 import { withSubtasks } from '../lib/subtasks';
 import DatePicker from './DatePicker';
 import Icon from './Icons';
 import Select from './Select';
 import SubtaskList from './SubtaskList';
+import Dot from './Dot';
+import { courseStyle } from './CoursePill';
+import IconButton from './IconButton';
 
 interface Props {
   task: Task;
@@ -61,7 +64,8 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
   const patch = (fields: Partial<Task>) => onSave({ ...task, ...fields });
 
   useLayoutEffect(() => {
-    const sheet = sheetRef.current!;
+    const sheet = sheetRef.current;
+    if (!sheet) return;
     sheet.focus();
     const from = overCard(sheet, task.id);
     if (from) sheet.animate([from, OPEN], MOTION);
@@ -117,7 +121,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
             options={[{ value: '', label: 'No course' }, ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color }))]}
             trigger={{
               className: 'sheet__pill sheet__course',
-              style: { '--course-color': course?.color } as CSSProperties,
+              style: courseStyle(course?.color),
               'aria-label': 'Course',
               children: course?.name ?? '+ Course',
             }}
@@ -125,24 +129,20 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
           <Select
             value={task.status}
             onChange={(status) => patch({ status: status as Status })}
-            options={STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s], color: STATUS_COLORS[s] }))}
+            options={STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s], color: statusColor(s) }))}
             trigger={{
               className: 'sheet__pill',
               'aria-label': 'Status',
               children: (
                 <>
-                  <span className="select__dot" style={{ background: STATUS_COLORS[task.status] }} />
+                  <Dot color={statusColor(task.status)} />
                   {STATUS_LABELS[task.status] ?? task.status}
                 </>
               ),
             }}
           />
-          <button type="button" className="sheet__icon sheet__icon--danger" onClick={onDelete} aria-label="Delete task" title="Delete task">
-            <Icon name="trash" size={16} />
-          </button>
-          <button type="button" className="sheet__icon" onClick={close} aria-label="Close" title="Close">
-            <Icon name="x" size={18} />
-          </button>
+          <IconButton className="sheet__icon" icon="trash" label="Delete task" size={16} danger onClick={onDelete} />
+          <IconButton className="sheet__icon" icon="x" label="Close" size={18} onClick={close} />
         </header>
 
         <textarea

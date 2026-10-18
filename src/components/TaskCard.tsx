@@ -6,6 +6,9 @@ import { deadlineState, formatDeadline, relativeDeadline } from '../lib/dates';
 import { subtaskProgress } from '../lib/subtasks';
 import Markdown from './Markdown';
 import Icon from './Icons';
+import Dot from './Dot';
+import CoursePill from './CoursePill';
+import { SubtaskBar } from './SubtaskList';
 
 interface CardProps {
   task: Task;
@@ -65,11 +68,8 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
         title={task.title}
         onClick={onEdit ? () => onEdit(task) : undefined}
       >
-        <span
-          className="card__dot"
-          style={course ? ({ '--course-color': course.color } as CSSProperties) : undefined}
-        />
-        <h3 className="card__title">{task.title}</h3>
+        <Dot size="sm" color={course?.color} />
+        <h3 className="card__title truncate">{task.title}</h3>
         {count}
         {task.deadline && (
           <span className="card__date" data-deadline={state}>
@@ -105,9 +105,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
       onClick={onEdit ? () => onEdit(task) : undefined}
     >
       {course && (
-        <span className="card__course" style={{ '--course-color': course.color } as CSSProperties}>
-          {course.name}
-        </span>
+        <CoursePill color={course.color}>{course.name}</CoursePill>
       )}
       <h3 className="card__title">{task.title}</h3>
       {task.description && (
@@ -118,9 +116,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
       {progress && (
         <div className="card__subtasks">
           <Icon name="checklist" size={14} />
-          <span className="subtask-bar" data-all={allDone}>
-            <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-          </span>
+          <SubtaskBar done={progress.done} total={progress.total} />
           {count}
         </div>
       )}

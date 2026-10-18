@@ -1,10 +1,10 @@
 import Icon from '../../components/Icons';
-import { toLocalISO } from '../../lib/dateParse';
+import { shiftISO } from '../../lib/dateParse';
 import { formatDeadline } from '../../lib/dates';
 import type { Task } from '../../types';
 import { parseDuration } from '../args';
 import type { Command, Param } from '../types';
-import { courseTag, statusDot, taskPreview } from './shared';
+import { statusDot, taskPreview, taskSuggestion } from './shared';
 import { runSlots } from './slots';
 
 /**
@@ -20,12 +20,6 @@ const PARAMS: Param[] = [
   { name: 'task', kind: 'task', placeholder: 'task' },
   { name: 'when', kind: 'when', placeholder: 'date' },
 ];
-
-function shiftDate(from: string, days: number): string {
-  const d = from ? new Date(`${from}T00:00:00`) : new Date();
-  d.setDate(d.getDate() + days);
-  return toLocalISO(d);
-}
 
 const movable = (t: Task) => t.status !== 'old' && t.status !== 'done';
 
@@ -51,7 +45,7 @@ export const moveCommand: Command = {
             : null;
         }
         // A date pill is the new deadline; a text pill is a duration from the current one.
-        const deadline = when.kind === 'date' ? when.id : shiftDate(task.deadline, parseDuration(when.label) ?? 0);
+        const deadline = when.kind === 'date' ? when.id : shiftISO(task.deadline, parseDuration(when.label) ?? 0);
         const from = task.deadline ? `due ${formatDeadline(task.deadline)}` : 'no deadline';
         return {
           key: `move-${task.id}`,
@@ -65,9 +59,7 @@ export const moveCommand: Command = {
       },
       suggestion(c, param) {
         if (param.kind === 'task') {
-          const task = ctx.tasks.find((t) => t.id === c.pill.id)!;
-          const due = task.deadline ? `due ${formatDeadline(task.deadline)}` : 'no deadline';
-          return { icon: statusDot(task), title: task.title, subtitle: due, meta: courseTag(ctx, task) };
+          return taskSuggestion(ctx, c, (task) => (task.deadline ? `due ${formatDeadline(task.deadline)}` : 'no deadline'));
         }
         return {
           icon: <Icon name="calendar" size={15} />,

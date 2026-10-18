@@ -1,8 +1,8 @@
-import type { CSSProperties } from 'react';
 import { linkHref, linkTitle, moodleHref, openUrl } from '../../lib/links';
 import Icon from '../../components/Icons';
 import { scoreFields } from '../score';
 import type { SearchItem, SearchSource } from '../types';
+import CoursePill from '../../components/CoursePill';
 
 /**
  * Quick links and Moodle courses. With an empty query this is the launcher:
@@ -74,12 +74,9 @@ export const linksSource: SearchSource = {
         meta: (
           <>
             {course && (
-              <span
-                className="card__course finder__course"
-                style={{ '--course-color': course.color } as CSSProperties}
-              >
+              <CoursePill color={course.color} className="finder__course">
                 {course.name}
-              </span>
+              </CoursePill>
             )}
             {semester && <span className="finder__tag">{semester.name}</span>}
             {!link.semesterId && <span className="finder__tag">Global</span>}

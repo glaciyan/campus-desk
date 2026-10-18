@@ -1,41 +1,24 @@
 import type { Sealed } from '../../shared/protocol';
+import { storageGet, storageGetJson, storageRemove, storageSet, storageSetJson } from './storage';
 
 // Session-scoped cache for the unwrapped vault keys. sessionStorage survives
 // page reloads but is wiped when the tab session ends. The password and the
 // KEK derived from it are never written to any storage.
 const KEY_CACHE = 'study-kanban.keys';
 
-export interface CachedKeys {
+interface CachedKeys {
   userId: string;
   username: string;
   /** exportVaultKeys() output. */
   keys: string;
 }
 
-export function loadCachedKeys(): CachedKeys | null {
-  try {
-    const raw = sessionStorage.getItem(KEY_CACHE);
-    return raw ? (JSON.parse(raw) as CachedKeys) : null;
-  } catch {
-    return null;
-  }
-}
+export const loadCachedKeys = () => storageGetJson<CachedKeys>(KEY_CACHE, 'session');
 
-export function saveCachedKeys(value: CachedKeys): void {
-  try {
-    sessionStorage.setItem(KEY_CACHE, JSON.stringify(value));
-  } catch {
-    // storage unavailable, the user will just re-enter the password
-  }
-}
+/** Without storage the user just re-enters the password. */
+export const saveCachedKeys = (value: CachedKeys) => storageSetJson(KEY_CACHE, value, 'session');
 
-export function clearCachedKeys(): void {
-  try {
-    sessionStorage.removeItem(KEY_CACHE);
-  } catch {
-    // ignore
-  }
-}
+export const clearCachedKeys = () => storageRemove(KEY_CACHE, 'session');
 
 // ---------- "keep me signed in" ----------
 //
@@ -49,7 +32,7 @@ const STORE = 'device';
 const RECORD = 'remembered';
 const KEEP_PREF = 'study-kanban.keep-signed-in';
 
-export interface RememberedDevice {
+interface RememberedDevice {
   userId: string;
   username: string;
   deviceKey: CryptoKey;
@@ -107,18 +90,6 @@ export async function clearRememberedDevice(): Promise<void> {
 }
 
 /** The sign-in checkbox remembers its last state on this device. */
-export function loadKeepSignedIn(): boolean {
-  try {
-    return localStorage.getItem(KEEP_PREF) === 'true';
-  } catch {
-    return false;
-  }
-}
+export const loadKeepSignedIn = () => storageGet(KEEP_PREF) === 'true';
 
-export function saveKeepSignedIn(value: boolean): void {
-  try {
-    localStorage.setItem(KEEP_PREF, String(value));
-  } catch {
-    // ignore
-  }
-}
+export const saveKeepSignedIn = (value: boolean) => storageSet(KEEP_PREF, String(value));

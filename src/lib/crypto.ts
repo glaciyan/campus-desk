@@ -74,7 +74,7 @@ async function open(key: CryptoKey, sealed: Sealed, aad: string): Promise<Uint8A
 
 // ---------- password -> account secrets ----------
 
-export interface AccountSecrets {
+interface AccountSecrets {
   /** Proves knowledge of the password to the server (base64, 32 bytes). */
   authKey: string;
   /** Wraps the key bundle; non-extractable, never leaves the browser. */

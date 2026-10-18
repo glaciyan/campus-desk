@@ -1,6 +1,7 @@
 import { scoreFields } from '../score';
 import { coursePill, pill, text } from '../tokens';
 import type { SearchSource } from '../types';
+import Dot from '../../components/Dot';
 
 /** A course of the active semester; choosing it pins it as the scope (like `@course`). */
 export const coursesSource: SearchSource = {
@@ -18,7 +19,7 @@ export const coursesSource: SearchSource = {
         return {
           key: course.id,
           score,
-          icon: <span className="finder__dot finder__dot--lg" style={{ background: course.color }} />,
+          icon: <Dot size="lg" color={course.color} />,
           title: course.name,
           subtitle: 'Search and add tasks within this course',
           fill: [pill(coursePill(course)), text(' ')],

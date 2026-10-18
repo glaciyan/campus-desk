@@ -1,19 +1,22 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { CardView } from '../../components/TaskCard';
-import type { Task } from '../../types';
-import type { SearchContext } from '../types';
+import { STATUS_LABELS, statusColor, type Task } from '../../types';
+import type { Candidate } from '../args';
+import type { SearchContext, SearchItem } from '../types';
+import Dot from '../../components/Dot';
+import CoursePill from '../../components/CoursePill';
 
 export const statusDot = (task: Task) => (
-  <span className="finder__dot finder__dot--lg" style={{ background: `var(--status-${task.status})` }} />
+  <Dot size="lg" color={statusColor(task.status)} />
 );
 
-export function courseTag(ctx: SearchContext, task: Task): ReactNode {
+function courseTag(ctx: SearchContext, task: Task): ReactNode {
   const course = ctx.courseById.get(task.courseId);
   return (
     course && (
-      <span className="card__course finder__course" style={{ '--course-color': course.color } as CSSProperties}>
+      <CoursePill color={course.color} className="finder__course">
         {course.name}
-      </span>
+      </CoursePill>
     )
   );
 }
@@ -26,4 +29,15 @@ export function taskPreview(ctx: SearchContext, task: Task, label: string, patch
       <CardView task={{ ...task, ...patch }} course={ctx.courseById.get(task.courseId)} />
     </span>
   );
+}
+
+/** The suggestion row for a task candidate (status dot, title, `subtitle` or its status, course tag). */
+export function taskSuggestion(
+  ctx: SearchContext,
+  c: Candidate,
+  subtitle: (task: Task) => string = (task) => STATUS_LABELS[task.status]
+): Pick<SearchItem, 'icon' | 'title'> & Partial<SearchItem> {
+  const task = ctx.tasks.find((t) => t.id === c.pill.id);
+  if (!task) return { icon: null, title: c.pill.label };
+  return { icon: statusDot(task), title: task.title, subtitle: subtitle(task), meta: courseTag(ctx, task) };
 }

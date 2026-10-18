@@ -1,8 +1,15 @@
+import { useEffect } from 'react';
 import Icon from '../components/Icons';
 import { inDays } from '../lib/dateParse';
-import { relativeDeadline } from '../lib/dates';
+import { deadlineState, relativeDeadline, type DeadlineState } from '../lib/dates';
+import { byDeadline } from '../lib/sort';
+import { storageGet, storageReadable, storageSet } from '../lib/storage';
+import type { Task } from '../types';
+import { ISLAND } from './colors';
 import { startJob, useJobApp, type JobKind } from './store';
 import { IslandButton, IslandButtons } from './ui';
+import Dot from '../components/Dot';
+import { plural } from '../lib/text';
 
 /**
  * Once a day, after unlocking with tasks whose cards are red (overdue) or
@@ -13,18 +20,14 @@ import { IslandButton, IslandButtons } from './ui';
  * Ephemeral; only ids in the state.
  */
 
-export interface OverdueState {
+interface OverdueState {
   overdue: string[];
   /** Due soon: the cards the board shows orange. */
   soon: string[];
   expiresAt: number;
 }
 
-const RED = '#ff6961';
-const AMBER = '#ffb340';
 const LISTED = 3;
-
-const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /** "1 overdue, 2 due soon" */
 function summary(overdue: number, soon: number): string {
@@ -35,10 +38,10 @@ function summary(overdue: number, soon: number): string {
 export const overdueJob: JobKind<OverdueState> = {
   id: 'overdue',
   view: (s) => {
-    const color = s.overdue.length ? RED : AMBER;
+    const color = s.overdue.length ? ISLAND.red : ISLAND.amber;
     return {
       glyph: (
-        <span className="island__badge" style={{ color }}>
+        <span className="island__badge">
           <Icon name="alert" size={13} />
         </span>
       ),
@@ -67,8 +70,8 @@ export const overdueJob: JobKind<OverdueState> = {
               return (
                 <li key={task.id}>
                   <button type="button" className="island__focus-task" onClick={() => app.openTask(task)}>
-                    {course && <span className="island__focus-dot" style={{ background: course.color }} />}
-                    <span className="island__focus-title">
+                    {course && <Dot size="sm" color={course.color} />}
+                    <span className="island__focus-title truncate">
                       {task.title}
                       {task.status === 'backlog' && <span className="island__focus-tag"> · backlog</span>}
                     </span>
@@ -116,6 +119,30 @@ export const overdueJob: JobKind<OverdueState> = {
   },
 };
 
-export function nudgeDeadlines(overdue: string[], soon: string[], ms = 12000) {
-  return startJob(overdueJob, { overdue, soon, expiresAt: Date.now() + ms }, { show: 'expanded', ephemeral: true });
+const NUDGE_KEY = 'study-kanban.nudge.';
+const NUDGE_DELAY_MS = 1500;
+const NUDGE_MS = 12000;
+
+/** Once a day per account (`owner`), a moment after unlocking, the island lists the red and orange cards of `tasks`. */
+export function useDeadlineNudge(owner: string, tasks: Task[]) {
+  useEffect(() => {
+    const key = `${NUDGE_KEY}${owner}`;
+    const today = inDays(0);
+    // Without readable storage it would nudge on every unlock, so it stays quiet.
+    if (!storageReadable() || storageGet(key) === today) return;
+    const timer = setTimeout(() => {
+      const by = (state: DeadlineState) => tasks.filter((t) => deadlineState(t.deadline, t.status) === state).sort(byDeadline);
+      const late = by('overdue');
+      const soon = by('soon');
+      if (late.length === 0 && soon.length === 0) return;
+      storageSet(key, today); // Without storage it may nudge again next time; harmless.
+      startJob(
+        overdueJob,
+        { overdue: late.map((t) => t.id), soon: soon.map((t) => t.id), expiresAt: Date.now() + NUDGE_MS },
+        { show: 'expanded', ephemeral: true }
+      );
+    }, NUDGE_DELAY_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [owner]);
 }

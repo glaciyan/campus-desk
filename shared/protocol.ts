@@ -62,7 +62,7 @@ export const LIMITS = {
 } as const;
 
 /** Lowercase, 3-32 chars, starting alphanumeric. */
-export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,31}$/;
+const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 
 export function normalizeUsername(value: string): string {
   return value.trim().toLowerCase();
@@ -90,7 +90,7 @@ export function utf8(value: string): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(value);
 }
 
-export async function sha256Base64(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+async function sha256Base64(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return toBase64(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
 }
 

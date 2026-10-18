@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useOutsideClick } from './useOutsideClick';
 
-export interface PopoverPosition {
+interface PopoverPosition {
   top: number;
   left: number;
 }
@@ -39,32 +40,20 @@ export function usePopoverAnchor(open: boolean, close: () => void, width: number
     else setPosition(null);
   }, [open, updatePosition]);
 
+  useOutsideClick([triggerRef, popoverRef], close, open);
+
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        !triggerRef.current?.contains(target) &&
-        !popoverRef.current?.contains(target)
-      ) {
-        close();
-      }
-    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
         close();
       }
     };
-    // Capture phase: ancestor components may stop mousedown propagation
-    // (e.g. modals preventing backdrop close), which would otherwise hide
-    // outside clicks from this listener.
-    document.addEventListener('mousedown', onDown, true);
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
     return () => {
-      document.removeEventListener('mousedown', onDown, true);
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
@@ -73,3 +62,5 @@ export function usePopoverAnchor(open: boolean, close: () => void, width: number
 
   return { triggerRef, popoverRef, position };
 }
+
+export type PopoverAnchor = ReturnType<typeof usePopoverAnchor>;

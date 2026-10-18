@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { Course, Task } from '../types';
-import { deadlineState, formatDeadline, type DeadlineState } from '../lib/dates';
+import { daysUntil, deadlineState, formatDeadline, type DeadlineState } from '../lib/dates';
+import Dot from './Dot';
 
 interface Props {
   /** Tasks of the active semester. */
@@ -8,13 +9,6 @@ interface Props {
   courseById: Map<string, Course>;
   onOpenTask: (task: Task) => void;
 }
-
-/** Days from today to a yyyy-mm-dd deadline (local dates, like the cards). */
-const daysUntil = (deadline: string) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((new Date(`${deadline}T00:00:00`).getTime() - today.getTime()) / 86_400_000);
-};
 
 /** The deadline in a few letters: overdue / today / tomorrow / in 3 days while due soon (as on a card), else "Oct 20". */
 function deadlineLabel(deadline: string, state: DeadlineState): string {
@@ -46,7 +40,7 @@ export default function TodayPanel({ tasks, courseById, onOpenTask }: Props) {
       <p className="sidebar__section-title">Agenda</p>
       {today.map(({ task, state }) => (
         <button type="button" key={task.id} className="nav-item today__item" onClick={() => onOpenTask(task)}>
-          <span className="nav-item__dot" style={{ background: courseById.get(task.courseId)?.color ?? 'var(--faint)' }} />
+          <Dot color={courseById.get(task.courseId)?.color ?? 'var(--faint)'} />
           <span className="today__text">{task.title}</span>
           {task.deadline && (
             <span className="today__tag" data-deadline={state}>

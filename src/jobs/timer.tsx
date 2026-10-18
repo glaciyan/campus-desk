@@ -1,5 +1,7 @@
 import { ALARM_MS } from '../lib/chime';
 import { formatClock } from '../lib/duration';
+import Icon from '../components/Icons';
+import { ISLAND } from './colors';
 import type { JobKind } from './store';
 import { IslandButton, IslandButtons, IslandClock } from './ui';
 
@@ -12,9 +14,8 @@ export interface TimerState {
   pausedLeft: number | null;
 }
 
-export const TIMER_ACCENT = '#ff9f0a';
-const PAUSED_RING = '#6b6b6b';
-export const pausedText = (accent: string) => `color-mix(in srgb, ${accent} 70%, #0a0a0a)`;
+const TIMER_ACCENT = ISLAND.orange;
+export const pausedText = (accent: string) => `color-mix(in srgb, ${accent} 70%, ${ISLAND.bg})`;
 /** Circumference of the ring (r = 8). */
 const RING = 50.27;
 
@@ -28,14 +29,17 @@ export const timerState = (ms: number, label: string, now = Date.now()): TimerSt
 /** What is left of a countdown (`endsAt` running, `pausedLeft` paused). */
 export const left = (s: Pick<TimerState, 'endsAt' | 'pausedLeft'>, now: number) => s.pausedLeft ?? Math.max(0, s.endsAt - now);
 
-/** A stopwatch whose face is the progress ring; paused, the hand turns into pause bars. */
+/**
+ * A stopwatch whose face is the progress ring; paused, the hand turns into pause bars. Drawn here
+ * rather than in Icons.tsx because the ring is a live gauge (dash offset, per-job colour).
+ */
 export function TimerGlyph({ fraction, paused, accent = TIMER_ACCENT }: { fraction: number; paused: boolean; accent?: string }) {
-  const color = paused ? PAUSED_RING : accent;
+  const color = paused ? ISLAND.focus : accent;
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <line x1="10" y1="2.5" x2="14" y2="2.5" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
       <line x1="12" y1="2.5" x2="12" y2="4.6" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="12" cy="13.5" r="8" stroke="#2c2c2c" strokeWidth="2" />
+      <circle className="timer-glyph__track" cx="12" cy="13.5" r="8" strokeWidth="2" />
       <circle
         className="timer-glyph__ring"
         cx="12"
@@ -49,30 +53,11 @@ export function TimerGlyph({ fraction, paused, accent = TIMER_ACCENT }: { fracti
         transform="rotate(-90 12 13.5)"
       />
       <line x1="12" y1="13.5" x2="12" y2="9.6" stroke={color} strokeWidth="1.8" strokeLinecap="round" opacity={paused ? 0 : 1} />
-      <rect x="9.6" y="10.6" width="1.7" height="5.8" rx="0.6" fill="#a3a3a3" opacity={paused ? 1 : 0} />
-      <rect x="12.7" y="10.6" width="1.7" height="5.8" rx="0.6" fill="#a3a3a3" opacity={paused ? 1 : 0} />
+      <rect className="timer-glyph__bar" x="9.6" y="10.6" width="1.7" height="5.8" rx="0.6" opacity={paused ? 1 : 0} />
+      <rect className="timer-glyph__bar" x="12.7" y="10.6" width="1.7" height="5.8" rx="0.6" opacity={paused ? 1 : 0} />
     </svg>
   );
 }
-
-export const PauseIcon = ({ color = TIMER_ACCENT }: { color?: string }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="5.5" y="4" width="4.4" height="16" rx="1.6" fill={color} />
-    <rect x="14.1" y="4" width="4.4" height="16" rx="1.6" fill={color} />
-  </svg>
-);
-
-export const PlayIcon = ({ color = TIMER_ACCENT }: { color?: string }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M7.5 4.6 L19.5 12 L7.5 19.4 Z" fill={color} stroke={color} strokeWidth="1.6" strokeLinejoin="round" />
-  </svg>
-);
-
-export const StopIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f2f2f2" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-    <path d="M5 5l14 14M19 5 5 19" />
-  </svg>
-);
 
 /** "05:00", "14:52", "1:02:03" */
 export const timeText = (ms: number) => {
@@ -121,7 +106,7 @@ export const timerJob: JobKind<TimerState> = {
         <IslandButtons>
           {done ? (
             <IslandButton label="Restart timer" primary onClick={() => job.update({ ...s, endsAt: Date.now() + s.duration })}>
-              <PlayIcon />
+              <Icon name="play" size={22} solid />
             </IslandButton>
           ) : paused ? (
             <IslandButton
@@ -129,15 +114,15 @@ export const timerJob: JobKind<TimerState> = {
               primary
               onClick={() => job.update({ ...s, endsAt: Date.now() + (s.pausedLeft ?? 0), pausedLeft: null })}
             >
-              <PlayIcon />
+              <Icon name="play" size={22} solid />
             </IslandButton>
           ) : (
             <IslandButton label="Pause timer" primary onClick={() => job.update({ ...s, pausedLeft: left(s, Date.now()) })}>
-              <PauseIcon />
+              <Icon name="pause" size={22} solid />
             </IslandButton>
           )}
           <IslandButton label={done ? 'Dismiss' : 'Stop timer'} onClick={job.end}>
-            <StopIcon />
+            <Icon name="x" size={22} />
           </IslandButton>
         </IslandButtons>
         <IslandClock heading={done ? 'Done' : paused ? 'Paused' : s.label || 'Timer'} value={done ? '00:00' : timeText(rest)} dim={paused} />

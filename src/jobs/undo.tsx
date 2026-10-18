@@ -1,6 +1,7 @@
 import Icon, { type IconName } from '../components/Icons';
 import { CardView } from '../components/TaskCard';
 import type { Course, Task } from '../types';
+import { ISLAND } from './colors';
 import { startJob, type JobKind } from './store';
 import { IslandButton, IslandMessage } from './ui';
 
@@ -10,7 +11,7 @@ import { IslandButton, IslandMessage } from './ui';
  * for one task) with an Undo button. Ephemeral: `undo` is a callback.
  */
 
-export interface UndoState {
+interface UndoState {
   icon: IconName;
   /** "Deleted task", "Deleted 4 archived tasks" */
   heading: string;
@@ -22,19 +23,17 @@ export interface UndoState {
   expiresAt: number;
 }
 
-const RED = '#ff6961';
-
 export const undoJob: JobKind<UndoState> = {
   id: 'undo',
   view: (s) => ({
     glyph: (
-      <span className="island__badge" style={{ color: RED }}>
+      <span className="island__badge">
         <Icon name={s.icon} size={13} />
       </span>
     ),
     text: 'Undo',
-    textColor: '#f2f2f2',
-    color: RED,
+    textColor: ISLAND.text,
+    color: ISLAND.red,
     label: `${s.heading}${s.task ? `: ${s.task.title}` : s.message ? `: ${s.message}` : ''}`,
     expiresAt: s.expiresAt,
   }),

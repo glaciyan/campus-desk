@@ -2,7 +2,7 @@ import Icon from '../../components/Icons';
 import { clockTime, formatDuration, parseDurationMs } from '../../lib/duration';
 import { STATUS_LABELS, type Task } from '../../types';
 import type { Command, Param } from '../types';
-import { courseTag, statusDot, taskPreview } from './shared';
+import { taskPreview, taskSuggestion } from './shared';
 import { runSlots } from './slots';
 
 /**
@@ -67,8 +67,7 @@ export const focusCommand: Command = {
             subtitle: param.name === 'work' ? `break at ${clockTime(Date.now() + ms)}` : `then ${formatDuration(ms)} pause`,
           };
         }
-        const task = ctx.tasks.find((t) => t.id === c.pill.id)!;
-        return { icon: statusDot(task), title: task.title, subtitle: STATUS_LABELS[task.status], meta: courseTag(ctx, task) };
+        return taskSuggestion(ctx, c);
       },
       suggestionTitle: (param, others) => (param.kind === 'duration' ? (param.name === 'work' ? 'Work time' : 'Pause time') : others ? 'Other matches' : 'Choose a task'),
     }),

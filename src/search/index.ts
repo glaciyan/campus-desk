@@ -18,34 +18,36 @@ import type { HintPart, SearchContext, SearchGroup, SearchItem, SearchSource } f
 export type { HintPart, SearchActions, SearchAppState, SearchContext, SearchItem, SearchSource } from './types';
 export { autoPill, backspaceAtEnd } from './commands';
 
+/** Forgets a source's data type: its `useData` result only ever goes back to its own `search`. */
+const erased = <D>(source: SearchSource<D>) => source as SearchSource<unknown>;
+
 /**
  * Groups appear in this order: help, quick answers, scope and command
  * suggestions first, then app commands, links, courses, tasks and the Mensa.
  * A command pill replaces all of them with the command's rows.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const SOURCES: SearchSource<any>[] = [
-  helpSource,
-  calculatorSource,
-  dateMathSource,
+const SOURCES: SearchSource<unknown>[] = [
+  erased(helpSource),
+  erased(calculatorSource),
+  erased(dateMathSource),
   // Commands before counts: `done` / `doing` are both, and the command is the better match.
-  verbsSource,
-  countsSource,
-  coursePinSource,
-  commandsSource,
-  linksSource,
-  coursesSource,
-  tasksSource,
-  mensaSource,
+  erased(verbsSource),
+  erased(countsSource),
+  erased(coursePinSource),
+  erased(commandsSource),
+  erased(linksSource),
+  erased(coursesSource),
+  erased(tasksSource),
+  erased(mensaSource),
 ];
 
 export type ResultItem = SearchItem & { id: string };
 
-export interface ResultGroup extends SearchGroup {
+interface ResultGroup extends SearchGroup {
   items: ResultItem[];
 }
 
-export interface SearchResult {
+interface SearchResult {
   groups: ResultGroup[];
   /** Placeholders for the arguments still missing (command), or a plain hint. */
   hint: HintPart[];
@@ -70,7 +72,7 @@ function withTitleGhost(item: SearchItem, query: string, lead: Token[]): SearchI
   };
 }
 
-export type SearchInput = Omit<SearchContext, 'tokens' | 'query' | 'words' | 'scope' | 'lead' | 'courses'>;
+type SearchInput = Omit<SearchContext, 'tokens' | 'query' | 'words' | 'scope' | 'lead' | 'courses'>;
 
 /**
  * Runs the command in the query, or every source. `active` (panel open) lets

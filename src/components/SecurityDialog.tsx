@@ -1,8 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { notify } from '../jobs';
 import { WrongPasswordError } from '../lib/crypto';
 import { OfflineError } from '../lib/remote';
 import type { AccountActions } from './Workspace';
+import Field from './Field';
 import Icon from './Icons';
+import Modal, { ModalHead } from './Modal';
 
 interface Props {
   account: AccountActions;
@@ -23,15 +26,6 @@ export default function SecurityDialog({ account, onClose }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const changePassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -46,17 +40,17 @@ export default function SecurityDialog({ account, onClose }: Props) {
     }
     setBusy(true);
     setError(null);
-    setDone(null);
     try {
       await account.onChangePassword(current, next);
       setCurrent('');
       setNext('');
       setConfirm('');
-      setDone(
-        account.synced
-          ? 'Password changed. Other devices have been signed out.'
-          : 'Password changed.'
-      );
+      notify({
+        heading: 'Password changed',
+        message: account.synced ? 'Other devices have been signed out' : 'Saved on this device',
+        icon: 'lock',
+        short: 'Changed',
+      });
     } catch (err) {
       setError(errorText(err, 'Current password is wrong.'));
     } finally {
@@ -79,117 +73,101 @@ export default function SecurityDialog({ account, onClose }: Props) {
   };
 
   return (
-    <div className="modal__backdrop" onMouseDown={onClose}>
-      <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
-        <header className="modal__head">
-          <h2>Account</h2>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
-            <Icon name="x" size={18} />
-          </button>
-        </header>
+    <Modal onClose={onClose} label="Account">
+      <ModalHead title="Account" onClose={onClose} />
 
-        <div className="account__who">
-          <Icon name="user" size={15} />
-          <strong>{account.username}</strong>
-          <span>{account.synced ? 'synced, end-to-end encrypted' : 'this device only'}</span>
+      <div className="account__who">
+        <Icon name="user" size={15} />
+        <strong>{account.username}</strong>
+        <span>{account.synced ? 'synced, end-to-end encrypted' : 'this device only'}</span>
+      </div>
+
+      <p className="account__info">
+        Tasks are encrypted with AES-256-GCM in this browser, and every change is signed, so the
+        server can neither read nor alter them. Your password never leaves this page.
+      </p>
+
+      <form onSubmit={changePassword}>
+        <h3 className="account__section">Change password</h3>
+        <Field
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          value={current}
+          onChange={setCurrent}
+        />
+        <div className="field-row">
+          <Field
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            value={next}
+            onChange={setNext}
+          />
+          <Field
+            label="Confirm new password"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={setConfirm}
+          />
         </div>
+        <div className="account__actions">
+          <button
+            type="submit"
+            className="btn btn--primary"
+            disabled={busy || !current || !next || !confirm}
+          >
+            {busy && !deleting ? 'Working...' : 'Change password'}
+          </button>
+        </div>
+      </form>
 
-        <p className="account__info">
-          Tasks are encrypted with AES-256-GCM in this browser, and every change is signed, so the
-          server can neither read nor alter them. Your password never leaves this page.
-        </p>
+      {error && <p className="gate__error">{error}</p>}
 
-        <form onSubmit={changePassword}>
-          <h3 className="account__section">Change password</h3>
-          <label className="field">
-            <span>Current password</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-            />
-          </label>
-          <div className="field-row">
-            <label className="field">
-              <span>New password</span>
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={next}
-                onChange={(e) => setNext(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>Confirm new password</span>
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
-            </label>
-          </div>
+      <h3 className="account__section">This device</h3>
+      <div className="account__actions">
+        <button type="button" className="btn" onClick={account.onLock}>
+          <Icon name="lock" size={14} /> Lock
+        </button>
+        {account.synced && (
+          <button type="button" className="btn" onClick={account.onSignOut}>
+            Sign out and remove local copy
+          </button>
+        )}
+      </div>
+
+      <h3 className="account__section">Danger zone</h3>
+      {deleting ? (
+        <form onSubmit={deleteAccount}>
+          <Field
+            label="Password to confirm deletion"
+            type="password"
+            autoComplete="current-password"
+            autoFocus
+            value={deletePassword}
+            onChange={setDeletePassword}
+          />
           <div className="account__actions">
+            <button type="button" className="btn" onClick={() => setDeleting(false)}>
+              Cancel
+            </button>
             <button
               type="submit"
-              className="btn btn--primary"
-              disabled={busy || !current || !next || !confirm}
+              className="btn btn--danger"
+              disabled={busy || !deletePassword}
             >
-              {busy && !deleting ? 'Working...' : 'Change password'}
+              {busy ? 'Deleting...' : 'Delete account forever'}
             </button>
           </div>
         </form>
-
-        {error && <p className="gate__error">{error}</p>}
-        {done && <p className="account__done">{done}</p>}
-
-        <h3 className="account__section">This device</h3>
+      ) : (
         <div className="account__actions">
-          <button type="button" className="btn" onClick={account.onLock}>
-            <Icon name="lock" size={14} /> Lock
+          <button type="button" className="btn btn--danger" onClick={() => setDeleting(true)}>
+            <Icon name="trash" size={14} /> Delete account
           </button>
-          {account.synced && (
-            <button type="button" className="btn" onClick={account.onSignOut}>
-              Sign out and remove local copy
-            </button>
-          )}
         </div>
-
-        <h3 className="account__section">Danger zone</h3>
-        {deleting ? (
-          <form onSubmit={deleteAccount}>
-            <label className="field">
-              <span>Password to confirm deletion</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                autoFocus
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-              />
-            </label>
-            <div className="account__actions">
-              <button type="button" className="btn" onClick={() => setDeleting(false)}>
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="btn btn--danger"
-                disabled={busy || !deletePassword}
-              >
-                {busy ? 'Deleting...' : 'Delete account forever'}
-              </button>
-            </div>
-          </form>
-        ) : (
-          <div className="account__actions">
-            <button type="button" className="btn btn--danger" onClick={() => setDeleting(true)}>
-              <Icon name="trash" size={14} /> Delete account
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }

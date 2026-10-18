@@ -1,4 +1,5 @@
 import type { AppData, Link, Semester, Task } from '../types';
+import { plural } from './text';
 
 /**
  * Delta sync between the last-synced state (base) and the current state.
@@ -6,7 +7,7 @@ import type { AppData, Link, Semester, Task } from '../types';
  * whenever their edits touch different tasks/semesters.
  */
 
-export interface EntityChanges<T> {
+interface EntityChanges<T> {
   added?: T[];
   updated?: T[];
   removed?: string[];
@@ -125,7 +126,7 @@ export function applyDeltas(data: AppData, deltas: VaultDelta[]): AppData {
 }
 
 /** Entity ids and structural fields a delta touches, for overlap detection. */
-export function touchedKeys(delta: VaultDelta): Set<string> {
+function touchedKeys(delta: VaultDelta): Set<string> {
   const keys = new Set<string>();
   if (delta.snapshot) {
     keys.add('snapshot');
@@ -202,10 +203,6 @@ export function summarizeDelta(delta: VaultDelta): string {
   if (delta.links || delta.linkOrder) parts.push('links');
   if (delta.activeSemesterId !== undefined) parts.push(`active=${delta.activeSemesterId}`);
   return `delta{${parts.join(', ')}}`;
-}
-
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 /** User-facing one-line description of a change, for the version history. */

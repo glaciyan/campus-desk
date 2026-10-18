@@ -2,6 +2,7 @@ import type { DietKey, MensaDay, MensaDish } from '../../shared/mensa';
 import { DIET_LABELS } from '../components/DietIcon';
 import { berlinToday } from '../lib/mensa';
 import { scoreFields } from './score';
+import { DAY_MS } from '../lib/dates';
 
 /**
  * Mensa part of the search bar. A query that contains "mensa" (or "canteen")
@@ -17,14 +18,14 @@ import { scoreFields } from './score';
  * To add a new keyword, add a rule; nothing else needs to change.
  */
 
-export interface MensaHit {
+interface MensaHit {
   dish: MensaDish;
   date: string;
   key: string;
   score: number;
 }
 
-export interface MensaSearchResult {
+interface MensaSearchResult {
   hits: MensaHit[];
   /** True when the query picked a single day to list (more rows are shown). */
   listing: boolean;
@@ -54,7 +55,7 @@ const WEEKDAYS: Record<string, number> = {
 };
 
 const addDays = (date: string, n: number) =>
-  new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 
 const dayRule: Rule = (word, { today, days }) => {
   const find = (match: (d: MensaDay) => boolean): Constraint | null => {

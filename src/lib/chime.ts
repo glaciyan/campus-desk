@@ -1,13 +1,11 @@
+import { storageGet, storageSet } from './storage';
+
 const VOLUME_KEY = 'study-kanban.volume';
 
 /** Chime loudness, 0 to 1, kept on this device like the theme. */
 export function getVolume(): number {
-  try {
-    const v = Number(localStorage.getItem(VOLUME_KEY) ?? 1);
-    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
-  } catch {
-    return 1;
-  }
+  const v = Number(storageGet(VOLUME_KEY) ?? 1);
+  return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
 }
 
 /**
@@ -20,11 +18,7 @@ export function setVolume(v: number) {
   const volume = Math.min(1, Math.max(0, v));
   // Live, so chimes already scheduled follow the slider.
   if (master) master.gain.value = gainOf(volume);
-  try {
-    localStorage.setItem(VOLUME_KEY, String(volume));
-  } catch {
-    // Storage blocked: the chimes stay at full volume.
-  }
+  storageSet(VOLUME_KEY, String(volume));
 }
 
 /** Pomodoro phase switches: back to work rises and ends bright, a break falls and settles. */
@@ -183,21 +177,9 @@ export function playSound(sound: Sound, at = Date.now()): () => void {
 const CARD_SOUNDS_KEY = 'study-kanban.card-sounds';
 
 /** Whether picking up and dropping a card makes a sound (off unless turned on, on this device). */
-export function getCardSounds(): boolean {
-  try {
-    return localStorage.getItem(CARD_SOUNDS_KEY) === 'on';
-  } catch {
-    return false;
-  }
-}
+export const getCardSounds = () => storageGet(CARD_SOUNDS_KEY) === 'on';
 
-export function setCardSounds(on: boolean) {
-  try {
-    localStorage.setItem(CARD_SOUNDS_KEY, on ? 'on' : 'off');
-  } catch {
-    // Storage blocked: card sounds stay off.
-  }
-}
+export const setCardSounds = (on: boolean) => storageSet(CARD_SOUNDS_KEY, on ? 'on' : 'off');
 
 /**
  * The timer chime's voice two octaves and more down, one soft sine note each:
@@ -208,7 +190,7 @@ const CARD_CHIMES = {
   drop: 130.8,
 };
 
-export type CardSound = keyof typeof CARD_CHIMES;
+type CardSound = keyof typeof CARD_CHIMES;
 
 /**
  * A card chime, unless card sounds are off. Quieter than every other sound

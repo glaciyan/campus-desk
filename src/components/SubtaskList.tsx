@@ -2,10 +2,20 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Subtask } from '../types';
 import { addSubtask, toggleSubtask } from '../lib/subtasks';
 import Icon from './Icons';
+import IconButton from './IconButton';
 
 interface Props {
   subtasks: Subtask[];
   onChange: (next: Subtask[]) => void;
+}
+
+/** The progress of a checklist: a thin bar that turns green when everything is done. */
+export function SubtaskBar({ done, total }: { done: number; total: number }) {
+  return (
+    <span className="subtask-bar" data-all={done === total}>
+      <span style={{ width: `${(done / total) * 100}%` }} />
+    </span>
+  );
 }
 
 /**
@@ -56,9 +66,7 @@ export default function SubtaskList({ subtasks, onChange }: Props) {
       {subtasks.length > 0 && (
         <div className="subtasks__head">
           Subtasks
-          <span className="subtask-bar" data-all={done.length === subtasks.length}>
-            <span style={{ width: `${(done.length / subtasks.length) * 100}%` }} />
-          </span>
+          <SubtaskBar done={done.length} total={subtasks.length} />
           {done.length}/{subtasks.length}
         </div>
       )}
@@ -115,9 +123,7 @@ function Row({ item, register, onToggle, onRename, onRemove }: RowProps) {
         }}
         onBlur={commit}
       />
-      <button type="button" className="subtask__remove" aria-label={`Delete “${item.title}”`} onClick={onRemove}>
-        <Icon name="x" size={14} />
-      </button>
+      <IconButton className="subtask__remove" icon="x" label={`Delete “${item.title}”`} size={14} onClick={onRemove} />
     </div>
   );
 }

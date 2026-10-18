@@ -85,7 +85,7 @@ accounts are device profiles and nothing is sent anywhere.
 - Vandal resistance: writes need both a session and a signature from a key
   only the password unlocks; the server rejects unsigned, replayed or
   out-of-order entries, and clients reject anything that fails verification
-  or rolls the chain back (amber banner, local copy kept)
+  or rolls the chain back (a conflict notice in the island, local copy kept)
 - Version history: 30 days / last 10 snapshots of signed history, browsable
   with change descriptions; restoring saves the old state as a new change
 - Server sync: optimistic concurrency on the chain head (409 on mismatch).
@@ -93,8 +93,9 @@ accounts are device profiles and nothing is sent anywhere.
   encrypted cache, and unsynced edits survive reloads
 - Multi-device editing: on tab focus the app flushes pending edits and pulls
   the server version; stale tabs adopt newer data silently. When both a device
-  and the server have diverged, an amber banner offers an explicit choice
-  (keep my changes / load their version) instead of silently losing edits.
+  and the server have diverged, the island shows a conflict with an explicit
+  choice (keep my changes / load their version) instead of silently losing
+  edits.
   Tab switches and hides flush unsaved changes immediately (keepalive request)
 
 ## Search bar
