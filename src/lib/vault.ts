@@ -1,4 +1,5 @@
 import type { ChainHead, Sealed } from '../../shared/protocol';
+import { storageGetJson, storageRemove, storageSetJson } from './storage';
 
 /**
  * Local persistence. Nothing here is plaintext except account metadata the
@@ -40,30 +41,9 @@ interface LocalState {
   current: Sealed | null;
 }
 
-function read<T>(key: string): T | null {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // storage unavailable or full; the server copy remains
-  }
-}
-
-function remove(key: string): void {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    // ignore
-  }
-}
+const read = <T>(key: string) => storageGetJson<T>(key);
+const write = storageSetJson;
+const remove = storageRemove;
 
 function loadAccounts(): Record<string, LocalAccount> {
   return read<Record<string, LocalAccount>>(ACCOUNTS_KEY) ?? {};

@@ -68,7 +68,8 @@ src/
     tasks.ts subtasks.ts   createTask() defaults; subtask helpers
     dateParse.ts dates.ts duration.ts sort.ts
     importParse.ts exportTasks.ts importPrompt.ts
-    links.ts mensa.ts chime.ts confetti.ts debug.ts text.ts cx.ts
+    links.ts mensa.ts chime.ts confetti.ts debug.ts text.ts cx.ts storage.ts
+                     (storage*: blocked-safe local/sessionStorage; use it, not raw)
     hooks: useEscape useOutsideClick useTimeout useTheme usePopover
 shared/              protocol.ts (wire format for browser AND worker), mensa.ts
 worker/              index.ts (router, CSRF), http.ts, auth.ts, vault.ts,

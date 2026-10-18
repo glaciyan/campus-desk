@@ -3,6 +3,7 @@ import Icon from '../components/Icons';
 import { inDays } from '../lib/dateParse';
 import { deadlineState, relativeDeadline, type DeadlineState } from '../lib/dates';
 import { byDeadline } from '../lib/sort';
+import { storageGet, storageSet } from '../lib/storage';
 import type { Task } from '../types';
 import { ISLAND } from './colors';
 import { startJob, useJobApp, type JobKind } from './store';
@@ -127,21 +128,13 @@ export function useDeadlineNudge(owner: string, tasks: Task[]) {
   useEffect(() => {
     const key = `${NUDGE_KEY}${owner}`;
     const today = inDays(0);
-    try {
-      if (localStorage.getItem(key) === today) return;
-    } catch {
-      return;
-    }
+    if (storageGet(key) === today) return;
     const timer = setTimeout(() => {
       const by = (state: DeadlineState) => tasks.filter((t) => deadlineState(t.deadline, t.status) === state).sort(byDeadline);
       const late = by('overdue');
       const soon = by('soon');
       if (late.length === 0 && soon.length === 0) return;
-      try {
-        localStorage.setItem(key, today);
-      } catch {
-        // Without storage it may nudge again next time; harmless.
-      }
+      storageSet(key, today); // Without storage it may nudge again next time; harmless.
       startJob(
         overdueJob,
         { overdue: late.map((t) => t.id), soon: soon.map((t) => t.id), expiresAt: Date.now() + NUDGE_MS },

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import type { Sound } from '../lib/chime';
+import { storageGetJson, storageRemove, storageSetJson } from '../lib/storage';
 import { uid } from '../seed';
 import type { Course, Task } from '../types';
 
@@ -157,24 +158,15 @@ function commit(next: readonly Job[]) {
   }
   if (queue.some((q) => !next.some((j) => j.id === q.id))) queue = queue.filter((q) => next.some((j) => j.id === q.id));
   const saved = next.filter((j) => !j.ephemeral);
-  try {
-    if (storageKey && saved.length) sessionStorage.setItem(storageKey, JSON.stringify(saved));
-    else if (storageKey) sessionStorage.removeItem(storageKey);
-  } catch {
-    // Storage full or blocked: the jobs still run for this page.
-  }
+  if (storageKey && saved.length) storageSetJson(storageKey, saved, 'session');
+  else if (storageKey) storageRemove(storageKey, 'session');
   listeners.forEach((l) => l());
 }
 
 /** Loads the jobs of one account (Workspace mount). */
 export function openJobs(owner: string) {
   storageKey = `study-kanban.jobs.${owner}`;
-  let saved: unknown = null;
-  try {
-    saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
-  } catch {
-    saved = null;
-  }
+  const saved = storageGetJson<unknown>(storageKey, 'session');
   jobs = Array.isArray(saved) ? saved.filter((j): j is Job => typeof j?.id === 'string' && typeof j?.kind === 'string') : [];
   listeners.forEach((l) => l());
 }
