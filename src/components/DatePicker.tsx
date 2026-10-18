@@ -4,6 +4,7 @@ import Icon from './Icons';
 import { usePopoverAnchor } from '../lib/usePopover';
 import { fromISO, toLocalISO } from '../lib/dateParse';
 import { formatDeadlineLong } from '../lib/dates';
+import IconButton from './IconButton';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const POPOVER_WIDTH = 264;
@@ -80,14 +81,7 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
           )}
         </button>
         {value && !trigger && (
-          <button
-            type="button"
-            className="datepicker__clear"
-            onClick={() => onChange('')}
-            aria-label="Clear date"
-          >
-            <Icon name="x" size={13} />
-          </button>
+          <IconButton className="datepicker__clear" icon="x" label="Clear date" size={13} danger onClick={() => onChange('')} />
         )}
       </div>
 
@@ -99,23 +93,9 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
             style={position ?? { visibility: 'hidden' }}
           >
             <header className="datepicker__head">
-              <button
-                type="button"
-                className="datepicker__nav"
-                onClick={() => stepMonth(-1)}
-                aria-label="Previous month"
-              >
-                <Icon name="chevron-left" size={16} />
-              </button>
+              <IconButton className="datepicker__nav" icon="chevron-left" label="Previous month" size={16} onClick={() => stepMonth(-1)} />
               <strong>{monthLabel}</strong>
-              <button
-                type="button"
-                className="datepicker__nav"
-                onClick={() => stepMonth(1)}
-                aria-label="Next month"
-              >
-                <Icon name="chevron-right" size={16} />
-              </button>
+              <IconButton className="datepicker__nav" icon="chevron-right" label="Next month" size={16} onClick={() => stepMonth(1)} />
             </header>
 
             <div className="datepicker__grid datepicker__grid--head">

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { cx } from '../lib/cx';
 
 /** Hands a colour to the CSS (`--course-color`) for course-tinted pills, cards and inputs. */
 export const courseStyle = (color: string | undefined) => ({ '--course-color': color }) as CSSProperties;
@@ -16,7 +17,7 @@ export default function CoursePill({
   children: ReactNode;
 }) {
   return (
-    <span className={className ? `card__course ${className}` : 'card__course'} style={courseStyle(color)} title={title}>
+    <span className={cx('card__course', className)} style={courseStyle(color)} title={title}>
       {children}
     </span>
   );

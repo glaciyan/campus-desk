@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { Subtask } from '../types';
 import { addSubtask, toggleSubtask } from '../lib/subtasks';
 import Icon from './Icons';
+import IconButton from './IconButton';
 
 interface Props {
   subtasks: Subtask[];
@@ -115,9 +116,7 @@ function Row({ item, register, onToggle, onRename, onRemove }: RowProps) {
         }}
         onBlur={commit}
       />
-      <button type="button" className="subtask__remove" aria-label={`Delete “${item.title}”`} onClick={onRemove}>
-        <Icon name="x" size={14} />
-      </button>
+      <IconButton className="subtask__remove" icon="x" label={`Delete “${item.title}”`} size={14} onClick={onRemove} />
     </div>
   );
 }

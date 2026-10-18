@@ -56,6 +56,17 @@
   --island-green: #30d158;
   --island-purple: #bf5af2;
   --island-sage: #9cc5a1;
+  --island-glyph: 56px;
+  --island-text: 84px;
+  /* Shrinking: fast start, soft landing, no overshoot. */
+  --island-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --diet-vegan-bg: #dcf3e5;
+  --diet-vegetarian-bg: #eaf2c6;
+  --diet-pork-bg: #fbe3ec;
+  --diet-beef-bg: #fbe4de;
+  --diet-veal-bg: #fbe9d4;
+  --diet-poultry-bg: #f6edbd;
+  --diet-fish-bg: #dfeafb;
 }
 
 [data-theme='dark'] {
@@ -93,6 +104,13 @@
   --shadow-card-hover: 0 2px 8px rgba(0, 0, 0, 0.30);
   --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.35);
   --backdrop: rgb(0 0 0 / 0.45);
+  --diet-vegan-bg: #17351f;
+  --diet-vegetarian-bg: #2f3414;
+  --diet-pork-bg: #45202f;
+  --diet-beef-bg: #4a231b;
+  --diet-veal-bg: #44301f;
+  --diet-poultry-bg: #3b3516;
+  --diet-fish-bg: #1f3152;
 }
 
 * {
@@ -195,20 +213,6 @@ button {
   font-size: 14px;
   flex: 1;
   white-space: nowrap;
-}
-
-.sidebar__collapse {
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 4px;
-  border-radius: 6px;
-  flex: none;
-}
-
-.sidebar__collapse:hover {
-  background: var(--hover);
-  color: var(--text);
 }
 
 .sidebar__section {
@@ -349,8 +353,8 @@ button {
 
 /* ---------- topbar ---------- */
 
+/* Title left, finder-style search centred, actions right. */
 .topbar {
-  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -358,10 +362,6 @@ button {
   background: var(--bg);
   flex-wrap: wrap;
   transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-/* Title left, finder-style search centred, actions right. */
-.topbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 580px) minmax(0, 1fr);
   position: relative;
@@ -396,13 +396,39 @@ button {
   color: var(--muted);
 }
 
-.icon-btn {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  border-radius: 8px;
-  padding: 7px 9px;
+/* ---------- icon buttons ---------- */
+
+/* Borderless, faint until hovered (close, clear, collapse, column and sheet actions). */
+.ghost-btn {
   display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--faint);
+}
+
+.ghost-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.ghost-btn--danger:hover,
+.ghost-btn--danger:focus-visible {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+/* The bordered variant (nav arrows, theme toggle, delete in settings lists). */
+.icon-btn {
+  display: inline-flex;
+  flex: none;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
   transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
@@ -412,20 +438,16 @@ button {
   border-color: var(--border-strong);
 }
 
-
-
-
-
-.search__clear {
+.icon-btn--danger {
   background: none;
-  border: none;
-  color: var(--faint);
-  padding: 2px;
-  display: inline-flex;
+  border-color: transparent;
 }
 
-.search__clear:hover {
-  color: var(--text);
+.icon-btn--danger:hover,
+.icon-btn--danger:focus-visible {
+  background: var(--red-soft);
+  border-color: color-mix(in srgb, var(--red) 35%, transparent);
+  color: var(--red);
 }
 
 /* ---------- buttons ---------- */
@@ -739,20 +761,6 @@ button {
   font-size: 15.5px;
 }
 
-.modal__close {
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 2px;
-  display: inline-flex;
-  border-radius: 6px;
-}
-
-.modal__close:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -860,11 +868,6 @@ button {
     padding: 14px 12px 24px;
   }
 
-  .topbar {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-
   .manager {
     grid-template-columns: 1fr;
   }
@@ -916,16 +919,11 @@ button {
   right: 7px;
   top: 50%;
   transform: translateY(-50%);
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 2px;
-  display: inline-flex;
-  border-radius: 5px;
 }
 
-.datepicker__clear:hover {
-  color: var(--red);
+.datepicker__nav {
+  padding: 4px;
+  color: var(--muted);
 }
 
 .datepicker__popover {
@@ -949,20 +947,6 @@ button {
 
 .datepicker__head strong {
   font-size: 13.5px;
-}
-
-.datepicker__nav {
-  background: none;
-  border: none;
-  color: var(--muted);
-  padding: 4px;
-  border-radius: 6px;
-  display: inline-flex;
-}
-
-.datepicker__nav:hover {
-  background: var(--hover);
-  color: var(--text);
 }
 
 .datepicker__grid {
@@ -1508,23 +1492,13 @@ button {
 }
 
 .column__collapsed-action {
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 3px;
-  border-radius: 6px;
-  display: inline-flex;
   align-self: center;
   margin: -2px 0 8px;
 }
 
-.column__collapsed-action:hover {
+/* Columns sit a shade below the canvas, so their hover is too. */
+.column .ghost-btn:hover {
   background: var(--column-hover);
-  color: var(--text);
-}
-
-.column__collapsed-action.column__action--danger:hover {
-  color: var(--red);
 }
 
 .column__collapsed-label {
@@ -1535,35 +1509,6 @@ button {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-}
-
-.column__collapse,
-.column__action {
-  background: none;
-  border: none;
-  color: var(--faint);
-  padding: 3px;
-  border-radius: 6px;
-  display: inline-flex;
-  flex: none;
-}
-
-.column__collapse:hover {
-  background: var(--column-hover);
-  color: var(--text);
-}
-
-.column__collapse svg {
-  transform: rotate(180deg);
-}
-
-.column__action:hover {
-  background: var(--column-hover);
-  color: var(--text);
-}
-
-.column__action--danger:hover {
-  color: var(--red);
 }
 
 /* ---------- Backlog: the side tray left of To do ---------- */
@@ -2000,30 +1945,8 @@ button {
   position: relative;
 }
 
-.finder__bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 42px;
-  padding: 0 14px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  color: var(--faint);
-  box-shadow: var(--shadow-card);
-  cursor: text;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
-}
-
 .finder__bar:hover {
   border-color: var(--border-strong);
-}
-
-.finder__bar--open,
-.finder__bar:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-  color: var(--accent);
 }
 
 /* The bar's leading icon: search, or the active command's icon. */
@@ -2492,20 +2415,25 @@ button {
    below the bar with the job's controls and a large value. Island.tsx only
    sets the state classes; the motion is these transitions. */
 
-:root {
-  --island-glyph: 56px;
-  --island-text: 84px;
-  /* Shrinking: fast start, soft landing, no overshoot. */
-  --island-ease: cubic-bezier(0.32, 0.72, 0, 1);
-}
-
 .finder__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--faint);
+  box-shadow: var(--shadow-card);
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
   position: relative;
   z-index: 2;
 }
 
 .island {
-  --job-color: #ff9f0a;
+  --job-color: var(--island-orange);
   position: absolute;
   inset: 0;
 }
@@ -3139,31 +3067,10 @@ button {
   overflow: hidden;
 }
 
-.linkman__side {
-  background: var(--bg);
-  border-right: 1px solid var(--border);
-  padding: 18px 12px;
-  overflow-y: auto;
-}
-
-.linkman__title {
-  margin: 0 8px 14px;
-  font-size: 20px;
-}
-
 .linkman__group {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.linkman__group-title {
-  margin: 16px 10px 6px;
-  font-size: 11.5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--faint);
 }
 
 
@@ -3184,29 +3091,9 @@ button {
   white-space: nowrap;
 }
 
-
-
-.linkman__detail {
-  padding: 18px 22px 22px;
-  overflow-y: auto;
-  min-width: 0;
-}
-
-.linkman__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .linkman__head h2 {
   margin: 0;
   font-size: 20px;
-}
-
-.linkman__hint {
-  margin: 6px 0 0;
-  font-size: 12.5px;
-  color: var(--muted);
 }
 
 .linkman__list {
@@ -3222,11 +3109,6 @@ button {
   margin-bottom: 12px;
 }
 
-.linkman__row,
-.linkman__empty {
-  padding: 9px 12px;
-}
-
 .linkman__row + .linkman__row {
   border-top: 1px solid var(--border);
 }
@@ -3234,18 +3116,6 @@ button {
 .linkman__empty {
   color: var(--faint);
   font-size: 13px;
-}
-
-.linkman__row-top,
-.linkman__row-bottom,
-.linkman__add-fields {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.linkman__row-bottom {
-  margin-top: 6px;
 }
 
 .linkman__input {
@@ -3279,25 +3149,10 @@ button {
   background: var(--red-soft);
 }
 
-.linkman__add-card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.linkman__import-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 12px;
-}
-
 @media (max-width: 900px) {
   .topbar {
+    padding-left: 12px;
+    padding-right: 12px;
     grid-template-columns: 1fr;
   }
 
@@ -3314,21 +3169,11 @@ button {
   }
 }
 
-.linkman__side-add {
-  display: flex;
-  gap: 6px;
-  margin-top: 8px;
-}
-
 .linkman__semester-title {
   margin-right: 12px;
   font-size: 20px;
   font-weight: 700;
   min-width: 0;
-}
-
-.linkman__add {
-  margin-top: 8px;
 }
 
 .linkman__row-top .manager__course-count {
@@ -3353,16 +3198,25 @@ button {
 /* ---------- settings: spacing and card-style pills ---------- */
 
 .linkman__side {
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   padding: 22px 16px;
 }
 
 .linkman__title {
+  font-size: 20px;
   margin: 0 8px 18px;
 }
 
 .linkman__group-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
   margin: 22px 10px 8px;
 }
 
@@ -3372,14 +3226,21 @@ button {
 }
 
 .linkman__detail {
+  overflow-y: auto;
+  min-width: 0;
   padding: 22px 28px 28px;
 }
 
 .linkman__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 4px;
 }
 
 .linkman__hint {
+  font-size: 12.5px;
+  color: var(--muted);
   margin: 4px 10px 12px;
   line-height: 1.45;
 }
@@ -3389,6 +3250,9 @@ button {
 }
 
 .linkman__side-add {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
   margin: 10px 4px 0;
 }
 
@@ -3400,6 +3264,8 @@ button {
 .linkman__row-top,
 .linkman__row-bottom,
 .linkman__add-fields {
+  display: flex;
+  align-items: center;
   gap: 10px;
 }
 
@@ -3412,10 +3278,20 @@ button {
 }
 
 .linkman__add-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 12px 14px;
 }
 
 .linkman__import-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
   margin: 14px 4px 0;
 }
 
@@ -3427,10 +3303,6 @@ button {
   background: color-mix(in srgb, var(--course-color) 10%, transparent);
   border-radius: 8px;
   padding: 3px 9px;
-}
-
-.linkman__input--course:focus {
-  border-color: var(--course-color);
 }
 
 .finder__course {
@@ -3495,18 +3367,6 @@ button {
 }
 
 /* Neutral icon button that only turns red when you reach for it. */
-.icon-btn--danger {
-  flex: none;
-  background: none;
-  border-color: transparent;
-}
-
-.icon-btn--danger:hover,
-.icon-btn--danger:focus-visible {
-  background: var(--red-soft);
-  border-color: color-mix(in srgb, var(--red) 35%, transparent);
-  color: var(--red);
-}
 
 /* Category icons keep their fill, selected or not. */
 .linkman__nav-icon {
@@ -3586,26 +3446,6 @@ button {
 }
 
 /* ---------- mensa ---------- */
-
-:root {
-  --diet-vegan-bg: #dcf3e5;
-  --diet-vegetarian-bg: #eaf2c6;
-  --diet-pork-bg: #fbe3ec;
-  --diet-beef-bg: #fbe4de;
-  --diet-veal-bg: #fbe9d4;
-  --diet-poultry-bg: #f6edbd;
-  --diet-fish-bg: #dfeafb;
-}
-
-[data-theme='dark'] {
-  --diet-vegan-bg: #17351f;
-  --diet-vegetarian-bg: #2f3414;
-  --diet-pork-bg: #45202f;
-  --diet-beef-bg: #4a231b;
-  --diet-veal-bg: #44301f;
-  --diet-poultry-bg: #3b3516;
-  --diet-fish-bg: #1f3152;
-}
 
 .diet-bg--vegan { background: var(--diet-vegan-bg); }
 .diet-bg--vegetarian { background: var(--diet-vegetarian-bg); }
@@ -4358,11 +4198,6 @@ button {
 }
 
 .subtask__remove {
-  display: grid;
-  padding: 2px;
-  border: none;
-  background: none;
-  color: var(--faint);
   opacity: 0;
 }
 
@@ -4434,20 +4269,7 @@ button {
   place-items: center;
   width: 32px;
   height: 32px;
-  border: none;
   border-radius: 8px;
-  background: none;
-  color: var(--faint);
-}
-
-.sheet__icon:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-
-.sheet__icon--danger:hover {
-  background: var(--red-soft);
-  color: var(--red);
 }
 
 .sheet__title,

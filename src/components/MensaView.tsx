@@ -3,8 +3,8 @@ import type { DietKey, MensaDay, MensaDish, MensaMenu } from '../../shared/mensa
 import { ISLAND, notify } from '../jobs';
 import { berlinToday, useMensa } from '../lib/mensa';
 import DietIcon, { DIET_ORDER } from './DietIcon';
-import Icon from './Icons';
 import CoursePill from './CoursePill';
+import IconButton from './IconButton';
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 const DAY_MS = 86_400_000;
@@ -138,24 +138,14 @@ function MensaMenuView({
           <button type="button" className="btn" onClick={() => onSelect(initialDate(menu.days))}>
             Today
           </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Previous week"
-            disabled={weekIndex <= 0}
-            onClick={() => goWeek(weeks[weekIndex - 1])}
-          >
-            <Icon name="chevron-left" />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Next week"
+          <IconButton look="box" icon="chevron-left" label="Previous week" disabled={weekIndex <= 0} onClick={() => goWeek(weeks[weekIndex - 1])} />
+          <IconButton
+            look="box"
+            icon="chevron-right"
+            label="Next week"
             disabled={weekIndex < 0 || weekIndex >= weeks.length - 1}
             onClick={() => goWeek(weeks[weekIndex + 1])}
-          >
-            <Icon name="chevron-right" />
-          </button>
+          />
         </div>
       </div>
 

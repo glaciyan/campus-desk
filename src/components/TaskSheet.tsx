@@ -8,6 +8,7 @@ import Select from './Select';
 import SubtaskList from './SubtaskList';
 import Dot from './Dot';
 import { courseStyle } from './CoursePill';
+import IconButton from './IconButton';
 
 interface Props {
   task: Task;
@@ -140,12 +141,8 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
               ),
             }}
           />
-          <button type="button" className="sheet__icon sheet__icon--danger" onClick={onDelete} aria-label="Delete task" title="Delete task">
-            <Icon name="trash" size={16} />
-          </button>
-          <button type="button" className="sheet__icon" onClick={close} aria-label="Close" title="Close">
-            <Icon name="x" size={18} />
-          </button>
+          <IconButton className="sheet__icon" icon="trash" label="Delete task" size={16} danger onClick={onDelete} />
+          <IconButton className="sheet__icon" icon="x" label="Close" size={18} onClick={close} />
         </header>
 
         <textarea

@@ -4,6 +4,7 @@ import Logo from './Logo';
 import SidebarMensa from './SidebarMensa';
 import TodayPanel from './TodayPanel';
 import { isRemoteConfigured } from '../lib/remote';
+import IconButton from './IconButton';
 
 const todayLabel = () =>
   new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -41,15 +42,13 @@ export default function Sidebar({
       <div className="sidebar__head">
         <Logo className="sidebar__logo" />
         <span className="sidebar__label sidebar__brand">Campus Desk</span>
-        <button
-          type="button"
-          className="sidebar__collapse"
-          onClick={onToggleCollapsed}
-          aria-label="Toggle sidebar"
+        <IconButton
+          icon={collapsed ? 'chevrons-right' : 'chevrons-left'}
+          label="Toggle sidebar"
+          size={16}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          <Icon name={collapsed ? 'chevrons-right' : 'chevrons-left'} />
-        </button>
+          onClick={onToggleCollapsed}
+        />
       </div>
 
       <nav className="sidebar__section">

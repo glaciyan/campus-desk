@@ -12,6 +12,7 @@ import Switch from './Switch';
 import { cardSound, getCardSounds, setCardSounds } from '../lib/chime';
 import CoursePill, { courseStyle } from './CoursePill';
 import Modal, { CloseButton } from './Modal';
+import IconButton from './IconButton';
 
 
 interface Props {
@@ -194,14 +195,7 @@ function SemesterPane(props: Props & { semester: Semester }) {
                   aria-label="Course name"
                 />
                 <span className="manager__course-count">{taskCountByCourse.get(c.id) ?? 0} tasks</span>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn--danger"
-                  onClick={() => props.onRemoveCourse(semester.id, c.id)}
-                  aria-label="Remove course"
-                >
-                  <Icon name="trash" size={13} />
-                </button>
+                <IconButton look="box" danger icon="trash" label="Remove course" size={13} onClick={() => props.onRemoveCourse(semester.id, c.id)} />
               </div>
               <div className="linkman__row-bottom">
                 <input
@@ -292,14 +286,7 @@ function LinkList({
                 onChange={(courseId) => onUpdate(l.id, { courseId })}
               />
             )}
-            <button
-              type="button"
-              className="icon-btn icon-btn--danger"
-              onClick={() => onRemove(l.id)}
-              aria-label="Remove link"
-            >
-              <Icon name="trash" size={13} />
-            </button>
+            <IconButton look="box" danger icon="trash" label="Remove link" size={13} onClick={() => onRemove(l.id)} />
           </div>
           <div className="linkman__row-bottom">
             <input

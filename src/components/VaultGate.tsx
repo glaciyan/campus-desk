@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import Icon from './Icons';
 import Logo from './Logo';
 import Switch from './Switch';
+import IconButton from './IconButton';
 
 export type GateMode = 'signin' | 'signup';
 
@@ -71,15 +71,14 @@ export default function VaultGate({
 
   return (
     <div className="gate">
-      <button
-        type="button"
-        className="icon-btn gate__theme"
-        onClick={onToggleTheme}
-        aria-label="Toggle dark mode"
+      <IconButton
+        look="box"
+        className="gate__theme"
+        icon={theme === 'dark' ? 'sun' : 'moon'}
+        label="Toggle dark mode"
         title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      >
-        <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-      </button>
+        onClick={onToggleTheme}
+      />
 
       <form className="gate__card" onSubmit={submit}>
         <Logo size={44} className="gate__logo" />

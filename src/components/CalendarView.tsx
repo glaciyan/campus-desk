@@ -19,6 +19,7 @@ import { cardSound, primeCardSounds } from '../lib/chime';
 import { courseStyle } from './CoursePill';
 import { fromISO, toLocalISO } from '../lib/dateParse';
 import { DAY_MS, startOfToday } from '../lib/dates';
+import IconButton from './IconButton';
 
 interface Props {
   tasks: Task[];
@@ -185,22 +186,8 @@ export default function CalendarView({
               <button type="button" className="btn" onClick={goToday}>
                 Today
               </button>
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => shiftMonth(-1)}
-                aria-label="Previous month"
-              >
-                <Icon name="chevron-left" />
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => shiftMonth(1)}
-                aria-label="Next month"
-              >
-                <Icon name="chevron-right" />
-              </button>
+              <IconButton look="box" icon="chevron-left" label="Previous month" onClick={() => shiftMonth(-1)} />
+              <IconButton look="box" icon="chevron-right" label="Next month" onClick={() => shiftMonth(1)} />
             </div>
           </div>
 
