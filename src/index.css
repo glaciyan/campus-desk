@@ -32,12 +32,30 @@
   --status-done: #17b26a;
   --status-old: #a1a7b0;
   /* Gray with a touch of orange; also used for column/day drop targets. */
-  --focus-border: color-mix(in srgb, #ec8a3c 45%, var(--faint));
+  --focus-border: color-mix(in srgb, var(--orange) 45%, var(--faint));
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus-border) 24%, transparent);
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
   --shadow-card-hover: 0 4px 12px rgba(16, 24, 40, 0.08), 0 1px 3px rgba(16, 24, 40, 0.06);
   --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
   --backdrop: rgb(15 23 42 / 0.32);
+  --orange: #ec8a3c;
+  --orange-strong: #f98012;
+  --on-accent: #fff;
+  /* The island is black in both themes, so its palette is not themed. */
+  --island-bg: #0a0a0a;
+  --island-line: #262626;
+  --island-line-hover: #3a3a3a;
+  --island-focus: #6b6b6b;
+  --island-control: #333;
+  --island-track: #2c2c2c;
+  --island-dim: #a3a3a3;
+  --island-text: #f2f2f2;
+  --island-red: #ff6961;
+  --island-amber: #ffb340;
+  --island-orange: #ff9f0a;
+  --island-green: #30d158;
+  --island-purple: #bf5af2;
+  --island-sage: #9cc5a1;
 }
 
 [data-theme='dark'] {
@@ -426,7 +444,7 @@ button {
 .btn--primary {
   background: var(--accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -988,7 +1006,7 @@ button {
 
 .datepicker__day--selected {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -2086,12 +2104,12 @@ button {
   align-items: center;
   justify-content: center;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .finder__icon--command {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 @keyframes finder-lead-in {
@@ -2403,13 +2421,13 @@ button {
 }
 
 .finder__icon--moodle {
-  background: #f98012;
-  color: #fff;
+  background: var(--orange-strong);
+  color: var(--on-accent);
 }
 
 .finder__icon--link {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .finder__main {
@@ -2569,7 +2587,7 @@ button {
   inset: 0;
   border: 1px solid transparent;
   border-radius: 12px;
-  background: #0a0a0a;
+  background: var(--island-bg);
   /* Shrinking settles without overshoot; growing and expanding spring (below). */
   transition:
     left 0.5s var(--island-ease),
@@ -2586,7 +2604,7 @@ button {
   left: calc(-1 * var(--island-glyph));
   right: calc(-1 * var(--island-text));
   border-radius: 17px;
-  border-color: #262626;
+  border-color: var(--island-line);
   transition:
     left 0.62s cubic-bezier(0.34, 1.3, 0.5, 1),
     right 0.62s cubic-bezier(0.34, 1.3, 0.5, 1),
@@ -2601,7 +2619,7 @@ button {
   bottom: -7px;
   left: calc(-3px - var(--island-glyph));
   right: calc(-3px - var(--island-text));
-  border-color: #2e2e2e;
+  border-color: var(--island-line-hover);
 }
 
 .island--expanded .island__shell {
@@ -2693,7 +2711,7 @@ button {
 }
 
 .island__lobe:focus-visible {
-  outline: 2px solid #6b6b6b;
+  outline: 2px solid var(--island-focus);
   outline-offset: -4px;
   border-radius: 10px;
 }
@@ -2705,7 +2723,8 @@ button {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: color-mix(in srgb, currentColor 22%, #0a0a0a);
+  background: color-mix(in srgb, var(--job-color) 22%, var(--island-bg));
+  color: var(--job-color);
 }
 
 .island__panel {
@@ -2778,8 +2797,8 @@ button {
   padding: 0;
   border: 0;
   border-radius: 28px;
-  background: #333;
-  color: #f2f2f2;
+  background: var(--island-control);
+  color: var(--island-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2796,12 +2815,12 @@ button {
 }
 
 .island__control:focus-visible {
-  outline: 2px solid #6b6b6b;
+  outline: 2px solid var(--island-focus);
   outline-offset: 2px;
 }
 
 .island__control--primary {
-  background: color-mix(in srgb, var(--job-color) 30%, #0a0a0a);
+  background: color-mix(in srgb, var(--job-color) 30%, var(--island-bg));
   color: var(--job-color);
 }
 
@@ -2892,7 +2911,7 @@ button {
   font-size: 19px;
   font-weight: 500;
   line-height: 1.25;
-  color: #f2f2f2;
+  color: var(--island-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2900,6 +2919,14 @@ button {
 
 .timer-glyph__ring {
   transition: stroke-dashoffset 0.9s linear, stroke 0.3s ease;
+}
+
+.timer-glyph__track {
+  stroke: var(--island-track);
+}
+
+.timer-glyph__bar {
+  fill: var(--island-dim);
 }
 
 /* While expanded, the island floats over everything, modals included (an undo
@@ -2939,9 +2966,9 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #262626;
+  border: 1px solid var(--island-line);
   border-radius: 12px;
-  background: #0a0a0a;
+  background: var(--island-bg);
   color: var(--job-color);
   cursor: pointer;
   /* It pops in on the spring, but takes its slot on the merge curve: next to a square merging
@@ -2962,7 +2989,7 @@ button {
 
 .island__square:hover {
   transform: scale(1.08);
-  border-color: #3a3a3a;
+  border-color: var(--island-line-hover);
 }
 
 .island__square:active {
@@ -2970,7 +2997,7 @@ button {
 }
 
 .island__square:focus-visible {
-  outline: 2px solid #6b6b6b;
+  outline: 2px solid var(--island-focus);
   outline-offset: 2px;
 }
 
@@ -3039,7 +3066,7 @@ button {
   border: 0;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.06);
-  color: #f2f2f2;
+  color: var(--island-text);
   font: inherit;
   font-size: 14px;
   text-align: left;
@@ -3072,11 +3099,11 @@ button {
 }
 
 .island__focus-course--late {
-  color: #ff6961;
+  color: var(--island-red);
 }
 
 .island__focus-course--soon {
-  color: #ffb340;
+  color: var(--island-amber);
 }
 
 .island__list {
@@ -3147,10 +3174,10 @@ button {
   gap: 14px;
   height: 36px;
   padding: 0 16px 0 10px;
-  border: 1px solid #262626;
+  border: 1px solid var(--island-line);
   border-radius: 14px;
-  background: #0a0a0a;
-  color: #ff9f0a;
+  background: var(--island-bg);
+  color: var(--island-orange);
   font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
   font-size: 14px;
   font-weight: 500;
@@ -3518,7 +3545,7 @@ button {
 .btn--danger-solid {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .btn--danger-solid:hover:not(:disabled) {
@@ -3528,7 +3555,7 @@ button {
 }
 
 [data-theme='dark'] .btn--danger-solid {
-  color: #1c1915;
+  color: var(--bg);
 }
 
 .linkman__delete {
@@ -3568,19 +3595,19 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .linkman__nav-icon--general {
-  background: #8e8e93;
+  background: var(--faint);
 }
 
 .linkman__nav-icon--semester {
-  background: #f98012;
+  background: var(--orange-strong);
 }
 
 .linkman__nav-icon--import {
-  background: #30a46c;
+  background: var(--status-done);
 }
 
 
@@ -3620,9 +3647,9 @@ button {
 
 .finder__bar--open,
 .finder__bar:focus-within {
-  border-color: #ec8a3c;
-  box-shadow: 0 0 0 3px rgba(236, 138, 60, 0.22);
-  color: #e57a22;
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 22%, transparent);
+  color: var(--orange);
 }
 
 .linkman__input--course:focus {
@@ -3802,7 +3829,7 @@ button {
 
 .mensa__day--today.mensa__day--active .mensa__day-num {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .mensa__day--active .mensa__day-name {
@@ -4103,7 +4130,7 @@ button {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-accent);
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.12),
     0 1px 2px rgba(0, 0, 0, 0.22);
@@ -4243,7 +4270,7 @@ button {
   height: 16px;
   margin: -8px 0 0 -8px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-accent);
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.14),
     0 1px 3px rgba(0, 0, 0, 0.24);
@@ -4389,7 +4416,7 @@ button {
   border: 1.5px solid var(--border-strong);
   border-radius: 50%;
   background: none;
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .subtask__check:hover,

@@ -1,6 +1,7 @@
 import Icon from '../components/Icons';
 import { inDays } from '../lib/dateParse';
 import { relativeDeadline } from '../lib/dates';
+import { ISLAND } from './colors';
 import { startJob, useJobApp, type JobKind } from './store';
 import { IslandButton, IslandButtons } from './ui';
 
@@ -20,8 +21,6 @@ interface OverdueState {
   expiresAt: number;
 }
 
-const RED = '#ff6961';
-const AMBER = '#ffb340';
 const LISTED = 3;
 
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
@@ -35,10 +34,10 @@ function summary(overdue: number, soon: number): string {
 export const overdueJob: JobKind<OverdueState> = {
   id: 'overdue',
   view: (s) => {
-    const color = s.overdue.length ? RED : AMBER;
+    const color = s.overdue.length ? ISLAND.red : ISLAND.amber;
     return {
       glyph: (
-        <span className="island__badge" style={{ color }}>
+        <span className="island__badge">
           <Icon name="alert" size={13} />
         </span>
       ),

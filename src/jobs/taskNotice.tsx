@@ -1,7 +1,7 @@
 import Icon from '../components/Icons';
 import { CardView } from '../components/TaskCard';
 import type { Course, Task } from '../types';
-import { NOTICE_GREEN } from './notice';
+import { ISLAND } from './colors';
 import { startJob, type JobKind } from './store';
 import { IslandButton } from './ui';
 
@@ -23,13 +23,13 @@ export const taskNoticeJob: JobKind<TaskNoticeState> = {
   id: 'task-notice',
   view: (s) => ({
     glyph: (
-      <span className="island__badge" style={{ color: NOTICE_GREEN }}>
+      <span className="island__badge">
         <Icon name="plus" size={14} />
       </span>
     ),
     text: 'Added',
-    textColor: NOTICE_GREEN,
-    color: NOTICE_GREEN,
+    textColor: ISLAND.green,
+    color: ISLAND.green,
     label: `Task created: ${s.task.title}`,
     expiresAt: s.expiresAt,
   }),

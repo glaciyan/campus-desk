@@ -35,7 +35,6 @@ export type IconName =
   | 'sort'
   | 'timer'
   | 'pause'
-  | 'stop'
   | 'cloud-off'
   | 'refresh'
   | 'alert'
@@ -45,15 +44,17 @@ export type IconName =
 interface Props {
   name: IconName;
   size?: number;
+  /** Filled shape (play/pause on the island's buttons) instead of an outline. */
+  solid?: boolean;
 }
 
-export default function Icon({ name, size = 16 }: Props) {
+export default function Icon({ name, size = 16, solid }: Props) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={solid ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
@@ -186,8 +187,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 13.5V10M10 2.5h4M18.5 6.5 20 5" />
     </>
   ),
-  pause: <path d="M8.5 5v14M15.5 5v14" />,
-  stop: <rect x="6" y="6" width="12" height="12" rx="2" />,
+  pause: (
+    <>
+      <rect x="6.7" y="5" width="2.4" height="14" rx="0.6" />
+      <rect x="14.9" y="5" width="2.4" height="14" rx="0.6" />
+    </>
+  ),
   'cloud-off': <path d="M2 2l20 20M5.8 8.3A6 6 0 0 0 7 20h10M21 15.5A4.5 4.5 0 0 0 17.5 9h-.7A7 7 0 0 0 10 4.2" />,
   refresh: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />,
   alert: <path d="M12 8v5m0 3.5h.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z" />,

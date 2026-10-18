@@ -1,4 +1,5 @@
 import Icon from '../components/Icons';
+import { ISLAND } from './colors';
 import { useJobApp, type JobKind } from './store';
 import { IslandButton, IslandMessage } from './ui';
 
@@ -16,15 +17,13 @@ export interface SyncState {
   offline: boolean;
 }
 
-const AMBER = '#ffb340';
-
 export const syncJob: JobKind<SyncState> = {
   id: 'sync',
   view: (s) => ({
     glyph: <Icon name="cloud-off" size={20} />,
     text: s.offline ? 'Offline' : 'Unsaved',
-    textColor: AMBER,
-    color: AMBER,
+    textColor: ISLAND.amber,
+    color: ISLAND.amber,
     label: `${s.offline ? 'Offline' : 'Not synced'}: ${s.pending} change${s.pending === 1 ? '' : 's'} waiting`,
     priority: -1,
   }),

@@ -1,6 +1,7 @@
 import Icon, { type IconName } from '../components/Icons';
 import { CardView } from '../components/TaskCard';
 import type { Course, Task } from '../types';
+import { ISLAND } from './colors';
 import { startJob, type JobKind } from './store';
 import { IslandButton, IslandMessage } from './ui';
 
@@ -22,19 +23,17 @@ interface UndoState {
   expiresAt: number;
 }
 
-const RED = '#ff6961';
-
 export const undoJob: JobKind<UndoState> = {
   id: 'undo',
   view: (s) => ({
     glyph: (
-      <span className="island__badge" style={{ color: RED }}>
+      <span className="island__badge">
         <Icon name={s.icon} size={13} />
       </span>
     ),
     text: 'Undo',
-    textColor: '#f2f2f2',
-    color: RED,
+    textColor: ISLAND.text,
+    color: ISLAND.red,
     label: `${s.heading}${s.task ? `: ${s.task.title}` : s.message ? `: ${s.message}` : ''}`,
     expiresAt: s.expiresAt,
   }),
