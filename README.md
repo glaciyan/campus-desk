@@ -70,8 +70,9 @@ accounts are device profiles and nothing is sent anywhere.
   semesters, links and Moodle ids are managed in one settings-style dialog: a
   course just gets a Moodle id (the title is the course name), plain links are
   global or per semester, tags act as aliases. All of it lives in the encrypted vault
-- Calendar view (tasks by deadline) and Mensa view (HTWG canteen menu from a
-  cached feed proxy, with diet icons and prices)
+- Calendar view (tasks by deadline) and Mensa view (HTWG and Giessberg canteen
+  menus from a cached feed proxy, the choice is remembered per device: week strip with diet dots, diet filter that also dims days
+  without a match, student prices, allergen codes on demand)
 - Task fields: title, description, deadline, status, course (optional); descriptions
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber
@@ -107,7 +108,8 @@ sheet, and open the full **Search guide** from there.
 | Type                                   | Result                                                        |
 | -------------------------------------- | ------------------------------------------------------------- |
 | any words                              | app commands, links, Moodle courses, courses, tasks (fuzzy, any order) |
-| `mensa [day] [diet] [text]`            | canteen dishes, e.g. `mensa fri vegan curry`                  |
+| `mensa [day] [diet] [text]`            | dishes of the chosen canteen, e.g. `mensa fri vegan curry`    |
+| `giessberg`, `htwg`                    | switch the canteen and open the Mensa view                    |
 | `task Title ⇥ course ⇥ date`           | creates a To do task: `task Read ch 5` Tab `db` Tab `fri` (a column's "Add task" opens it for that column, a calendar day's with its date) |
 | `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |
 | `backlog` / `later` + task, `pull` + task | moves a task to the Backlog, or from it back to To do      |
@@ -233,7 +235,7 @@ HttpOnly, SameSite=Strict cookie; non-GET requests must send
 | `/api/vault/history`  | GET    | `?before=N`: entries newest first, for the history dialog     |
 | `/api/vault/at`       | GET    | `?seq=N`: snapshot + deltas to rebuild the state after N      |
 | `/api/auth/resume`    | POST   | Renews the session (silent reload)                            |
-| `/api/mensa`          | GET    | Cached HTWG canteen menu (fetched at most once per 24 h)      |
+| `/api/mensa`          | GET    | `?mensa=htwg\|giessberg`: cached canteen menu (once per 24 h) |
 | `/api/health`         | GET    | Liveness probe                                                |
 
 Each account's vault is a hash chain of entries (`shared/protocol.ts`):

@@ -1,4 +1,6 @@
+import { MENSAS, type MensaId } from '../../../shared/mensa';
 import Icon, { type IconName } from '../../components/Icons';
+import { getMensaChoice } from '../../lib/mensa';
 import type { View } from '../../types';
 import type { SearchContext, SearchSource } from '../types';
 
@@ -29,10 +31,22 @@ const view = (id: View, title: string, icon: IconName, words: string): Command =
   hidden: (ctx) => ctx.app.view === id,
 });
 
+const canteen = (id: MensaId, label: string, words: string): Command => ({
+  key: `mensa-${id}`,
+  title: `Show the ${label} Mensa`,
+  subtitle: 'Switch canteen',
+  chip: 'open',
+  icon: 'mensa',
+  words: `${words} mensa canteen menu show open`,
+  run: (ctx) => ctx.actions.openMensa(null, id),
+  hidden: (ctx) => ctx.app.view === 'mensa' && getMensaChoice() === id,
+});
+
 const COMMANDS: Command[] = [
   view('kanban', 'Kanban board', 'kanban', 'kanban board columns'),
   view('calendar', 'Calendar', 'calendar-view', 'calendar month'),
   view('mensa', 'Mensa', 'mensa', 'mensa canteen menu'),
+  ...MENSAS.map((m) => canteen(m.id, m.label, m.id === 'giessberg' ? 'giessberg gießberg uni' : 'htwg konstanz')),
   {
     key: 'theme-dark',
     title: 'Switch to dark theme',

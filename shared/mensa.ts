@@ -1,4 +1,14 @@
-/** Wire format of GET /api/mensa (worker/mensa.ts -> src/components/MensaView.tsx). */
+/** Wire format of GET /api/mensa?mensa=<id> (worker/mensa.ts -> src/components/MensaView.tsx). */
+
+/** The canteens the app can show; each has its own Seezeit feed in worker/mensa.ts. */
+export const MENSAS = [
+  { id: 'htwg', label: 'HTWG Konstanz', short: 'HTWG' },
+  { id: 'giessberg', label: 'Giessberg', short: 'Giessberg' },
+] as const;
+
+export type MensaId = (typeof MENSAS)[number]['id'];
+
+export const isMensaId = (value: unknown): value is MensaId => MENSAS.some((m) => m.id === value);
 
 export type DietKey = 'vegan' | 'vegetarian' | 'pork' | 'beef' | 'veal' | 'poultry' | 'fish';
 

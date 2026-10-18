@@ -1,15 +1,27 @@
 /**
- * GET /api/mensa: caching proxy for the HTWG Mensa feed (Seezeit). The feed
- * is fetched at most once per 24 h (failed attempts are retried at most every
- * 10 min), parsed here and stored as JSON in D1. The Cache API is not used
+ * GET /api/mensa?mensa=<id> (default htwg): caching proxy for the Seezeit
+ * feeds of the canteens in shared/mensa.ts. Each feed is fetched at most once
+ * per 24 h (failed attempts are retried at most every 10 min), parsed here and
+ * stored as JSON in D1, one row per canteen. The Cache API is not used
  * because it does not work on workers.dev. When the feed is broken the last
  * good copy is served with `stale: true`; an empty or malformed feed never
  * replaces a good copy.
  */
-import { DIET_CODES, type DietKey, type MensaDay, type MensaDish, type MensaMenu } from '../shared/mensa';
+import {
+  DIET_CODES,
+  isMensaId,
+  type DietKey,
+  type MensaDay,
+  type MensaDish,
+  type MensaId,
+  type MensaMenu,
+} from '../shared/mensa';
 import { HttpError, json, type Env } from './http';
 
-const FEED_URL = 'http://www.max-manager.de/daten-extern/seezeit/xml/mensa_htwg/speiseplan.xml';
+const FEED_URLS: Record<MensaId, string> = {
+  htwg: 'http://www.max-manager.de/daten-extern/seezeit/xml/mensa_htwg/speiseplan.xml',
+  giessberg: 'http://www.max-manager.de/daten-extern/seezeit/xml/mensa_giessberg/speiseplan.xml',
+};
 const TTL_MS = 24 * 60 * 60 * 1000;
 const RETRY_MS = 10 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8000;
@@ -21,12 +33,17 @@ interface CacheRow {
   attempted_at: number;
 }
 
-export async function getMensa(_request: Request, env: Env): Promise<Response> {
+export async function getMensa(request: Request, env: Env): Promise<Response> {
+  const requested = new URL(request.url).searchParams.get('mensa') ?? 'htwg';
+  if (!isMensaId(requested)) throw new HttpError(400, 'invalid_mensa');
+  const mensa: MensaId = requested;
   const now = Date.now();
-  await env.DB.prepare('INSERT OR IGNORE INTO mensa_cache (id) VALUES (1)').run();
+  await env.DB.prepare('INSERT OR IGNORE INTO mensa_feeds (mensa) VALUES (?1)').bind(mensa).run();
   const row = await env.DB.prepare(
-    'SELECT payload, fetched_at, attempted_at FROM mensa_cache WHERE id = 1'
-  ).first<CacheRow>();
+    'SELECT payload, fetched_at, attempted_at FROM mensa_feeds WHERE mensa = ?1'
+  )
+    .bind(mensa)
+    .first<CacheRow>();
   const cached = row?.payload ? (JSON.parse(row.payload) as { days: MensaDay[] }) : null;
   const fetchedAt = row?.fetched_at ?? 0;
 
@@ -34,21 +51,21 @@ export async function getMensa(_request: Request, env: Env): Promise<Response> {
 
   // Claim the refresh so concurrent requests do not all hit the feed.
   const claim = await env.DB.prepare(
-    'UPDATE mensa_cache SET attempted_at = ?1 WHERE id = 1 AND attempted_at <= ?2'
+    'UPDATE mensa_feeds SET attempted_at = ?1 WHERE mensa = ?3 AND attempted_at <= ?2'
   )
-    .bind(now, now - RETRY_MS)
+    .bind(now, now - RETRY_MS, mensa)
     .run();
   if (claim.meta?.changes === 1) {
     try {
-      const days = parseFeed(await downloadFeed());
+      const days = parseFeed(await downloadFeed(mensa));
       await env.DB.prepare(
-        'UPDATE mensa_cache SET payload = ?1, fetched_at = ?2 WHERE id = 1'
+        'UPDATE mensa_feeds SET payload = ?1, fetched_at = ?2 WHERE mensa = ?3'
       )
-        .bind(JSON.stringify({ days }), now)
+        .bind(JSON.stringify({ days }), now, mensa)
         .run();
       return reply(days, now, false);
     } catch (err) {
-      console.error('mensa feed unavailable:', err);
+      console.error(`mensa feed ${mensa} unavailable:`, err);
     }
   }
   if (cached) return reply(cached.days, fetchedAt, true);
@@ -62,8 +79,8 @@ function reply(days: MensaDay[], fetchedAt: number, stale: boolean): Response {
   return res;
 }
 
-async function downloadFeed(): Promise<string> {
-  const res = await fetch(FEED_URL, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+async function downloadFeed(mensa: MensaId): Promise<string> {
+  const res = await fetch(FEED_URLS[mensa], { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (res.status !== 200) throw new Error(`feed status ${res.status}`);
   const buf = await res.arrayBuffer();
   if (buf.byteLength === 0) throw new Error('feed is empty');
