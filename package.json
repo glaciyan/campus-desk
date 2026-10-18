@@ -11,7 +11,9 @@
     "dev:worker": "wrangler dev",
     "db:migrate:local": "wrangler d1 migrations apply study-kanban --local",
     "db:migrate:remote": "wrangler d1 migrations apply study-kanban --remote",
-    "deploy": "wrangler deploy"
+    "db:migrate:preview": "wrangler d1 migrations apply study-kanban-preview --remote --env preview",
+    "deploy": "wrangler deploy",
+    "deploy:preview": "wrangler deploy --env preview"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

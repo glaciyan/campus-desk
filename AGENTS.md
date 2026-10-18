@@ -17,13 +17,22 @@ serves the API and the built frontend).
 | `pnpm dev:worker`        | Worker dev server (wrangler) on :8787         |
 | `pnpm db:migrate:local`  | Apply D1 migrations to the local dev DB       |
 | `pnpm db:migrate:remote` | Apply D1 migrations to production D1           |
+| `pnpm db:migrate:preview`| Apply D1 migrations to the preview D1 (`--env preview`) |
 | `pnpm typecheck`         | TypeScript check (`tsc --noEmit`) — covers `src/` and `worker/` |
 | `pnpm build`             | Production frontend build into `dist/`        |
 | `pnpm deploy`            | Deploy worker + `dist/` static assets         |
+| `pnpm deploy:preview`    | Deploy the preview Worker (bootstrap only; CI uploads versions) |
 
 Typical change loop: edit → `pnpm typecheck` → `pnpm build` → `pnpm deploy`.
 Deploying the frontend requires `dist/` to exist (`wrangler.toml` points the
 assets at it), so always build before deploying.
+
+CI does this for you: a push to `main` runs `.github/workflows/deploy.yml`
+(typecheck, build, production migrations, deploy); a push to any other branch
+runs `.github/workflows/preview.yml` (same checks, preview D1 migrations, then
+`wrangler versions upload --env preview --preview-alias <branch-slug>`; the
+URL is in the run summary). Previews use the separate `study-kanban-preview`
+Worker and D1, never production data.
 
 ## Local development
 
@@ -309,7 +318,11 @@ so an undo after deleting in Settings is reachable.
 ## Configuration & secrets
 
 - `wrangler.toml` — Worker name, D1 binding (`DB`), real `database_id`,
-  static assets from `./dist`.
+  static assets from `./dist`. `[env.preview]` is the preview Worker
+  (`study-kanban-preview`, `preview_urls = true`); `main`/`assets` are
+  inherited, bindings are not, so it repeats its own D1 block. Its
+  `database_id` placeholder must be replaced once (`pnpm exec wrangler d1
+  create study-kanban-preview`); until then the preview workflow skips.
 - `public/_headers` — CSP and security headers for the static assets (copied
   into `dist/`). New external origins (fonts, APIs) must be allowed there.
 - `.dev.vars` (gitignored, template `.dev.vars.example`) — local secrets.
@@ -317,6 +330,13 @@ so an undo after deleting in Settings is reachable.
   auth verifiers, session hashes and decoy salts — rotating it locks everyone
   out) and `wrangler secret put INVITE_CODES` (comma-separated; signup closed
   when unset).
+- Preview secrets: the same two with `--env preview`, set once after the
+  bootstrap deploy (`pnpm build && pnpm deploy:preview`). Values must differ
+  from production.
+- GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, D1:
+  Edit, Account Settings: Read) and `CLOUDFLARE_ACCOUNT_ID`. Jobs run in the
+  `production` / `preview` environments. pnpm is pinned in the workflows
+  (`pnpm/action-setup`); bump it there when upgrading pnpm locally.
 - There are no build-time secrets anymore; never put a credential in a
   `VITE_*` variable — it ships in the public bundle.
 - `.wrangler/` — local dev state (D1 sqlite). Deleting `.wrangler/state/v3/d1`
