@@ -12,7 +12,8 @@ import TopBar from './TopBar';
 // chunk because SearchBar uses them too.
 const CalendarView = lazy(() => import('./CalendarView'));
 const MensaView = lazy(() => import('./MensaView'));
-const TaskSheet = lazy(() => import('./TaskSheet'));
+const loadTaskSheet = () => import('./TaskSheet');
+const TaskSheet = lazy(loadTaskSheet);
 const SettingsDialog = lazy(() => import('./SettingsDialog'));
 const SecurityDialog = lazy(() => import('./SecurityDialog'));
 const HistoryDialog = lazy(() => import('./HistoryDialog'));
@@ -23,7 +24,7 @@ import { exportTasks } from '../lib/exportTasks';
 import type { CoursePatch, NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
 import { createTask } from '../lib/tasks';
-import { addSubtasks, newSubtask, toggleSubtask, withSubtasks } from '../lib/subtasks';
+import { addSubtasks, newSubtask, withSubtasks } from '../lib/subtasks';
 import { openSearchWith } from '../search/prefill';
 import { commandPill, datePill, pill } from '../search/tokens';
 import { CardEditContext, type CardEdit } from './TaskCard';
@@ -198,6 +199,11 @@ export default function Workspace({
   // Gone (deleted, or undone elsewhere) closes the sheet.
   const sheetTask = (sheetTaskId && data.tasks.find((t) => t.id === sheetTaskId)) || null;
   const closeSheet = useCallback(() => setSheetTaskId(null), []);
+  // Loaded ahead, so the first card opened already grows instead of waiting for the chunk.
+  useEffect(() => {
+    const id = setTimeout(loadTaskSheet, 1500);
+    return () => clearTimeout(id);
+  }, []);
 
   const courseById = useMemo(() => {
     const map = new Map<string, Course>();
@@ -505,7 +511,7 @@ export default function Workspace({
     if (task) saveTask({ ...task, ...patch });
   };
 
-  const cardEdit: CardEdit = { courses: activeSemesterCourses, patch: patchTask, toggleSubtask: (task, subtaskId) => saveSubtasks(task.id, toggleSubtask(task.subtasks ?? [], subtaskId)) };
+  const cardEdit: CardEdit = { courses: activeSemesterCourses, patch: patchTask };
 
   const deleteTask = (id: string) => {
     const task = data.tasks.find((t) => t.id === id);

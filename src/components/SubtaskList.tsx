@@ -198,7 +198,7 @@ function Row({ item, register, onToggle, onRename, onRemove, sortable }: RowProp
       e.preventDefault();
       commit();
     } else if (e.key === 'Escape') {
-      e.stopPropagation(); // revert, don't close the dialog
+      e.stopPropagation(); // revert, don't close the sheet
       setText(item.title);
       setEditing(false);
     }
@@ -211,20 +211,10 @@ function Row({ item, register, onToggle, onRename, onRemove, sortable }: RowProp
         sortable?.setNodeRef(el);
       }}
       style={style}
-      className={`subtask${item.done ? ' subtask--done' : ''}${sortable?.isDragging ? ' subtask--dragging' : ''}`}
+      className={`subtask${item.done ? ' subtask--done' : ''}${sortable ? ' subtask--sortable' : ''}${sortable?.isDragging ? ' subtask--dragging' : ''}`}
+      // Open rows drag as a whole (after a few px, so clicks still click); not while renaming.
+      {...(editing ? {} : sortable?.listeners)}
     >
-      {sortable && (
-        <button
-          type="button"
-          className="subtask__grip"
-          aria-label={`Reorder “${item.title}”`}
-          ref={sortable.setActivatorNodeRef}
-          {...sortable.attributes}
-          {...sortable.listeners}
-        >
-          <Icon name="grip" size={14} />
-        </button>
-      )}
       <button
         type="button"
         className="subtask__check"

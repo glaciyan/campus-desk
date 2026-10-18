@@ -40,7 +40,6 @@ export type IconName =
   | 'refresh'
   | 'alert'
   | 'volume'
-  | 'grip'
   | 'checklist';
 
 interface Props {
@@ -202,7 +201,6 @@ const PATHS: Record<IconName, ReactNode> = {
       <path className="vol-x" opacity="0" d="m15.5 9.5 5 5m0-5-5 5" />
     </>
   ),
-  grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" strokeWidth="3" />,
   checklist: (
     <>
       <rect x="3.5" y="3.5" width="17" height="17" rx="4" />

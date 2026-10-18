@@ -12,14 +12,12 @@ import { SubtaskBar } from './SubtaskList';
 
 /**
  * Quick edits on board cards (Workspace provides it around the Board): the
- * course pill and the deadline footer open their pickers, and the progress
- * row ticks off the next subtask. Cards elsewhere (calendar, island, search
+ * course pill and the deadline footer open their pickers. Cards elsewhere (calendar, island, search
  * previews, the drag overlay) stay plain.
  */
 export interface CardEdit {
   courses: Course[];
   patch: (id: string, patch: Partial<Task>) => void;
-  toggleSubtask: (task: Task, subtaskId: string) => void;
 }
 
 export const CardEditContext = createContext<CardEdit | null>(null);
@@ -79,7 +77,6 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
   const edit = useContext(CardEditContext);
   const quick = overlay || compact ? null : edit;
   const progress = subtaskProgress(task);
-  const next = task.subtasks?.find((s) => !s.done);
   const progressLabel = progress && `${progress.done} of ${progress.total} subtasks done`;
 
   if (compact) {
@@ -171,30 +168,11 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
           className={`card__subtasks${progress.done === progress.total ? ' card__subtasks--all' : ''}`}
           aria-label={progressLabel ?? undefined}
         >
-          <span className="card__progress">
-            <Icon name="checklist" size={14} />
-            <SubtaskBar done={progress.done} total={progress.total} />
-            <span>
-              {progress.done}/{progress.total}
-            </span>
+          <Icon name="checklist" size={14} />
+          <SubtaskBar done={progress.done} total={progress.total} />
+          <span>
+            {progress.done}/{progress.total}
           </span>
-          {quick && next && (
-            // Shown instead of the bar while the card is hovered: tick off the next subtask.
-            <Quick>
-              <span className="card__next">
-                <button
-                  type="button"
-                  className="card__next-check"
-                  aria-label={`Mark “${next.title}” done`}
-                  onClick={() => quick.toggleSubtask(task, next.id)}
-                />
-                <span className="card__next-title">{next.title}</span>
-                <span>
-                  {progress.done}/{progress.total}
-                </span>
-              </span>
-            </Quick>
-          )}
         </div>
       )}
       {task.deadline &&
