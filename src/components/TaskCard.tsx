@@ -8,6 +8,7 @@ import Markdown from './Markdown';
 import Icon from './Icons';
 import Dot from './Dot';
 import CoursePill from './CoursePill';
+import { SubtaskBar } from './SubtaskList';
 
 interface CardProps {
   task: Task;
@@ -115,9 +116,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
       {progress && (
         <div className="card__subtasks">
           <Icon name="checklist" size={14} />
-          <span className="subtask-bar" data-all={allDone}>
-            <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-          </span>
+          <SubtaskBar done={progress.done} total={progress.total} />
           {count}
         </div>
       )}

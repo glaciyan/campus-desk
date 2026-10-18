@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { usePopoverAnchor } from '../lib/usePopover';
 import { COURSE_COLORS } from '../seed';
+import Popover from './Popover';
 
 interface Props {
   color: string;
@@ -13,13 +13,13 @@ const POPOVER_WIDTH = 200;
 export default function ColorPicker({ color, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const { triggerRef, popoverRef, position } = usePopoverAnchor(open, close, POPOVER_WIDTH);
+  const anchor = usePopoverAnchor(open, close, POPOVER_WIDTH);
 
   return (
     <div className="colorpicker">
       <button
         type="button"
-        ref={triggerRef}
+        ref={anchor.triggerRef}
         className="colorpicker__trigger"
         style={{ background: color }}
         onClick={() => setOpen((o) => !o)}
@@ -27,29 +27,23 @@ export default function ColorPicker({ color, onChange }: Props) {
         title="Change course color"
       />
 
-      {open &&
-        createPortal(
-          <div
-            className="colorpicker__popover"
-            ref={popoverRef}
-            style={position ?? { visibility: 'hidden' }}
-          >
-            {COURSE_COLORS.map((c) => (
-              <button
-                type="button"
-                key={c}
-                className={`colorpicker__swatch${c === color ? ' colorpicker__swatch--selected' : ''}`}
-                style={{ background: c }}
-                onClick={() => {
-                  onChange(c);
-                  close();
-                }}
-                aria-label={`Choose color ${c}`}
-              />
-            ))}
-          </div>,
-          document.body
-        )}
+      {open && (
+        <Popover anchor={anchor} className="colorpicker__popover">
+          {COURSE_COLORS.map((c) => (
+            <button
+              type="button"
+              key={c}
+              className={`colorpicker__swatch${c === color ? ' colorpicker__swatch--selected' : ''}`}
+              style={{ background: c }}
+              onClick={() => {
+                onChange(c);
+                close();
+              }}
+              aria-label={`Choose color ${c}`}
+            />
+          ))}
+        </Popover>
+      )}
     </div>
   );
 }

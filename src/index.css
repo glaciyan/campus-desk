@@ -215,6 +215,10 @@ button {
   white-space: nowrap;
 }
 
+.sidebar__head .ghost-btn {
+  padding: 4px;
+}
+
 .sidebar__section {
   padding: 10px 8px;
   display: flex;
@@ -402,7 +406,7 @@ button {
 .ghost-btn {
   display: inline-flex;
   flex: none;
-  padding: 3px;
+  padding: 2px;
   border: none;
   border-radius: 6px;
   background: none;
@@ -926,16 +930,20 @@ button {
   color: var(--muted);
 }
 
-.datepicker__popover {
+/* The floating panel under Select, DatePicker and ColorPicker (components/Popover.tsx). */
+.popover {
   position: fixed;
   z-index: 60;
   background: var(--sidebar-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: var(--shadow-pop);
+  animation: modal-in 0.15s ease;
+}
+
+.datepicker__popover {
   padding: 12px;
   width: 264px;
-  animation: modal-in 0.15s ease;
 }
 
 .datepicker__head {
@@ -1050,17 +1058,10 @@ button {
 }
 
 .select__popover {
-  position: fixed;
-  z-index: 60;
-  background: var(--sidebar-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-pop);
   padding: 5px;
   width: 244px;
   max-height: 300px;
   overflow-y: auto;
-  animation: modal-in 0.15s ease;
 }
 
 .select__option {
@@ -1110,18 +1111,11 @@ button {
 }
 
 .colorpicker__popover {
-  position: fixed;
-  z-index: 60;
-  background: var(--sidebar-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-pop);
   padding: 8px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   width: 200px;
-  animation: modal-in 0.15s ease;
 }
 
 .colorpicker__swatch {
@@ -1497,6 +1491,10 @@ button {
 }
 
 /* Columns sit a shade below the canvas, so their hover is too. */
+.column .ghost-btn {
+  padding: 3px;
+}
+
 .column .ghost-btn:hover {
   background: var(--column-hover);
 }

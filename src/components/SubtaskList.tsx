@@ -13,6 +13,15 @@ interface Props {
  * The task sheet's checklist: open subtasks as small cards, an add row, then
  * a Done section. Checking one off slides it down into Done.
  */
+/** The progress of a checklist: a thin bar that turns green when everything is done. */
+export function SubtaskBar({ done, total }: { done: number; total: number }) {
+  return (
+    <span className="subtask-bar" data-all={done === total}>
+      <span style={{ width: `${(done / total) * 100}%` }} />
+    </span>
+  );
+}
+
 export default function SubtaskList({ subtasks, onChange }: Props) {
   const [draft, setDraft] = useState('');
   const rows = useRef(new Map<string, HTMLElement>());
@@ -57,9 +66,7 @@ export default function SubtaskList({ subtasks, onChange }: Props) {
       {subtasks.length > 0 && (
         <div className="subtasks__head">
           Subtasks
-          <span className="subtask-bar" data-all={done.length === subtasks.length}>
-            <span style={{ width: `${(done.length / subtasks.length) * 100}%` }} />
-          </span>
+          <SubtaskBar done={done.length} total={subtasks.length} />
           {done.length}/{subtasks.length}
         </div>
       )}

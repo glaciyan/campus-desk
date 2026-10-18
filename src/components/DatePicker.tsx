@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState, type ButtonHTMLAttributes } from 'react';
-import { createPortal } from 'react-dom';
 import Icon from './Icons';
 import { usePopoverAnchor } from '../lib/usePopover';
 import { fromISO, toLocalISO } from '../lib/dateParse';
 import { formatDeadlineLong } from '../lib/dates';
 import IconButton from './IconButton';
+import Popover from './Popover';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const POPOVER_WIDTH = 264;
@@ -29,7 +29,7 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
     return new Date(base.getFullYear(), base.getMonth(), 1);
   });
   const close = useCallback(() => setOpen(false), []);
-  const { triggerRef, popoverRef, position } = usePopoverAnchor(open, close, POPOVER_WIDTH);
+  const anchor = usePopoverAnchor(open, close, POPOVER_WIDTH);
 
   const cells = useMemo(() => {
     const year = viewDate.getFullYear();
@@ -68,7 +68,7 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
       <div className="datepicker__field">
         <button
           type="button"
-          ref={triggerRef}
+          ref={anchor.triggerRef}
           className={`datepicker__trigger${value ? '' : ' datepicker__trigger--empty'}`}
           onClick={() => setOpen((o) => !o)}
           {...trigger}
@@ -85,61 +85,55 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
         )}
       </div>
 
-      {open &&
-        createPortal(
-          <div
-            className="datepicker__popover"
-            ref={popoverRef}
-            style={position ?? { visibility: 'hidden' }}
-          >
-            <header className="datepicker__head">
-              <IconButton className="datepicker__nav" icon="chevron-left" label="Previous month" size={16} onClick={() => stepMonth(-1)} />
-              <strong>{monthLabel}</strong>
-              <IconButton className="datepicker__nav" icon="chevron-right" label="Next month" size={16} onClick={() => stepMonth(1)} />
-            </header>
+      {open && (
+        <Popover anchor={anchor} className="datepicker__popover">
+          <header className="datepicker__head">
+            <IconButton className="datepicker__nav" icon="chevron-left" label="Previous month" size={16} onClick={() => stepMonth(-1)} />
+            <strong>{monthLabel}</strong>
+            <IconButton className="datepicker__nav" icon="chevron-right" label="Next month" size={16} onClick={() => stepMonth(1)} />
+          </header>
 
-            <div className="datepicker__grid datepicker__grid--head">
-              {WEEKDAYS.map((d) => (
-                <span key={d}>{d}</span>
-              ))}
-            </div>
-            <div className="datepicker__grid">
-              {cells.map((date, i) =>
-                date ? (
-                  <button
-                    type="button"
-                    key={i}
-                    className={`datepicker__day${
-                      toLocalISO(date) === todayISO ? ' datepicker__day--today' : ''
-                    }${toLocalISO(date) === selectedISO ? ' datepicker__day--selected' : ''}`}
-                    onClick={() => pick(date)}
-                  >
-                    {date.getDate()}
-                  </button>
-                ) : (
-                  <span key={i} />
-                )
-              )}
-            </div>
+          <div className="datepicker__grid datepicker__grid--head">
+            {WEEKDAYS.map((d) => (
+              <span key={d}>{d}</span>
+            ))}
+          </div>
+          <div className="datepicker__grid">
+            {cells.map((date, i) =>
+              date ? (
+                <button
+                  type="button"
+                  key={i}
+                  className={`datepicker__day${
+                    toLocalISO(date) === todayISO ? ' datepicker__day--today' : ''
+                  }${toLocalISO(date) === selectedISO ? ' datepicker__day--selected' : ''}`}
+                  onClick={() => pick(date)}
+                >
+                  {date.getDate()}
+                </button>
+              ) : (
+                <span key={i} />
+              )
+            )}
+          </div>
 
-            <footer className="datepicker__foot">
-              <button type="button" className="btn btn--small" onClick={goToday}>
-                Today
-              </button>
-              <button
-                type="button"
-                className="btn btn--small"
-                onClick={() => {
-                  onChange('');
-                  setOpen(false);
-                }}
-              >
-                Clear
-              </button>
-            </footer>
-          </div>,
-          document.body
-        )}
+          <footer className="datepicker__foot">
+            <button type="button" className="btn btn--small" onClick={goToday}>
+              Today
+            </button>
+            <button
+              type="button"
+              className="btn btn--small"
+              onClick={() => {
+                onChange('');
+                setOpen(false);
+              }}
+            >
+              Clear
+            </button>
+          </footer>
+        </Popover>
+      )}
     </div>
   );
 }

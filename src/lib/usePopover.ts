@@ -62,3 +62,5 @@ export function usePopoverAnchor(open: boolean, close: () => void, width: number
 
   return { triggerRef, popoverRef, position };
 }
+
+export type PopoverAnchor = ReturnType<typeof usePopoverAnchor>;
