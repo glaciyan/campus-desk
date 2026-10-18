@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import Modal, { CloseButton } from './Modal';
 import Icon, { type IconName } from './Icons';
 
 /** One syntax example: the text to type and what it does. */
@@ -436,54 +437,42 @@ const SECTIONS: Section[] = [
 export default function SearchGuide({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState('overview');
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const section = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0];
   const groups = [...new Set(SECTIONS.map((s) => s.group))];
 
   return (
-    <div className="modal__backdrop" onMouseDown={onClose}>
-      <div className="modal modal--wide linkman" onMouseDown={(e) => e.stopPropagation()}>
-        <aside className="linkman__side">
-          <h2 className="linkman__title">Search guide</h2>
-          {groups.map((group) => (
-            <div key={group}>
-              <p className="linkman__group-title">{group}</p>
-              <div className="linkman__group">
-                {SECTIONS.filter((s) => s.group === group).map((s) => (
-                  <button
-                    type="button"
-                    key={s.id}
-                    className={`nav-item${s.id === section.id ? ' nav-item--active' : ''}`}
-                    onClick={() => setActive(s.id)}
-                  >
-                    <span className="linkman__nav-icon linkman__nav-icon--general">
-                      <Icon name={s.icon} size={13} />
-                    </span>
-                    <span className="linkman__nav-label">{s.title}</span>
-                  </button>
-                ))}
-              </div>
+    <Modal onClose={onClose} className="modal--wide linkman">
+      <aside className="linkman__side">
+        <h2 className="linkman__title">Search guide</h2>
+        {groups.map((group) => (
+          <div key={group}>
+            <p className="linkman__group-title">{group}</p>
+            <div className="linkman__group">
+              {SECTIONS.filter((s) => s.group === group).map((s) => (
+                <button
+                  type="button"
+                  key={s.id}
+                  className={`nav-item${s.id === section.id ? ' nav-item--active' : ''}`}
+                  onClick={() => setActive(s.id)}
+                >
+                  <span className="linkman__nav-icon linkman__nav-icon--general">
+                    <Icon name={s.icon} size={13} />
+                  </span>
+                  <span className="linkman__nav-label">{s.title}</span>
+                </button>
+              ))}
             </div>
-          ))}
-        </aside>
+          </div>
+        ))}
+      </aside>
 
-        <section className="linkman__detail">
-          <header className="linkman__head">
-            <h2>{section.title}</h2>
-            <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
-              <Icon name="x" size={18} />
-            </button>
-          </header>
-          <div className="guide">{section.body}</div>
-        </section>
-      </div>
-    </div>
+      <section className="linkman__detail">
+        <header className="linkman__head">
+          <h2>{section.title}</h2>
+          <CloseButton onClose={onClose} />
+        </header>
+        <div className="guide">{section.body}</div>
+      </section>
+    </Modal>
   );
 }

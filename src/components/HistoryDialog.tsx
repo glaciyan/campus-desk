@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AppData } from '../types';
 import type { HistoryActions, HistoryRow } from './Workspace';
-import Icon from './Icons';
+import Modal, { ModalHead } from './Modal';
 
 interface Props {
   history: HistoryActions;
@@ -50,14 +50,6 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const restore = async (seq: number) => {
     setRestoring(seq);
     setError(null);
@@ -70,56 +62,49 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
   };
 
   return (
-    <div className="modal__backdrop" onMouseDown={onClose}>
-      <div className="modal modal--wide" onMouseDown={(e) => e.stopPropagation()}>
-        <header className="modal__head">
-          <h2>Version history</h2>
-          <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
-            <Icon name="x" size={18} />
-          </button>
-        </header>
-        <p className="account__info">
-          Every saved change, newest first. Restoring a version saves it as a new change, so
-          nothing is lost. Older history is kept for at least 30 days.
-        </p>
+    <Modal onClose={onClose} className="modal--wide">
+      <ModalHead title="Version history" onClose={onClose} />
+      <p className="account__info">
+        Every saved change, newest first. Restoring a version saves it as a new change, so
+        nothing is lost. Older history is kept for at least 30 days.
+      </p>
 
-        <ol className="history">
-          {rows.map((row, i) => (
-            <li key={row.seq} className={`history__row${row.verified ? '' : ' history__row--bad'}`}>
-              <span className="history__time">{formatTime(row.createdAt)}</span>
-              <span className="history__desc">{row.description}</span>
-              {i === 0 ? (
-                <span className="history__current">Current</span>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn--small"
-                  disabled={!row.verified || restoring !== null}
-                  onClick={() => void restore(row.seq)}
-                  title="Go back to the state right after this change (the island offers Undo)"
-                >
-                  {restoring === row.seq ? 'Restoring…' : 'Restore'}
-                </button>
-              )}
-            </li>
-          ))}
-        </ol>
+      <ol className="history">
+        {rows.map((row, i) => (
+          <li key={row.seq} className={`history__row${row.verified ? '' : ' history__row--bad'}`}>
+            <span className="history__time">{formatTime(row.createdAt)}</span>
+            <span className="history__desc">{row.description}</span>
+            {i === 0 ? (
+              <span className="history__current">Current</span>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--small"
+                disabled={!row.verified || restoring !== null}
+                onClick={() => void restore(row.seq)}
+                title="Go back to the state right after this change (the island offers Undo)"
+              >
+                {restoring === row.seq ? 'Restoring…' : 'Restore'}
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
 
-        {loading && <p className="history__status">Loading…</p>}
-        {!loading && rows.length === 0 && !error && (
-          <p className="history__status">No history yet.</p>
-        )}
-        {error && <p className="gate__error">{error}</p>}
-        {more && !loading && (
-          <button
-            type="button"
-            className="btn btn--small history__more"
-            onClick={() => void load(rows.at(-1)?.seq)}
-          >
-            Load older
-          </button>
-        )}
-      </div>
-    </div>
+      {loading && <p className="history__status">Loading…</p>}
+      {!loading && rows.length === 0 && !error && (
+        <p className="history__status">No history yet.</p>
+      )}
+      {error && <p className="gate__error">{error}</p>}
+      {more && !loading && (
+        <button
+          type="button"
+          className="btn btn--small history__more"
+          onClick={() => void load(rows.at(-1)?.seq)}
+        >
+          Load older
+        </button>
+      )}
+    </Modal>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import type { Course, Link, Semester } from '../types';
 import { isMoodleId, linkHref, normalizeUrl } from '../lib/links';
 import ColorPicker from './ColorPicker';
@@ -11,6 +11,7 @@ import VolumeSlider from './VolumeSlider';
 import Switch from './Switch';
 import { cardSound, getCardSounds, setCardSounds } from '../lib/chime';
 import CoursePill, { courseStyle } from './CoursePill';
+import Modal, { CloseButton } from './Modal';
 
 export type NewLink = Omit<Link, 'id'>;
 export type CoursePatch = Partial<Pick<Course, 'name' | 'color' | 'moodleId' | 'tags'>>;
@@ -56,14 +57,6 @@ export default function SettingsDialog(props: Props) {
   const [pane, setPane] = useState<Pane>('general');
   const [newSemesterName, setNewSemesterName] = useState('');
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const globalCount = useMemo(() => links.filter((l) => l.semesterId === '').length, [links]);
   const semester = semesters.find((s) => s.id === pane);
 
@@ -92,85 +85,81 @@ export default function SettingsDialog(props: Props) {
   };
 
   return (
-    <div className="modal__backdrop" onMouseDown={onClose}>
-      <div className="modal modal--wide linkman" onMouseDown={(e) => e.stopPropagation()}>
-        <aside className="linkman__side">
-          <h2 className="linkman__title">Settings</h2>
-          <div className="linkman__group">{navItem('general', 'sliders', 'General')}</div>
-          <p className="linkman__group-title">Links</p>
-          <div className="linkman__group">{navItem('global', 'globe', 'Global links', globalCount)}</div>
-          <p className="linkman__group-title">Semesters</p>
-          <div className="linkman__group">
-            {semesters.map((s) =>
-              navItem(s.id, 'book', s.name, undefined, s.id === activeSemesterId)
-            )}
-          </div>
-          <form className="linkman__side-add" onSubmit={addSemester}>
-            <input
-              className="linkman__input"
-              value={newSemesterName}
-              onChange={(e) => setNewSemesterName(e.target.value)}
-              placeholder="New semester"
-              aria-label="New semester name"
-            />
-            <button type="submit" className="btn btn--medium" disabled={!newSemesterName.trim()}>
-              Add
-            </button>
-          </form>
-          <p className="linkman__group-title">Tools</p>
-          <div className="linkman__group">{navItem('tasks', 'plus', 'Tasks: import / export')}</div>
-        </aside>
+    <Modal onClose={onClose} className="modal--wide linkman">
+      <aside className="linkman__side">
+        <h2 className="linkman__title">Settings</h2>
+        <div className="linkman__group">{navItem('general', 'sliders', 'General')}</div>
+        <p className="linkman__group-title">Links</p>
+        <div className="linkman__group">{navItem('global', 'globe', 'Global links', globalCount)}</div>
+        <p className="linkman__group-title">Semesters</p>
+        <div className="linkman__group">
+          {semesters.map((s) =>
+            navItem(s.id, 'book', s.name, undefined, s.id === activeSemesterId)
+          )}
+        </div>
+        <form className="linkman__side-add" onSubmit={addSemester}>
+          <input
+            className="linkman__input"
+            value={newSemesterName}
+            onChange={(e) => setNewSemesterName(e.target.value)}
+            placeholder="New semester"
+            aria-label="New semester name"
+          />
+          <button type="submit" className="btn btn--medium" disabled={!newSemesterName.trim()}>
+            Add
+          </button>
+        </form>
+        <p className="linkman__group-title">Tools</p>
+        <div className="linkman__group">{navItem('tasks', 'plus', 'Tasks: import / export')}</div>
+      </aside>
 
-        <section className="linkman__detail">
-          <header className="linkman__head">
-            {semester ? (
-              <div className="linkman__name">
-                <input
-                  className="manager__semester-title linkman__semester-title"
-                  value={semester.name}
-                  onChange={(e) => props.onRenameSemester(semester.id, e.target.value)}
-                  aria-label="Semester name"
-                />
-                {semester.id === activeSemesterId ? (
-                  <ActivePill />
-                ) : (
-                  <button type="button" className="btn btn--medium" onClick={() => props.onActivateSemester(semester.id)}>
-                    Make active
-                  </button>
-                )}
-              </div>
-            ) : (
-              <h2>{PANE_TITLES[pane]}</h2>
-            )}
-            <button type="button" className="modal__close" onClick={onClose} aria-label="Close">
-              <Icon name="x" size={18} />
-            </button>
-          </header>
-
-          {pane === 'general' ? (
-            <GeneralPane {...props} />
-          ) : pane === 'tasks' ? (
-            <TasksPane {...props} />
-          ) : pane === 'global' ? (
-            <>
-              <p className="linkman__hint">
-                Available in every semester, e.g. the canteen or the library. Type a name in the search bar to open
-                them.
-              </p>
-              <LinkList
-                links={links.filter((l) => l.semesterId === '')}
-                courses={[]}
-                onUpdate={props.onUpdateLink}
-                onRemove={props.onRemoveLink}
+      <section className="linkman__detail">
+        <header className="linkman__head">
+          {semester ? (
+            <div className="linkman__name">
+              <input
+                className="manager__semester-title linkman__semester-title"
+                value={semester.name}
+                onChange={(e) => props.onRenameSemester(semester.id, e.target.value)}
+                aria-label="Semester name"
               />
-              <AddLink semesterId="" courses={[]} onAdd={props.onAddLink} />
-            </>
-          ) : semester ? (
-            <SemesterPane key={semester.id} semester={semester} {...props} />
-          ) : null}
-        </section>
-      </div>
-    </div>
+              {semester.id === activeSemesterId ? (
+                <ActivePill />
+              ) : (
+                <button type="button" className="btn btn--medium" onClick={() => props.onActivateSemester(semester.id)}>
+                  Make active
+                </button>
+              )}
+            </div>
+          ) : (
+            <h2>{PANE_TITLES[pane]}</h2>
+          )}
+          <CloseButton onClose={onClose} />
+        </header>
+
+        {pane === 'general' ? (
+          <GeneralPane {...props} />
+        ) : pane === 'tasks' ? (
+          <TasksPane {...props} />
+        ) : pane === 'global' ? (
+          <>
+            <p className="linkman__hint">
+              Available in every semester, e.g. the canteen or the library. Type a name in the search bar to open
+              them.
+            </p>
+            <LinkList
+              links={links.filter((l) => l.semesterId === '')}
+              courses={[]}
+              onUpdate={props.onUpdateLink}
+              onRemove={props.onRemoveLink}
+            />
+            <AddLink semesterId="" courses={[]} onAdd={props.onAddLink} />
+          </>
+        ) : semester ? (
+          <SemesterPane key={semester.id} semester={semester} {...props} />
+        ) : null}
+      </section>
+    </Modal>
   );
 }
 
