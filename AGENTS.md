@@ -123,10 +123,10 @@ docs/                design notes (timetable.md is planned, backlog.md shipped)
 
 ## Search bar
 
-The bar is the app's command line with a nicer face, and the preferred way to
-act: every user action should be a command there, and new actions start as
-one. Buttons and menus are shortcuts that call the same `SearchActions` /
-Workspace functions, not separate code paths. `SearchBar.tsx` only renders;
+The bar is the app's command line with a nicer face. Every user action has a
+primary way (a command in the bar) and a secondary way through the UI
+(buttons, menus, the task sheet, settings). Both call the same
+`SearchActions` / Workspace functions, never separate code paths. `SearchBar.tsx` only renders;
 behavior is in `src/search`.
 
 - **Tokens.** Query is `Token[]` (`tokens.ts`): text, pills (`command`,
