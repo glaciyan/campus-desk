@@ -48,7 +48,7 @@ function commandFirst(tokens: Token[]): Token[] {
   const { rest } = scopeOf(tokens);
   const t = tokens[rest];
   if (t?.type !== 'text') return tokens;
-  const m = /^\s*([a-z]+)[\s,]/i.exec(t.text);
+  const m = /^\s*([a-zäöüß]+)[\s,]/i.exec(t.text);
   const command = m && BY_ALIAS.get(m[1].toLowerCase());
   if (!m || !command) return tokens;
   return normalize([

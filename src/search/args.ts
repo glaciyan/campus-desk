@@ -1,5 +1,6 @@
+import { getLang } from '../i18n';
 import { inDays, parseDateAt, relativeUnits } from '../lib/dateParse';
-import { DURATION_UNITS, formatDuration, parseDurationMs } from '../lib/duration';
+import { durationUnits, formatDuration, parseDurationMs } from '../lib/duration';
 import type { Course, Task } from '../types';
 import { rankCourses, scoreFields } from './score';
 import { coursePill, datePill, taskPill, textPill, type Pill } from './tokens';
@@ -15,8 +16,23 @@ export interface Candidate {
   completion: string;
 }
 
-const WEEKDAY_NAMES = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-const DATE_WORDS = ['today', 'tomorrow', ...WEEKDAY_NAMES];
+/** Weekday names and the words around dates in the UI language, for completions (parsing accepts both languages). */
+const WORDS = {
+  en: {
+    weekdays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+    today: 'today',
+    tomorrow: 'tomorrow',
+    week: 'week',
+  },
+  de: {
+    weekdays: ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag'],
+    today: 'heute',
+    tomorrow: 'morgen',
+    week: 'woche',
+  },
+};
+const vocab = () => WORDS[getLang()];
+const dateWords = () => [vocab().today, vocab().tomorrow, ...vocab().weekdays];
 
 const startsWithCI = (whole: string, part: string) => whole.toLowerCase().startsWith(part.toLowerCase());
 
@@ -36,13 +52,13 @@ function uniqueDates(list: Candidate[]): Candidate[] {
  * days`, a lone day number `16`), or a prefix of one (`tomo`, `in 3 da`, `next fr`).
  */
 export function dateCandidates(text: string): Candidate[] {
-  // A date pill's own label ("Wed 14 Oct") reads back without its weekday.
-  const t = text.trim().replace(/^(?:mon|tue|wed|thu|fri|sat|sun)\s+(?=\d)/i, '');
+  // A date pill's own label ("Wed 14 Oct", "Mi., 14. Okt.") reads back without its weekday.
+  const t = text.trim().replace(/^(?:mon|tue|wed|thu|fri|sat|sun|mo|di|mi|do|fr|sa|so)\.?,?\s+(?=\d)/i, '');
   if (!t) return [];
-  const words = t.split(/[\s,]+/);
-  const full = parseDateAt(words, 0, true);
+  const parts = t.split(/[\s,]+/);
+  const full = parseDateAt(parts, 0, true);
   const out: Candidate[] = [];
-  if (full && full.used === words.length) out.push({ pill: datePill(full.date), completion: t });
+  if (full && full.used === parts.length) out.push({ pill: datePill(full.date), completion: t });
 
   const rel = /^in\s+(\d+)(?:\s+([a-zäöüß]*))?$/i.exec(t);
   if (rel) {
@@ -51,15 +67,15 @@ export function dateCandidates(text: string): Candidate[] {
       if (hit && unit.startsWith((rel[2] ?? '').toLowerCase())) out.push({ pill: datePill(hit.date), completion: `in ${rel[1]} ${unit}` });
     }
   }
-  const dir = /^(next|this)\s+([a-z]*)$/i.exec(t);
+  const dir = /^(next|this|nächsten|nächster|nächste|diesen|kommenden)\s+([a-zäöü]*)$/i.exec(t);
   if (dir) {
-    for (const word of [...WEEKDAY_NAMES, 'week']) {
+    for (const word of [...vocab().weekdays, vocab().week]) {
       const hit = word.startsWith(dir[2].toLowerCase()) ? parseDateAt([dir[1], word], 0) : null;
       if (hit) out.push({ pill: datePill(hit.date), completion: `${dir[1]} ${word}` });
     }
   }
-  if (words.length === 1 && /^[a-z]{2,}$/i.test(t)) {
-    for (const word of DATE_WORDS) {
+  if (parts.length === 1 && /^[a-zäöü]{2,}$/i.test(t)) {
+    for (const word of dateWords()) {
       const hit = startsWithCI(word, t) ? parseDateAt([word], 0) : null;
       if (hit) out.push({ pill: datePill(hit.date), completion: word });
     }
@@ -70,12 +86,12 @@ export function dateCandidates(text: string): Candidate[] {
 /** Quick picks when nothing is typed yet: today, tomorrow and the next weekdays. */
 export function datePicks(): Candidate[] {
   const out: Candidate[] = [
-    { pill: datePill(inDays(0)), completion: 'today' },
-    { pill: datePill(inDays(1)), completion: 'tomorrow' },
+    { pill: datePill(inDays(0)), completion: vocab().today },
+    { pill: datePill(inDays(1)), completion: vocab().tomorrow },
   ];
   for (let n = 2; n <= 6; n++) {
     const iso = inDays(n);
-    out.push({ pill: datePill(iso), completion: WEEKDAY_NAMES[(new Date(`${iso}T00:00:00`).getDay() + 6) % 7] });
+    out.push({ pill: datePill(iso), completion: vocab().weekdays[(new Date(`${iso}T00:00:00`).getDay() + 6) % 7] });
   }
   return out;
 }
@@ -137,7 +153,7 @@ export function durationCandidates(param: string, text: string): Candidate[] {
   // A number with a unit still being typed: every unit it can become.
   const m = /^(\d+)\s*([a-z]*)$/i.exec(t);
   if (m) {
-    for (const unit of DURATION_UNITS) {
+    for (const unit of durationUnits()) {
       const ms = Number(m[1]) * unit.ms;
       if (!unit.word.startsWith(m[2].toLowerCase()) || ms === full || parseDurationMs(`${m[1]} ${unit.word}`) === null) continue;
       out.push(candidate(ms, `${m[1]} ${unit.word}`));
@@ -146,9 +162,9 @@ export function durationCandidates(param: string, text: string): Candidate[] {
   return out;
 }
 
-/** "2 days", "by 1 week", "3d" -> number of days; null if it is no duration. */
+/** "2 days", "by 1 week", "um 2 Tage", "3d" -> number of days; null if it is no duration. */
 export function parseDuration(value: string): number | null {
-  const m = /^(?:by\s+)?(\d+)\s*(d|days?|w|weeks?)$/i.exec(value.trim());
+  const m = /^(?:by\s+|um\s+)?(\d+)\s*(d|days?|tage?n?|w|weeks?|wochen?)$/i.exec(value.trim());
   return m ? Number(m[1]) * (m[2][0].toLowerCase() === 'w' ? 7 : 1) : null;
 }
 

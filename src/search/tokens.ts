@@ -1,3 +1,4 @@
+import { locale } from '../i18n';
 import type { Course, Task } from '../types';
 import { fromISO } from '../lib/dateParse';
 
@@ -46,9 +47,9 @@ export const taskPill = (t: Task, courseColor?: string): Pill => ({
   color: courseColor ?? 'var(--accent)',
 });
 export const datePill = (iso: string): Pill => ({ kind: 'date', id: iso, label: dateLabel(iso), color: 'var(--faint)' });
-/** "Wed 14 Oct" */
+/** "Wed 14 Oct" ("Mi., 14. Okt." in German); dateCandidates reads both back. */
 export const dateLabel = (iso: string) =>
-  fromISO(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  fromISO(iso).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** Adjacent text merged, empty text dropped (inputs stay, even empty). */
 export function normalize(tokens: Token[]): Token[] {

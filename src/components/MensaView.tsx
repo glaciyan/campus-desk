@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MENSAS, type DietKey, type MensaDay, type MensaDish, type MensaMenu } from '../../shared/mensa';
+import { locale, t, type MessageKey } from '../i18n';
 import { ISLAND, notify } from '../jobs';
 import { cx } from '../lib/cx';
 import { DAY_MS } from '../lib/dates';
@@ -10,8 +11,6 @@ import CoursePill from './CoursePill';
 import Dot from './Dot';
 import IconButton from './IconButton';
 import Icon from './Icons';
-
-const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 
 // Dates are plain yyyy-mm-dd strings in Europe/Berlin; calendar math runs in UTC.
 const toUtc = (date: string) => new Date(`${date}T00:00:00Z`).getTime();
@@ -29,15 +28,14 @@ function isoWeek(date: string): number {
 }
 
 const utcFormat = (date: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(toUtc(date)).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options });
+  new Date(toUtc(date)).toLocaleDateString(locale(), { timeZone: 'UTC', ...options });
 
 const longDate = (date: string) => utcFormat(date, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** "19–23 Oct", or "29 Sep – 2 Oct" across a month change. */
 function weekRange(monday: string): string {
   const friday = fromUtc(toUtc(monday) + 4 * DAY_MS);
-  const [from, to] = [monday, friday].map((d) => utcFormat(d, { day: 'numeric', month: 'short' }));
-  return from.split(' ')[1] === to.split(' ')[1] ? `${from.split(' ')[0]}–${to}` : `${from} – ${to}`;
+  return new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', day: 'numeric', month: 'short' }).formatRange(new Date(toUtc(monday)), new Date(toUtc(friday)));
 }
 
 /** "today 08:14" for a fetch from today (Berlin), else the date. */
@@ -45,9 +43,9 @@ function updatedLabel(fetchedAt: number): string {
   const at = new Date(fetchedAt);
   const berlin = { timeZone: 'Europe/Berlin' };
   if (at.toLocaleDateString('en-CA', berlin) === berlinToday()) {
-    return `today ${at.toLocaleTimeString('en-GB', { ...berlin, hour: '2-digit', minute: '2-digit' })}`;
+    return t('mensa.updatedToday', { time: at.toLocaleTimeString(locale(), { ...berlin, hour: '2-digit', minute: '2-digit' }) });
   }
-  return at.toLocaleDateString('en-GB', { ...berlin, day: 'numeric', month: 'short' });
+  return at.toLocaleDateString(locale(), { ...berlin, day: 'numeric', month: 'short' });
 }
 
 /** How long the "feed unreachable" notice stays in the island. */
@@ -56,12 +54,12 @@ const STALE_NOTICE_MS = 6000;
 const euro = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
 
 /** Vegan counts as vegetarian (see `matchesDiet`); an empty list matches every dish. */
-const FILTERS: { id: string; label: string; diets: DietKey[] }[] = [
-  { id: 'all', label: 'All', diets: [] },
-  { id: 'vegetarian', label: 'Vegetarian', diets: ['vegetarian'] },
-  { id: 'vegan', label: 'Vegan', diets: ['vegan'] },
-  { id: 'meat', label: 'Meat', diets: MEAT },
-  { id: 'fish', label: 'Fish', diets: ['fish'] },
+const FILTERS: { id: string; label: MessageKey; diets: DietKey[] }[] = [
+  { id: 'all', label: 'mensa.filterAll', diets: [] },
+  { id: 'vegetarian', label: 'mensa.filterVegetarian', diets: ['vegetarian'] },
+  { id: 'vegan', label: 'mensa.filterVegan', diets: ['vegan'] },
+  { id: 'meat', label: 'mensa.filterMeat', diets: MEAT },
+  { id: 'fish', label: 'mensa.filterFish', diets: ['fish'] },
 ];
 
 type Filter = (typeof FILTERS)[number];
@@ -77,7 +75,7 @@ function dietOf(dishes: MensaDish[]): DietKey[] {
 }
 
 /** "Sättigung II" -> "Sättigung": numbered lines of one kind share a group. */
-const sideGroup = (category: string) => category.replace(/\s+[IVX]+$/, '') || 'Other';
+const sideGroup = (category: string) => category.replace(/\s+[IVX]+$/, '') || t('mensa.sideOther');
 
 const dietColor = (diet: DietKey) => `var(--diet-${diet})`;
 
@@ -100,9 +98,9 @@ export default function MensaView({ selected, onSelect }: Props) {
       <div className="mensa">
         <MensaSwitch />
         <div className="mensa__note">
-          <p>The Mensa menu could not be loaded.</p>
+          <p>{t('mensa.loadError')}</p>
           <button type="button" className="btn btn--small" onClick={refresh}>
-            Try again
+            {t('mensa.retry')}
           </button>
         </div>
       </div>
@@ -115,7 +113,7 @@ export default function MensaView({ selected, onSelect }: Props) {
 function MensaSwitch() {
   const mensa = useMensaChoice();
   return (
-    <div className="mensa__seg" role="group" aria-label="Canteen">
+    <div className="mensa__seg" role="group" aria-label={t('mensa.canteen')}>
       {MENSAS.map((m) => (
         <button
           type="button"
@@ -134,10 +132,10 @@ function MensaSwitch() {
 /** The final layout in gray, so nothing jumps when the menu arrives. */
 function MensaSkeleton() {
   return (
-    <div className="mensa" role="status" aria-label="Loading the menu">
+    <div className="mensa" role="status" aria-label={t('mensa.loading')}>
       <MensaSwitch />
       <div className="mensa__days">
-        {WEEKDAYS.map((d) => (
+        {[0, 1, 2, 3, 4].map((d) => (
           <div key={d} className="mensa__tab mensa__skeleton" />
         ))}
       </div>
@@ -172,8 +170,8 @@ function MensaMenuView({
 
   useEffect(() => {
     if (!menu.stale) return;
-    const saved = new Date(menu.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-    notify({ heading: 'Mensa feed unreachable', message: `Showing the menu saved on ${saved}`, icon: 'alert', short: 'Stale', color: ISLAND.amber, ms: STALE_NOTICE_MS });
+    const saved = new Date(menu.fetchedAt).toLocaleDateString(locale(true), { day: 'numeric', month: 'short' });
+    notify({ heading: t('mensa.staleHeading'), message: t('mensa.staleNote', { date: saved }), icon: 'alert', short: t('mensa.staleShort'), color: ISLAND.amber, ms: STALE_NOTICE_MS });
   }, [menu.stale, menu.fetchedAt]);
 
   const goWeek = (target: string | undefined) => {
@@ -200,25 +198,25 @@ function MensaMenuView({
         <div>
           <MensaSwitch />
           <p className="mensa__sub">
-            Week {isoWeek(monday)} · {weekRange(monday)} · updated {updatedLabel(menu.fetchedAt)}
+            {t('mensa.sub', { week: isoWeek(monday), range: weekRange(monday), updated: updatedLabel(menu.fetchedAt) })}
           </p>
         </div>
         <div className="mensa__weeknav">
           <button type="button" className="btn" onClick={() => onSelect(initialDate(menu.days))}>
-            Today
+            {t('common.today')}
           </button>
-          <IconButton look="box" icon="chevron-left" label="Previous week" disabled={weekIndex <= 0} onClick={() => goWeek(weeks[weekIndex - 1])} />
+          <IconButton look="box" icon="chevron-left" label={t('mensa.prevWeek')} disabled={weekIndex <= 0} onClick={() => goWeek(weeks[weekIndex - 1])} />
           <IconButton
             look="box"
             icon="chevron-right"
-            label="Next week"
+            label={t('mensa.nextWeek')}
             disabled={weekIndex < 0 || weekIndex >= weeks.length - 1}
             onClick={() => goWeek(weeks[weekIndex + 1])}
           />
         </div>
       </div>
 
-      <div className="mensa__chips" role="group" aria-label="Filter by diet">
+      <div className="mensa__chips" role="group" aria-label={t('mensa.filterBy')}>
         {FILTERS.map((f) => (
           <button
             type="button"
@@ -227,14 +225,14 @@ function MensaMenuView({
             aria-pressed={f.id === filter.id}
             onClick={() => setFilterId(f.id)}
           >
-            {f.label}
+            {t(f.label)}
             <span className="mensa__chip-n">{mains.filter((d) => passes(d, f)).length}</span>
           </button>
         ))}
       </div>
 
       <div className="mensa__days">
-        {WEEKDAYS.map((label, i) => {
+        {t('mensa.weekdays').split(',').map((label, i) => {
           const d = fromUtc(toUtc(monday) + i * DAY_MS);
           const entry = byDate.get(d);
           const entryMains = entry?.dishes.filter((x) => !x.side) ?? [];
@@ -258,11 +256,11 @@ function MensaMenuView({
                 <span className="mensa__tab-name">{label}</span>
               </span>
               <span className="mensa__tab-dots">
-                {!entry && <span className="mensa__tab-note">No menu</span>}
-                {entry && noMatch && <span className="mensa__tab-note">No match</span>}
+                {!entry && <span className="mensa__tab-note">{t('mensa.noMenuTab')}</span>}
+                {entry && noMatch && <span className="mensa__tab-note">{t('mensa.noMatchTab')}</span>}
                 {entry && !noMatch && dietOf(entryMains.filter((x) => passes(x, filter))).map((k) => <Dot key={k} color={dietColor(k)} size="sm" />)}
                 {entry && hasKoeriwerk(entry.dishes) && (
-                  <CoursePill color="var(--orange)" className="mensa__koeri" title="[koeri]werk is on the menu">
+                  <CoursePill color="var(--orange)" className="mensa__koeri" title={t('mensa.koeriTitle')}>
                     [koeri]
                   </CoursePill>
                 )}
@@ -274,11 +272,11 @@ function MensaMenuView({
 
       {!day ? (
         <div className="mensa__empty">
-          <h3>No menu on {longDate(date)}</h3>
-          <p>The Mensa has not published this day yet, or it is closed. Menus usually appear a few days ahead.</p>
+          <h3>{t('mensa.noMenuOn', { date: longDate(date) })}</h3>
+          <p>{t('mensa.noMenuText')}</p>
           {nextMenu && (
             <button type="button" className="btn btn--primary" onClick={() => onSelect(nextMenu.date)}>
-              Next menu: {utcFormat(nextMenu.date, { weekday: 'long', day: 'numeric' })}
+              {t('mensa.nextMenu', { day: utcFormat(nextMenu.date, { weekday: 'long', day: 'numeric' }) })}
             </button>
           )}
         </div>
@@ -288,17 +286,17 @@ function MensaMenuView({
             <div className="mensa__dayhead">
               <h3 className="mensa__label">
                 {longDate(date)}
-                {date === today ? ' · today' : date < today ? ' · past' : ''}
+                {date === today ? t('mensa.today') : date < today ? t('mensa.past') : ''}
               </h3>
               <span className="mensa__legend">
-                {filter.id === 'all' ? `${mains.length} main dishes` : `${shown.length} of ${mains.length} dishes match`}
+                {filter.id === 'all' ? t('mensa.mainDishes', { count: mains.length }) : t('mensa.dishesMatch', { shown: shown.length, total: mains.length })}
               </span>
             </div>
             {mains.length === 0 ? (
-              <p className="mensa__note">No main dishes listed for this day.</p>
+              <p className="mensa__note">{t('mensa.noMains')}</p>
             ) : shown.length === 0 ? (
               <p className="mensa__empty mensa__empty--small">
-                No {filter.label.toLowerCase()} dish on this day. Days with a match stay bright above.
+                {t('mensa.noFilterDish', { filter: t(filter.label).toLowerCase() })}
               </p>
             ) : (
               <div className="mensa__cards">
@@ -312,8 +310,8 @@ function MensaMenuView({
           {sides.length > 0 && (
             <section className="mensa__sides">
               <div className="mensa__dayhead">
-                <h3 className="mensa__label">Sides</h3>
-                {sidePrice !== null && <span className="mensa__legend">{euro(sidePrice)} each</span>}
+                <h3 className="mensa__label">{t('mensa.sides')}</h3>
+                {sidePrice !== null && <span className="mensa__legend">{t('mensa.sidePrice', { price: euro(sidePrice) })}</span>}
               </div>
               <div className="mensa__sides-grid">
                 {[...sideGroups].map(([name, items]) => (
@@ -321,7 +319,7 @@ function MensaMenuView({
                     <h4 className="mensa__side-name">{name}</h4>
                     <div className="mensa__side-list">
                       {items.map((dish, i) => (
-                        <span key={i} className="mensa__side" title={dish.codes.length > 0 ? `Codes: ${dish.codes.join(', ')}` : undefined}>
+                        <span key={i} className="mensa__side" title={dish.codes.length > 0 ? t('mensa.sideCodes', { codes: dish.codes.join(', ') }) : undefined}>
                           {dish.diet.length > 0 && <Dot color={dietColor(dish.diet[0])} size="sm" />}
                           {dish.title}
                         </span>
@@ -334,8 +332,7 @@ function MensaMenuView({
           )}
 
           <p className="mensa__disclaimer">
-            Icons and additive/allergen codes come from the Seezeit feed and may be incomplete.
-            Please confirm allergens with the Mensa staff.
+            {t('mensa.disclaimer')}
           </p>
         </>
       )}
@@ -365,13 +362,13 @@ function DishCard({ dish }: { dish: MensaDish }) {
       <h4 className="mensa__dish-title">{title}</h4>
       {rest.length > 0 && <p className="mensa__dish-with">{rest.join(' · ')}</p>}
       {open && (
-        <p className="mensa__codes">Additives and allergens: {dish.codes.join(', ')}. Confirm with the Mensa staff.</p>
+        <p className="mensa__codes">{t('mensa.additives', { codes: dish.codes.join(', ') })}</p>
       )}
       <div className="mensa__dish-foot">
         <span className="mensa__price">{price === null ? '–' : euro(price)}</span>
         {dish.codes.length > 0 && (
           <button type="button" className="ghost-btn mensa__allergens" aria-expanded={open} onClick={() => setOpen(!open)}>
-            Allergens
+            {t('mensa.allergens')}
             <Icon name="chevron-down" size={12} />
           </button>
         )}

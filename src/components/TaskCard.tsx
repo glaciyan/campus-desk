@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { t } from '../i18n';
 import type { Course, Task } from '../types';
 import { deadlineState, formatDeadline, relativeDeadline } from '../lib/dates';
 import { subtaskProgress } from '../lib/subtasks';
@@ -54,7 +55,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
   const progress = subtaskProgress(task);
   const allDone = progress?.done === progress?.total;
   const count = progress && (
-    <span className="card__sub-count" data-all={allDone} aria-label={`${progress.done} of ${progress.total} subtasks done`}>
+    <span className="card__sub-count" data-all={allDone} aria-label={t('card.subtasksDone', { done: progress.done, total: progress.total })}>
       {progress.done}/{progress.total}
     </span>
   );
@@ -80,7 +81,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
           <button
             type="button"
             className="card__pull"
-            aria-label={`Move “${task.title}” to To do`}
+            aria-label={t('card.moveToTodo', { title: task.title })}
             // Not a drag handle and not a click on the card.
             onPointerDown={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
@@ -89,7 +90,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
               onPull(task);
             }}
           >
-            To do
+            {t('card.toTodo')}
             <Icon name="arrow-right" size={11} />
           </button>
         )}

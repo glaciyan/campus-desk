@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { MENSAS } from '../../shared/mensa';
 import { berlinToday, useMensa } from '../lib/mensa';
 import { DIET_EMOJI } from './DietIcon';
@@ -19,7 +20,7 @@ export default function SidebarMensa({ onOpen }: { onOpen: (date: string) => voi
 
   return (
     <div className="sidebar__label today">
-      <p className="sidebar__section-title today__menu-title">Menu · {MENSAS.find((m) => m.id === mensa)?.short}</p>
+      <p className="sidebar__section-title today__menu-title">{t('sidebar.menu', { canteen: MENSAS.find((m) => m.id === mensa)?.short ?? '' })}</p>
       {dishes.map((dish, i) => (
         <button
           type="button"

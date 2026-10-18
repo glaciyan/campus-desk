@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { courseCandidates, ghostRest } from '../args';
 import { pill, text } from '../tokens';
 import type { SearchSource } from '../types';
@@ -10,8 +11,10 @@ import Dot from '../../components/Dot';
  */
 export const coursePinSource: SearchSource = {
   id: 'course-pin',
-  chip: 'scope',
-  title: () => 'Scope to course',
+  get chip() {
+    return t('chip.scope');
+  },
+  title: () => t('src.scope'),
   search({ query, courses }) {
     const m = /^@\s*(.*)$/.exec(query.trim());
     if (!m) return [];
@@ -20,7 +23,7 @@ export const coursePinSource: SearchSource = {
       score: 6 - i,
       icon: <Dot size="lg" color={c.pill.color} />,
       title: c.pill.label,
-      subtitle: 'Search and add tasks within this course',
+      subtitle: t('src.scopeSub'),
       ghost: ghostRest(m[1], c.completion),
       fill: [pill(c.pill), text(' ')],
     }));

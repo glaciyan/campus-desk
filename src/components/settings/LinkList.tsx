@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../i18n';
 import { linkHref, normalizeUrl } from '../../lib/links';
 import type { Course, Link } from '../../types';
 import IconButton from '../IconButton';
@@ -9,7 +10,7 @@ import type { SettingsProps } from './props';
 const NO_COURSE = '';
 
 function courseOptions(courses: Course[]) {
-  return [{ value: NO_COURSE, label: 'No course' }, ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color }))];
+  return [{ value: NO_COURSE, label: t('links.noCourse') }, ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color }))];
 }
 
 /** Editable rows for links; `courses` lets a link pick one (none for global links). */
@@ -32,14 +33,14 @@ export function LinkList({
             <input
               className="linkman__input linkman__input--title"
               value={l.title}
-              placeholder="Title"
+              placeholder={t('links.title')}
               onChange={(e) => onUpdate(l.id, { title: e.target.value })}
-              aria-label="Title"
+              aria-label={t('links.title')}
             />
             {courses.length > 0 && (
               <Select compact value={l.courseId} options={courseOptions(courses)} onChange={(courseId) => onUpdate(l.id, { courseId })} />
             )}
-            <IconButton look="box" danger icon="trash" label="Remove link" size={13} onClick={() => onRemove(l.id)} />
+            <IconButton look="box" danger icon="trash" label={t('links.remove')} size={13} onClick={() => onRemove(l.id)} />
           </div>
           <div className="linkman__row-bottom">
             <input
@@ -48,19 +49,19 @@ export function LinkList({
               placeholder="https://…"
               inputMode="url"
               onChange={(e) => onUpdate(l.id, { url: e.target.value })}
-              aria-label="URL"
+              aria-label={t('links.url')}
             />
             <input
               className="linkman__input linkman__input--tags"
               value={l.tags}
-              placeholder="tags, aliases"
+              placeholder={t('links.tagsPlaceholder')}
               onChange={(e) => onUpdate(l.id, { tags: e.target.value })}
-              aria-label="Tags"
+              aria-label={t('links.tags')}
             />
           </div>
         </li>
       ))}
-      {links.length === 0 && <li className="linkman__empty">No links yet.</li>}
+      {links.length === 0 && <li className="linkman__empty">{t('links.empty')}</li>}
     </ul>
   );
 }
@@ -94,9 +95,9 @@ export function AddLink({
       <input
         className="linkman__input"
         value={title}
-        placeholder={course ? course.name : 'Link title'}
+        placeholder={course ? course.name : t('links.newTitle')}
         onChange={(e) => setTitle(e.target.value)}
-        aria-label="Link title"
+        aria-label={t('links.newTitle')}
       />
       <input
         className={`linkman__input linkman__input--mono${url && !validUrl ? ' linkman__input--invalid' : ''}`}
@@ -104,7 +105,7 @@ export function AddLink({
         placeholder="https://…"
         inputMode="url"
         onChange={(e) => setUrl(e.target.value)}
-        aria-label="URL"
+        aria-label={t('links.url')}
       />
       {courses.length > 0 && <Select compact value={courseId} options={courseOptions(courses)} onChange={setCourseId} />}
     </AddForm>

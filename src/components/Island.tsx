@@ -14,6 +14,7 @@ import {
   useQueuedAnnouncements,
   type JobHandle,
 } from '../jobs';
+import { t } from '../i18n';
 import { useJobChimes } from '../jobs/chimes';
 import { arrange, entriesOf, MAX_SQUARES, pick, ranked, type Entry } from '../jobs/entries';
 import { useEscape } from '../lib/useEscape';
@@ -308,7 +309,7 @@ export default function Island() {
             type="button"
             className="island__lobe island__lobe--glyph"
             style={{ '--job-color': lobes.color } as CSSProperties}
-            aria-label={`Open: ${lobes.label}`}
+            aria-label={t('island.open', { label: lobes.label })}
             aria-expanded={expanded}
             inert={expanded}
             {...press}
@@ -319,7 +320,7 @@ export default function Island() {
             type="button"
             className="island__lobe island__lobe--text"
             style={{ color: lobes.textColor }}
-            aria-label={`Open: ${lobes.label}`}
+            aria-label={t('island.open', { label: lobes.label })}
             aria-expanded={expanded}
             inert={expanded}
             {...press}
@@ -357,7 +358,7 @@ export default function Island() {
                 type="button"
                 className={`island__square${e === mergingSquare ? ' island__square--merging' : ''}${ended ? ' island__square--gone' : ''}`}
                 style={{ '--job-color': e.view.color, '--square-at': i } as CSSProperties}
-                aria-label={`Show: ${e.view.label}`}
+                aria-label={t('island.show', { label: e.view.label })}
                 title={e.view.label}
                 inert={e === mergingSquare || ended || !!holding}
                 onClick={() => bringToFront(e.job.id, primary?.job.id)}

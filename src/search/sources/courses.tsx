@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { scoreFields } from '../score';
 import { coursePill, pill, text } from '../tokens';
 import type { SearchSource } from '../types';
@@ -6,9 +7,11 @@ import Dot from '../../components/Dot';
 /** A course of the active semester; choosing it pins it as the scope (like `@course`). */
 export const coursesSource: SearchSource = {
   id: 'courses',
-  chip: 'scope',
+  get chip() {
+    return t('chip.scope');
+  },
   hideWhenScoped: true,
-  title: () => 'Courses',
+  title: () => t('src.courses'),
   search({ words, semesters, activeSemesterId }) {
     if (words.length === 0) return [];
     const active = semesters.find((s) => s.id === activeSemesterId);
@@ -21,7 +24,7 @@ export const coursesSource: SearchSource = {
           score,
           icon: <Dot size="lg" color={course.color} />,
           title: course.name,
-          subtitle: 'Search and add tasks within this course',
+          subtitle: t('src.scopeSub'),
           fill: [pill(coursePill(course)), text(' ')],
         };
       })

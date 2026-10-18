@@ -1,4 +1,5 @@
 import Icon, { type IconName } from '../components/Icons';
+import { t } from '../i18n';
 import { ISLAND } from './colors';
 import { startJob, type JobKind } from './store';
 import { IslandButton, IslandButtons, IslandMessage } from './ui';
@@ -64,7 +65,7 @@ export const noticeJob: JobKind<NoticeState> = {
           </IslandButton>
         ))}
         {s.dismiss && (
-          <IslandButton label="Dismiss" onClick={job.end}>
+          <IslandButton label={t('island.dismiss')} onClick={job.end}>
             <Icon name="x" size={22} />
           </IslandButton>
         )}
@@ -87,7 +88,7 @@ export interface Notice {
 }
 
 /** Pops the island open with a message. */
-export function notify({ heading, message, icon = 'check', short = 'New', color = ISLAND.green, actions = [], ms = 5000, dismiss = true }: Notice) {
+export function notify({ heading, message, icon = 'check', short = t('notice.new'), color = ISLAND.green, actions = [], ms = 5000, dismiss = true }: Notice) {
   return startJob(
     noticeJob,
     { icon, heading, message, short, color, actions, dismiss, expiresAt: Date.now() + ms },

@@ -11,6 +11,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
+import { locale, t } from '../i18n';
 import type { Course, Task } from '../types';
 import { sortForTable } from '../lib/sort';
 import { CardView } from './TaskCard';
@@ -44,10 +45,10 @@ const daysFromToday = (date: Date) => daysUntil(toLocalISO(date));
 
 function relativeDay(date: Date): string {
   const days = daysFromToday(date);
-  if (days === 0) return 'today';
-  if (days === 1) return 'tomorrow';
-  if (days === -1) return 'yesterday';
-  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+  if (days === 0) return t('deadline.short.today');
+  if (days === 1) return t('deadline.short.tomorrow');
+  if (days === -1) return t('calendar.yesterday');
+  return days > 0 ? t('deadline.in', { count: days }) : t('count.daysAgo', { count: -days });
 }
 
 // How many chip rows (chips plus the "+N more" line) fit in a square cell.
@@ -60,15 +61,11 @@ function rowsForCell(size: number): number {
 function daySummary(count: number, date: Date): string {
   const rel = relativeDay(date);
   if (count === 0) return rel.charAt(0).toUpperCase() + rel.slice(1);
-  const tasks = `${count} task${count === 1 ? '' : 's'}`;
-  if (daysFromToday(date) < 0) return `${tasks} ${count === 1 ? 'was' : 'were'} due ${rel}`;
-  return `${tasks} due ${rel}`;
+  return t(daysFromToday(date) < 0 ? 'calendar.duePast' : 'calendar.dueFuture', { count, when: rel });
 }
 
-// Weekday headers, Monday first, in the browser's locale.
-const WEEKDAYS = Array.from({ length: 7 }, (_, i) =>
-  new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'short' })
-);
+// Weekday headers, Monday first, in the app's language.
+const weekdays = () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(true), { weekday: 'short' }));
 
 export default function CalendarView({
   tasks,
@@ -178,20 +175,20 @@ export default function CalendarView({
         <section className="calendar__main">
           <div className="calendar__head">
             <h2 className="calendar__month">
-              {first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+              {first.toLocaleDateString(locale(true), { month: 'long', year: 'numeric' })}
             </h2>
             <div className="calendar__nav">
               <button type="button" className="btn" onClick={goToday}>
-                Today
+                {t('common.today')}
               </button>
-              <IconButton look="box" icon="chevron-left" label="Previous month" onClick={() => shiftMonth(-1)} />
-              <IconButton look="box" icon="chevron-right" label="Next month" onClick={() => shiftMonth(1)} />
+              <IconButton look="box" icon="chevron-left" label={t('calendar.prev')} onClick={() => shiftMonth(-1)} />
+              <IconButton look="box" icon="chevron-right" label={t('calendar.next')} onClick={() => shiftMonth(1)} />
             </div>
           </div>
 
           <div className="calendar__scroll">
             <div className="calendar__grid" ref={gridRef}>
-              {WEEKDAYS.map((wd) => (
+              {weekdays().map((wd) => (
                 <div key={wd} className="calendar__weekday">
                   {wd}
                 </div>
@@ -224,7 +221,7 @@ export default function CalendarView({
         <aside className="calendar__panel">
           <div className="calendar__panel-head">
             <h2>
-              {selectedDate.toLocaleDateString(undefined, {
+              {selectedDate.toLocaleDateString(locale(true), {
                 weekday: 'long',
                 month: 'short',
                 day: 'numeric',
@@ -241,7 +238,7 @@ export default function CalendarView({
             />
           ))}
           {selectedTasks.length === 0 && (
-            <p className="calendar__empty">No tasks due on this day.</p>
+            <p className="calendar__empty">{t('calendar.empty')}</p>
           )}
         </aside>
       </div>
@@ -297,22 +294,18 @@ function DayCell({
         type="button"
         className="calendar__day-hit"
         aria-pressed={isSelected}
-        aria-label={`${date.toLocaleDateString(undefined, {
-          weekday: 'long',
-          month: 'long',
-          day: 'numeric',
-        })}, ${tasks.length} task${tasks.length === 1 ? '' : 's'}`}
+        aria-label={t('calendar.dayLabel', {
+          date: date.toLocaleDateString(locale(true), { weekday: 'long', month: 'long', day: 'numeric' }),
+          tasks: t('count.tasks', { count: tasks.length }),
+        })}
         onClick={onPick}
       />
       <span className="calendar__num">{date.getDate()}</span>
       <button
         type="button"
         className="calendar__add"
-        aria-label={`Add task on ${date.toLocaleDateString(undefined, {
-          month: 'long',
-          day: 'numeric',
-        })}`}
-        title="Add task"
+        aria-label={t('calendar.addOn', { date: date.toLocaleDateString(locale(true), { month: 'long', day: 'numeric' }) })}
+        title={t('calendar.add')}
         onClick={onAdd}
       >
         <Icon name="plus" size={15} />
@@ -320,7 +313,7 @@ function DayCell({
       {shown.map((t) => (
         <DraggableChip key={t.id} task={t} course={courseById.get(t.courseId)} onPick={onPick} />
       ))}
-      {hidden > 0 && <span className="calendar__more">+{hidden} more</span>}
+      {hidden > 0 && <span className="calendar__more">{t('calendar.more', { count: hidden })}</span>}
     </div>
   );
 }

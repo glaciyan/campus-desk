@@ -1,9 +1,9 @@
+import { t } from '../../i18n';
 import { deadlineState } from '../../lib/dates';
 import { toLocalISO, inDays } from '../../lib/dateParse';
 import { STATUS_LABELS, type Task } from '../../types';
 import { statusDot } from '../commands/shared';
 import type { SearchContext, SearchSource } from '../types';
-import { plural } from '../../lib/text';
 
 /**
  * `overdue`, `today`, `this week`, `todo`, `doing`, `backlog`, `done`, `old`, `open`:
@@ -12,31 +12,32 @@ import { plural } from '../../lib/text';
  */
 
 interface Count {
+  /** Whole-query keywords, English and German. */
   words: string[];
-  title: string;
+  title: () => string;
   match: (task: Task) => boolean;
 }
 
 const isOpen = (t: Task) => t.status === 'todo' || t.status === 'in_progress' || t.status === 'backlog';
 
 const COUNTS: Count[] = [
-  { words: ['overdue'], title: 'Overdue', match: (t) => deadlineState(t.deadline, t.status) === 'overdue' },
+  { words: ['overdue', 'überfällig', 'ueberfaellig'], title: () => t('src.overdue'), match: (task) => deadlineState(task.deadline, task.status) === 'overdue' },
   {
-    words: ['today', 'due today'],
-    title: 'Due today',
-    match: (t) => isOpen(t) && t.deadline === toLocalISO(new Date()),
+    words: ['today', 'due today', 'heute', 'heute fällig'],
+    title: () => t('src.dueToday'),
+    match: (task) => isOpen(task) && task.deadline === toLocalISO(new Date()),
   },
   {
-    words: ['week', 'this week', 'due this week'],
-    title: 'Due this week',
-    match: (t) => isOpen(t) && !!t.deadline && t.deadline >= inDays(0) && t.deadline <= inDays(7),
+    words: ['week', 'this week', 'due this week', 'woche', 'diese woche', 'diese woche fällig'],
+    title: () => t('src.dueWeek'),
+    match: (task) => isOpen(task) && !!task.deadline && task.deadline >= inDays(0) && task.deadline <= inDays(7),
   },
-  { words: ['open', 'tasks'], title: 'Open tasks', match: isOpen },
-  { words: ['todo', 'to do'], title: STATUS_LABELS.todo, match: (t) => t.status === 'todo' },
-  { words: ['doing', 'in progress'], title: STATUS_LABELS.in_progress, match: (t) => t.status === 'in_progress' },
-  { words: ['backlog', 'later', 'someday'], title: STATUS_LABELS.backlog, match: (t) => t.status === 'backlog' },
-  { words: ['done'], title: STATUS_LABELS.done, match: (t) => t.status === 'done' },
-  { words: ['old', 'archived'], title: STATUS_LABELS.old, match: (t) => t.status === 'old' },
+  { words: ['open', 'tasks', 'offen', 'aufgaben'], title: () => t('src.openTasks'), match: isOpen },
+  { words: ['todo', 'to do', 'to-do'], title: () => STATUS_LABELS.todo, match: (task) => task.status === 'todo' },
+  { words: ['doing', 'in progress', 'in arbeit', 'läuft'], title: () => STATUS_LABELS.in_progress, match: (task) => task.status === 'in_progress' },
+  { words: ['backlog', 'later', 'someday', 'später'], title: () => STATUS_LABELS.backlog, match: (task) => task.status === 'backlog' },
+  { words: ['done', 'erledigt', 'fertig'], title: () => STATUS_LABELS.done, match: (task) => task.status === 'done' },
+  { words: ['old', 'archived', 'archiv', 'archiviert', 'alt'], title: () => STATUS_LABELS.old, match: (task) => task.status === 'old' },
 ];
 
 function find(ctx: SearchContext) {
@@ -50,11 +51,13 @@ export const isCountQuery = (ctx: SearchContext) => find(ctx) !== null;
 
 export const countsSource: SearchSource = {
   id: 'counts',
-  chip: 'edit',
-  title: (ctx) => find(ctx)?.count.title ?? 'Tasks',
+  get chip() {
+    return t('chip.edit');
+  },
+  title: (ctx) => find(ctx)?.count.title() ?? t('src.tasks'),
   answer: (ctx) => {
     const hit = find(ctx);
-    return hit ? plural(hit.tasks.length, 'task') : null;
+    return hit ? t('count.tasks', { count: hit.tasks.length }) : null;
   },
   search(ctx) {
     const hit = find(ctx);
@@ -69,7 +72,7 @@ export const countsSource: SearchSource = {
           score: 1,
           icon: statusDot(task),
           title: task.title,
-          subtitle: `${STATUS_LABELS[task.status]}${task.deadline ? ` · due ${task.deadline}` : ''}`,
+          subtitle: task.deadline ? t('src.taskSub', { status: STATUS_LABELS[task.status], date: task.deadline }) : STATUS_LABELS[task.status],
           meta: course && <span className="finder__tag">{course.name}</span>,
           onSelect: () => ctx.actions.openTask(task),
         };

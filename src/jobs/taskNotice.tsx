@@ -1,5 +1,6 @@
 import Icon from '../components/Icons';
 import { CardView } from '../components/TaskCard';
+import { t } from '../i18n';
 import type { Course, Task } from '../types';
 import { ISLAND } from './colors';
 import { startJob, type JobKind } from './store';
@@ -27,10 +28,10 @@ export const taskNoticeJob: JobKind<TaskNoticeState> = {
         <Icon name="plus" size={14} />
       </span>
     ),
-    text: 'Added',
+    text: t('notice.added'),
     textColor: ISLAND.green,
     color: ISLAND.green,
-    label: `Task created: ${s.task.title}`,
+    label: t('notice.taskCreatedLabel', { title: s.task.title }),
     expiresAt: s.expiresAt,
   }),
   Expanded: ({ state: s, job }) => {
@@ -40,12 +41,12 @@ export const taskNoticeJob: JobKind<TaskNoticeState> = {
     };
     return (
       <div className="island__task">
-        <span className="island__message-heading">{s.course ? `Task added to ${s.course.name}` : 'Task created'}</span>
+        <span className="island__message-heading">{s.course ? t('notice.taskAddedTo', { course: s.course.name }) : t('notice.taskCreated')}</span>
         <div className="island__task-row">
           <div className="island__task-card">
             <CardView task={s.task} course={s.course ?? undefined} onEdit={open} />
           </div>
-          <IslandButton label="Open task" primary onClick={open}>
+          <IslandButton label={t('notice.openTask')} primary onClick={open}>
             <Icon name="arrow-right" size={22} />
           </IslandButton>
         </div>

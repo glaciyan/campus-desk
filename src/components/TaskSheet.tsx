@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
+import { t } from '../i18n';
 import { STATUSES, STATUS_LABELS, statusColor, type Course, type Status, type Task } from '../types';
 import { deadlineState, formatDeadlineLong, relativeDeadline } from '../lib/dates';
 import { withSubtasks } from '../lib/subtasks';
@@ -118,12 +119,12 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
           <Select
             value={task.courseId}
             onChange={(courseId) => patch({ courseId })}
-            options={[{ value: '', label: 'No course' }, ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color }))]}
+            options={[{ value: '', label: t('sheet.noCourse') }, ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color }))]}
             trigger={{
               className: 'sheet__pill sheet__course',
               style: courseStyle(course?.color),
-              'aria-label': 'Course',
-              children: course?.name ?? '+ Course',
+              'aria-label': t('sheet.course'),
+              children: course?.name ?? t('sheet.addCourse'),
             }}
           />
           <Select
@@ -132,7 +133,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
             options={STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s], color: statusColor(s) }))}
             trigger={{
               className: 'sheet__pill',
-              'aria-label': 'Status',
+              'aria-label': t('sheet.status'),
               children: (
                 <>
                   <Dot color={statusColor(task.status)} />
@@ -141,8 +142,8 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
               ),
             }}
           />
-          <IconButton className="sheet__icon" icon="trash" label="Delete task" size={16} danger onClick={onDelete} />
-          <IconButton className="sheet__icon" icon="x" label="Close" size={18} onClick={close} />
+          <IconButton className="sheet__icon" icon="trash" label={t('sheet.delete')} size={16} danger onClick={onDelete} />
+          <IconButton className="sheet__icon" icon="x" label={t('common.close')} size={18} onClick={close} />
         </header>
 
         <textarea
@@ -150,7 +151,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
           className="sheet__title"
           rows={1}
           value={title}
-          aria-label="Title"
+          aria-label={t('sheet.title')}
           onChange={(e) => {
             const value = e.target.value.replace(/\s*\n\s*/g, ' ');
             setTitle(value);
@@ -171,8 +172,8 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
           className="sheet__desc"
           rows={1}
           value={task.description}
-          aria-label="Description"
-          placeholder="Add details (Markdown supported)"
+          aria-label={t('sheet.description')}
+          placeholder={t('sheet.descriptionHint')}
           onChange={(e) => patch({ description: e.target.value })}
           onBlur={() => task.description !== task.description.trim() && patch({ description: task.description.trim() })}
         />
@@ -186,11 +187,11 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
             {
               className: 'sheet__deadline',
               'data-deadline': deadlineState(task.deadline, task.status),
-              'aria-label': 'Deadline',
+              'aria-label': t('sheet.deadline'),
               children: (
                 <>
                   <Icon name="calendar" size={14} />
-                  {task.deadline ? formatDeadlineLong(task.deadline) : 'Add a deadline'}
+                  {task.deadline ? formatDeadlineLong(task.deadline) : t('sheet.addDeadline')}
                   {task.deadline && <span className="sheet__deadline-rel">{relativeDeadline(task.deadline)}</span>}
                 </>
               ),

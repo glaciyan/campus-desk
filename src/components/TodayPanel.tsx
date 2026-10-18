@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { t } from '../i18n';
 import type { Course, Task } from '../types';
 import { daysUntil, deadlineState, formatDeadline, type DeadlineState } from '../lib/dates';
 import Dot from './Dot';
@@ -12,10 +13,10 @@ interface Props {
 
 /** The deadline in a few letters: overdue / today / tomorrow / in 3 days while due soon (as on a card), else "Oct 20". */
 function deadlineLabel(deadline: string, state: DeadlineState): string {
-  if (state === 'overdue') return 'overdue';
+  if (state === 'overdue') return t('deadline.short.overdue');
   if (state !== 'soon') return formatDeadline(deadline);
   const days = daysUntil(deadline);
-  return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+  return days === 0 ? t('deadline.short.today') : days === 1 ? t('deadline.short.tomorrow') : t('deadline.in', { count: days });
 }
 
 /** The sidebar's Agenda, a daily glance: what is overdue, due today or in "Doing Today". Rows open the task. */
@@ -37,7 +38,7 @@ export default function TodayPanel({ tasks, courseById, onOpenTask }: Props) {
 
   return (
     <div className="sidebar__label today">
-      <p className="sidebar__section-title">Agenda</p>
+      <p className="sidebar__section-title">{t('sidebar.agenda')}</p>
       {today.map(({ task, state }) => (
         <button type="button" key={task.id} className="nav-item today__item" onClick={() => onOpenTask(task)}>
           <Dot color={courseById.get(task.courseId)?.color ?? 'var(--faint)'} />
@@ -49,7 +50,7 @@ export default function TodayPanel({ tasks, courseById, onOpenTask }: Props) {
           )}
         </button>
       ))}
-      {today.length === 0 && <p className="sidebar__empty">Nothing due today.</p>}
+      {today.length === 0 && <p className="sidebar__empty">{t('sidebar.nothingDue')}</p>}
     </div>
   );
 }

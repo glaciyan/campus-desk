@@ -1,9 +1,10 @@
 import Icon from '../../components/Icons';
+import { t } from '../../i18n';
 import { clockTime, formatDuration, parseDurationMs } from '../../lib/duration';
 import { STATUS_LABELS, type Task } from '../../types';
 import type { Command, Param } from '../types';
 import { taskPreview, taskSuggestion } from './shared';
-import { runSlots } from './slots';
+import { makeParam, runSlots } from './slots';
 
 /**
  * `[focus] [task] ⇥ [work] ⇥ [pause]` (also pomodoro)
@@ -14,9 +15,9 @@ import { runSlots } from './slots';
  */
 
 const PARAMS: Param[] = [
-  { name: 'task', kind: 'task', placeholder: 'task' },
-  { name: 'work', kind: 'duration', placeholder: 'work time', optional: true },
-  { name: 'pause', kind: 'duration', placeholder: 'pause time', optional: true },
+  makeParam('task', 'task', 'param.task'),
+  makeParam('work', 'duration', 'param.work', true),
+  makeParam('pause', 'duration', 'param.pause', true),
 ];
 
 const DEFAULT_WORK = 25 * 60_000;
@@ -26,15 +27,19 @@ const focusable = (t: Task) => t.status !== 'done' && t.status !== 'old';
 
 export const focusCommand: Command = {
   id: 'focus',
-  aliases: ['focus', 'pomodoro'],
-  title: 'Focus on a task',
-  usage: 'task ⇥ work ⇥ pause',
+  aliases: ['focus', 'pomodoro', 'fokus'],
+  get title() {
+    return t('cmd.focus.title');
+  },
+  get usage() {
+    return t('cmd.focus.usage');
+  },
   icon: 'timer',
   params: PARAMS,
   run: (ctx, at) =>
     runSlots(ctx, at, {
       params: PARAMS,
-      title: 'Focus',
+      title: t('cmd.focus.group'),
       accept: focusable,
       dedupeTop: true,
       preview(get, problem) {
@@ -47,14 +52,16 @@ export const focusCommand: Command = {
           return problem ? { key: 'none', score: 0, icon: <Icon name="timer" size={15} />, title: `${problem[0].toUpperCase()}${problem.slice(1)}` } : null;
         }
         const moves = task.status === 'todo' || task.status === 'backlog';
-        const label = `${formatDuration(work)} focus, ${formatDuration(pause)} pause · first break ${clockTime(Date.now() + work)}${moves ? ` · ${STATUS_LABELS[task.status]} → ${STATUS_LABELS.in_progress}` : ''}`;
+        const label =
+          t('cmd.focus.preview', { work: formatDuration(work), pause: formatDuration(pause), time: clockTime(Date.now() + work) }) +
+          (moves ? t('cmd.focus.moves', { from: STATUS_LABELS[task.status], to: STATUS_LABELS.in_progress }) : '');
         return {
           key: task.id,
           score: 1,
           icon: <Icon name="timer" size={15} />,
-          title: `Focus on “${task.title}”: ${formatDuration(work)} work, ${formatDuration(pause)} pause`,
+          title: t('cmd.focus.row', { title: task.title, work: formatDuration(work), pause: formatDuration(pause) }),
           preview: taskPreview(ctx, task, label, moves ? { status: 'in_progress' } : undefined),
-          chip: 'focus',
+          chip: t('chip.focus'),
           onSelect: () => ctx.actions.startFocus(task.id, work, pause),
         };
       },
@@ -64,11 +71,12 @@ export const focusCommand: Command = {
           return {
             icon: <Icon name="timer" size={15} />,
             title: c.pill.label,
-            subtitle: param.name === 'work' ? `break at ${clockTime(Date.now() + ms)}` : `then ${formatDuration(ms)} pause`,
+            subtitle: param.name === 'work' ? t('cmd.focus.breakAt', { time: clockTime(Date.now() + ms) }) : t('cmd.focus.thenPause', { duration: formatDuration(ms) }),
           };
         }
         return taskSuggestion(ctx, c);
       },
-      suggestionTitle: (param, others) => (param.kind === 'duration' ? (param.name === 'work' ? 'Work time' : 'Pause time') : others ? 'Other matches' : 'Choose a task'),
+      suggestionTitle: (param, others) =>
+        param.kind === 'duration' ? (param.name === 'work' ? t('cmd.focus.workTime') : t('cmd.focus.pauseTime')) : others ? t('cmd.otherMatches') : t('cmd.chooseTask'),
     }),
 };

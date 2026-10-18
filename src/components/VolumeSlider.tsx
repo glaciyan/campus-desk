@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { chime, CUE_CHIMES, getVolume, setVolume } from '../lib/chime';
+import { t } from '../i18n';
 import Icon from './Icons';
 
 /**
@@ -133,9 +134,9 @@ export default function VolumeSlider() {
       <button
         type="button"
         className="volume__mute"
-        aria-label="Mute chimes"
+        aria-label={t('volume.muteChimes')}
         aria-pressed={muted}
-        title={muted ? 'Unmute' : 'Mute'}
+        title={muted ? t('volume.unmute') : t('volume.mute')}
         onClick={toggleMute}
       >
         <Icon name="volume" size={17} />
@@ -145,11 +146,11 @@ export default function VolumeSlider() {
         className="volume__slider"
         role="slider"
         tabIndex={0}
-        aria-label="Chime volume"
+        aria-label={t('volume.label')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        aria-valuetext={muted ? 'Off' : `${pct}%`}
+        aria-valuetext={muted ? t('volume.off') : `${pct}%`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onRelease}
@@ -163,7 +164,7 @@ export default function VolumeSlider() {
         <span className="volume__thumb" />
       </div>
       <output className="volume__value" aria-hidden="true">
-        {muted ? 'Off' : `${pct}%`}
+        {muted ? t('volume.off') : `${pct}%`}
       </output>
     </div>
   );

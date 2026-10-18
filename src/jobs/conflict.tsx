@@ -1,4 +1,5 @@
 import Icon from '../components/Icons';
+import { t } from '../i18n';
 import { ISLAND } from './colors';
 import { useJobApp, type JobKind } from './store';
 import { IslandButton, IslandButtons, IslandMessage } from './ui';
@@ -22,45 +23,31 @@ interface ConflictState {
   canLoadTheirs: boolean;
 }
 
-const TEXT: Record<ConflictReason, { message: string; detail: string }> = {
-  overlap: {
-    message: 'Edits clash with another device',
-    detail: 'Some of your changes clash with changes made on another device. Your local edits are kept until you choose.',
-  },
-  rollback: {
-    message: 'Server copy is older or different',
-    detail:
-      'The server holds an older or different version than this device last saw (restored from a backup, or tampered with). Your local copy is kept until you choose.',
-  },
-  integrity: {
-    message: 'Server copy failed its check',
-    detail:
-      'Data on the server failed its integrity check and was ignored. Your local copy is kept; you can overwrite the server with it.',
-  },
-};
+const message = (reason: ConflictReason) => t(`conflict.${reason}.message`);
+const detail = (reason: ConflictReason) => t(`conflict.${reason}.detail`);
 
 export const conflictJob: JobKind<ConflictState> = {
   id: 'conflict',
   view: (s) => ({
     glyph: <Icon name="alert" size={20} />,
-    text: 'Conflict',
+    text: t('conflict.short'),
     textColor: ISLAND.amber,
     color: ISLAND.amber,
-    label: `Sync conflict: ${TEXT[s.reason].detail}`,
+    label: t('conflict.label', { detail: detail(s.reason) }),
     priority: 1,
   }),
   Expanded: function ConflictExpanded({ state: s }) {
     const app = useJobApp();
     return (
       <>
-        <IslandMessage heading="Sync conflict" message={TEXT[s.reason].message} />
+        <IslandMessage heading={t('conflict.heading')} message={message(s.reason)} />
         <IslandButtons>
           {s.canLoadTheirs && (
-            <IslandButton label="Load server version" onClick={() => app.resolveConflict('theirs')}>
+            <IslandButton label={t('conflict.loadTheirs')} onClick={() => app.resolveConflict('theirs')}>
               <Icon name="refresh" size={22} />
             </IslandButton>
           )}
-          <IslandButton label={s.reason === 'overlap' ? 'Keep my changes' : 'Keep my copy'} primary onClick={() => app.resolveConflict('mine')}>
+          <IslandButton label={s.reason === 'overlap' ? t('conflict.keepChanges') : t('conflict.keepCopy')} primary onClick={() => app.resolveConflict('mine')}>
             <Icon name="check" size={22} />
           </IslandButton>
         </IslandButtons>

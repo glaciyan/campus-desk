@@ -1,11 +1,12 @@
 import Icon from '../../components/Icons';
 import { shiftISO } from '../../lib/dateParse';
+import { t } from '../../i18n';
 import { formatDeadline } from '../../lib/dates';
 import type { Task } from '../../types';
 import { parseDuration } from '../args';
 import type { Command, Param } from '../types';
 import { statusDot, taskPreview, taskSuggestion } from './shared';
-import { runSlots } from './slots';
+import { makeParam, runSlots } from './slots';
 
 /**
  * `[move] [task] ⇥ [date]` (also postpone, reschedule)
@@ -16,24 +17,25 @@ import { runSlots } from './slots';
  * that.
  */
 
-const PARAMS: Param[] = [
-  { name: 'task', kind: 'task', placeholder: 'task' },
-  { name: 'when', kind: 'when', placeholder: 'date' },
-];
+const PARAMS: Param[] = [makeParam('task', 'task', 'param.task'), makeParam('when', 'when', 'param.date')];
 
 const movable = (t: Task) => t.status !== 'old' && t.status !== 'done';
 
 export const moveCommand: Command = {
   id: 'move',
-  aliases: ['move', 'postpone', 'reschedule'],
-  title: 'Move a deadline',
-  usage: 'task ⇥ date',
+  aliases: ['move', 'postpone', 'reschedule', 'verschieben', 'verlegen'],
+  get title() {
+    return t('cmd.move.title');
+  },
+  get usage() {
+    return t('cmd.move.usage');
+  },
   icon: 'arrow-right',
   params: PARAMS,
   run: (ctx, at) =>
     runSlots(ctx, at, {
       params: PARAMS,
-      title: 'Move',
+      title: t('cmd.move.group'),
       accept: movable,
       dedupeTop: true,
       preview(get, problem) {
@@ -46,27 +48,27 @@ export const moveCommand: Command = {
         }
         // A date pill is the new deadline; a text pill is a duration from the current one.
         const deadline = when.kind === 'date' ? when.id : shiftISO(task.deadline, parseDuration(when.label) ?? 0);
-        const from = task.deadline ? `due ${formatDeadline(task.deadline)}` : 'no deadline';
+        const from = task.deadline ? t('deadline.due', { date: formatDeadline(task.deadline) }) : t('deadline.noDeadline');
         return {
           key: `move-${task.id}`,
           score: 1,
           icon: statusDot(task),
-          title: `Move “${task.title}” to ${formatDeadline(deadline)}`,
-          preview: taskPreview(ctx, task, `${from} → due ${formatDeadline(deadline)}`, { deadline }),
-          chip: `to ${formatDeadline(deadline)}`,
+          title: t('cmd.move.to', { title: task.title, date: formatDeadline(deadline) }),
+          preview: taskPreview(ctx, task, t('cmd.move.change', { from, to: formatDeadline(deadline) }), { deadline }),
+          chip: t('chip.moveTo', { date: formatDeadline(deadline) }),
           onSelect: () => ctx.actions.updateTask(task.id, { deadline }),
         };
       },
       suggestion(c, param) {
         if (param.kind === 'task') {
-          return taskSuggestion(ctx, c, (task) => (task.deadline ? `due ${formatDeadline(task.deadline)}` : 'no deadline'));
+          return taskSuggestion(ctx, c, (task) => (task.deadline ? t('deadline.due', { date: formatDeadline(task.deadline) }) : t('deadline.noDeadline')));
         }
         return {
           icon: <Icon name="calendar" size={15} />,
           title: c.pill.label,
-          subtitle: c.pill.kind === 'date' ? 'new deadline' : 'from the current deadline',
+          subtitle: c.pill.kind === 'date' ? t('cmd.move.newDeadline') : t('cmd.move.fromCurrent'),
         };
       },
-      suggestionTitle: (param, others) => (param.kind === 'task' ? (others ? 'Other matches' : 'Choose a task') : 'Date'),
+      suggestionTitle: (p, others) => (p.kind === 'task' ? (others ? t('cmd.otherMatches') : t('cmd.chooseTask')) : t('cmd.move.date')),
     }),
 };

@@ -53,6 +53,8 @@ src/
                      tokens.ts, args.ts, prefill.ts (openSearchWith), calc.ts,
                      score.ts, mensaQuery.ts, commands/ (+ slots.ts, shared),
                      sources/ (one file per source)
+  i18n/              index.ts (t, rich, locale, setLang/useLang), define.ts,
+                     catalog.ts, messages/<area>.ts (en + de per file)
   jobs/              store.ts, ui.tsx, index.ts (KINDS), colors.ts (ISLAND),
                      entries.ts (order/squares), chimes.ts (ring/schedule);
                      kinds: timer, focus, notice, taskNotice, undo, sync,
@@ -166,12 +168,52 @@ behavior is in `src/search`.
   `runSlots`, added to `COMMANDS`. App effects go through `SearchActions`,
   implemented once as `searchActions` in `Workspace.tsx` (no new SearchBar
   props). No eval: `calc.ts` stays a parser.
-- **Docs.** Search changes update `SearchGuide.tsx`, `sources/help.tsx` and the
-  README "Search bar" section.
+- **Docs.** Search changes update `SearchGuide.tsx` + `i18n/messages/guide.ts`,
+  `sources/help.tsx` + `messages/help.ts` (both languages) and the README
+  "Search bar" section.
 - **Verify.** No test runner. Exercise commands with a throwaway `npx tsx`
   script (`autoPill([text('task ')])`, type into the `input` token, apply
   `fill`, `backspaceAtEnd`, `commandById(id).run(ctx, at)`, `onSelect` with
   stub actions). RichInput needs a browser check.
+
+## Languages (i18n)
+
+English and German, per device (`study-kanban.lang` in localStorage, default
+= browser language), not in the vault. English is the source; German must be
+complete.
+
+- **Text.** Every user-visible string is a message in
+  `src/i18n/messages/<area>.ts`, written as `defineMessages({ en }, { de })`:
+  the `de` object must have exactly the keys of `en` (typecheck enforces it).
+  Use `t('key', { name })` anywhere (components, jobs, search, lib); `rich()`
+  for messages with `<b> <em> <code> <kbd>`; plurals are
+  `{ one, other }` with `{count}`. Never concatenate translated fragments or
+  build plurals with `+ 's'`: one message per sentence, with placeholders.
+  New area: add its file to `catalog.ts` (lazy chunks register theirs with
+  `registerMessages`, as `SearchGuide` does for `messages/guide.ts`).
+- **Re-render.** `App` calls `useLang()`, so a language switch re-renders the
+  whole tree and `t()` can be called inline. Anything that caches a translated
+  string (`useMemo`, state, a module constant) must depend on `useLang()` or
+  read it lazily: module-level constants hold message *keys* or getters
+  (`STATUS_LABELS`, `DIET_LABELS`, `makeParam`, command `title`), never
+  translated text.
+- **Dates and numbers** go through `locale()` (`en-GB` / `de-DE`; `locale(true)`
+  keeps the browser's own for English). Never hard-code `'en-GB'`.
+- **Typed input is language-independent.** Commands, count/app keywords, date
+  words, durations and import status words are accepted in English *and*
+  German at all times (aliases in `search/commands`, `COUNTS`, `COMMANDS` in
+  `sources/commands.tsx`, `lib/dateParse.ts`, `lib/duration.ts`,
+  `lib/importParse.ts`). The UI language only chooses what is displayed and
+  completed (`vocab()` in `search/args.ts`). A date pill's label must read back
+  through `dateCandidates`, in both languages.
+- **Seed data** (`seed.ts`) and the import prompt are messages too; user text
+  (course/task names) is never translated.
+- **Width.** German runs ~30% longer: keep island lobe texts (`short`, `text`)
+  to about 9 characters, and check long labels in the sidebar and footer.
+- **Verify.** `pnpm typecheck`, then a throwaway `tsx` script that sets
+  `localStorage`/`navigator.languages` stubs before importing `src/i18n` (see
+  the search section) and, for layout, the app in a browser in both languages
+  (`VITE_LOCAL_ONLY=true pnpm dev`).
 
 ## Island (background jobs)
 

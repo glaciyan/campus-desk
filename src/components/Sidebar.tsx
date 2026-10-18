@@ -1,3 +1,4 @@
+import { locale, t } from '../i18n';
 import type { Course, Task, View } from '../types';
 import Icon from './Icons';
 import Logo from './Logo';
@@ -7,7 +8,7 @@ import { isRemoteConfigured } from '../lib/remote';
 import IconButton from './IconButton';
 
 const todayLabel = () =>
-  new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  new Date().toLocaleDateString(locale(true), { weekday: 'short', day: 'numeric', month: 'short' });
 
 interface Props {
   collapsed: boolean;
@@ -44,22 +45,22 @@ export default function Sidebar({
         <span className="sidebar__label sidebar__brand">Campus Desk</span>
         <IconButton
           icon={collapsed ? 'chevrons-right' : 'chevrons-left'}
-          label="Toggle sidebar"
+          label={t('sidebar.toggle')}
           size={16}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
           onClick={onToggleCollapsed}
         />
       </div>
 
       <nav className="sidebar__section">
-        <p className="sidebar__label sidebar__section-title">Tasks</p>
+        <p className="sidebar__label sidebar__section-title">{t('sidebar.tasks')}</p>
         <button
           type="button"
           className={`nav-item${view === 'kanban' ? ' nav-item--active' : ''}`}
           onClick={() => onViewChange('kanban')}
         >
           <Icon name="kanban" size={15} />
-          <span className="sidebar__label">Kanban</span>
+          <span className="sidebar__label">{t('view.kanban')}</span>
         </button>
         <button
           type="button"
@@ -67,21 +68,21 @@ export default function Sidebar({
           onClick={() => onViewChange('calendar')}
         >
           <Icon name="calendar-view" size={15} />
-          <span className="sidebar__label">Calendar</span>
+          <span className="sidebar__label">{t('view.calendar')}</span>
           <span className="sidebar__label nav-item__count">{todayLabel()}</span>
         </button>
       </nav>
 
       {isRemoteConfigured() && (
         <nav className="sidebar__section">
-          <p className="sidebar__label sidebar__section-title">Campus</p>
+          <p className="sidebar__label sidebar__section-title">{t('sidebar.campus')}</p>
           <button
             type="button"
             className={`nav-item${view === 'mensa' ? ' nav-item--active' : ''}`}
             onClick={() => onViewChange('mensa')}
           >
             <Icon name="mensa" size={15} />
-            <span className="sidebar__label">Mensa</span>
+            <span className="sidebar__label">{t('view.mensa')}</span>
           </button>
           <SidebarMensa onOpen={onOpenMensa} />
         </nav>
@@ -94,17 +95,17 @@ export default function Sidebar({
       <div className="sidebar__foot">
         <button type="button" className="nav-item" onClick={onOpenSettings}>
           <Icon name="sliders" size={15} />
-          <span className="sidebar__label">Settings</span>
+          <span className="sidebar__label">{t('sidebar.settings')}</span>
         </button>
         {onOpenHistory && (
           <button type="button" className="nav-item" onClick={onOpenHistory}>
             <Icon name="history" size={15} />
-            <span className="sidebar__label">History</span>
+            <span className="sidebar__label">{t('sidebar.history')}</span>
           </button>
         )}
         <button type="button" className="nav-item" onClick={onOpenSecurity}>
           <Icon name="user" size={15} />
-          <span className="sidebar__label">Account</span>
+          <span className="sidebar__label">{t('sidebar.account')}</span>
         </button>
       </div>
     </aside>

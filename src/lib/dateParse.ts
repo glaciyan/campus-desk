@@ -1,20 +1,23 @@
 /**
  * Natural-language dates shared by task import (`due: 16 oct`) and the search
- * bar's quick-add. English and German; always local time, `yyyy-mm-dd` out.
+ * bar's quick-add. English and German whatever the UI language; always local
+ * time, `yyyy-mm-dd` out.
  *
  * Accepted: today/tomorrow, weekday names (next occurrence, never today),
  * `next friday`, `next week`, `in 3 days`/`in 2 weeks`/`in a month` (a month is 30 days), `2026-10-20`, `24.10.`, `16 oct`, `16th oct`, `oct 16`; with `bareDay` also a lone
  * day number (`16`, `16th`).
  */
 
+import { getLang } from '../i18n';
+
 const WEEKDAYS = [
-  ['sun', 'sunday', 'sonntag'],
-  ['mon', 'monday', 'montag'],
-  ['tue', 'tuesday', 'dienstag'],
-  ['wed', 'wednesday', 'mittwoch'],
-  ['thu', 'thursday', 'donnerstag'],
-  ['fri', 'friday', 'freitag'],
-  ['sat', 'saturday', 'samstag'],
+  ['sun', 'sunday', 'sonntag', 'so'],
+  ['mon', 'monday', 'montag', 'mo'],
+  ['tue', 'tuesday', 'dienstag', 'di'],
+  ['wed', 'wednesday', 'mittwoch', 'mi'],
+  ['thu', 'thursday', 'donnerstag', 'do'],
+  ['fri', 'friday', 'freitag', 'fr'],
+  ['sat', 'saturday', 'samstag', 'sa'],
 ];
 
 const MONTHS = [
@@ -42,14 +45,15 @@ const UNIT_DAYS: [RegExp, number, string][] = [
   [/^(?:months?|monate?n?)$/i, 30, 'month'],
 ];
 const NUMBER_WORDS: Record<string, number> = {
-  a: 1, an: 1, one: 1, ein: 1, eine: 1, einen: 1, two: 2, zwei: 2, three: 3, drei: 3, four: 4, vier: 4,
+  a: 1, an: 1, one: 1, ein: 1, eine: 1, einen: 1, einem: 1, two: 2, zwei: 2, three: 3, drei: 3, four: 4, vier: 4,
   five: 5, fünf: 5, six: 6, sechs: 6, seven: 7, sieben: 7, eight: 8, acht: 8, nine: 9, neun: 9, ten: 10, zehn: 10,
 };
 /** The count in `in <count> <unit>`: digits or a small number word; null otherwise. */
 const countWord = (w: string) => (/^\d+$/.test(w) ? Number(w) : NUMBER_WORDS[w.toLowerCase()] ?? null);
 
-/** English unit names a partial `in N <frag>` can still become, singular for 1. */
+/** Unit names (in the UI language) a partial `in N <frag>` can still become, singular for 1. */
 export function relativeUnits(count: number): string[] {
+  if (getLang() === 'de') return count === 1 ? ['tag', 'woche', 'monat'] : ['tage', 'wochen', 'monate'];
   return UNIT_DAYS.map(([, , name]) => (count === 1 ? name : `${name}s`));
 }
 
@@ -90,7 +94,8 @@ function nextDayOfMonth(day: number): string | null {
   return null;
 }
 
-const monthIndex = (w: string) => MONTHS.findIndex((names) => names.includes(w));
+/** A month name or abbreviation, with or without the dot German abbreviations carry (`okt.`). */
+const monthIndex = (w: string) => MONTHS.findIndex((names) => names.includes(w.replace(/\.$/, '')));
 const dayNumber = (w: string) => {
   const m = /^(\d{1,2})(?:st|nd|rd|th|\.)?$/.exec(w);
   return m ? Number(m[1]) : 0;

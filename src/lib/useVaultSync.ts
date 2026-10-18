@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { AppData } from '../types';
+import { t } from '../i18n';
 import { seed } from '../seed';
 import { EMPTY_HEAD, type ChainHead } from '../../shared/protocol';
 import { openEntry, openLocal, sealEntry, sealLocal, type VaultKeys } from './crypto';
@@ -525,7 +526,7 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
     const { entries, oldestSeq } = await fetchHistory(before);
     const rows: HistoryRow[] = [];
     for (const item of entries) {
-      let description = item.kind === 'snapshot' ? 'Full save' : 'Change';
+      let description = item.kind === 'snapshot' ? t('history.fullSaveShort') : t('history.change');
       let verified = true;
       if (item.entry) {
         try {
@@ -536,7 +537,7 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
               : describeDelta(payload as VaultDelta);
         } catch {
           verified = false;
-          description = 'Failed integrity check';
+          description = t('history.failed');
         }
       }
       rows.push({ seq: item.seq, createdAt: item.createdAt, description, verified });

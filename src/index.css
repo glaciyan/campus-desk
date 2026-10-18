@@ -1136,10 +1136,15 @@ button {
   z-index: 100;
 }
 
-.gate__theme {
+.gate__theme,
+.gate__lang {
   position: absolute;
   top: 16px;
   right: 16px;
+}
+
+.gate__lang {
+  right: 60px;
 }
 
 .gate__card {
@@ -2337,9 +2342,10 @@ button {
 
 .finder__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   padding: 8px 12px;
   border-top: 1px solid var(--border);
   background: var(--bg);
@@ -2350,10 +2356,12 @@ button {
 .finder__foot-actions {
   display: flex;
   gap: 6px;
+  margin-left: auto;
 }
 
 .finder__hints {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
 }

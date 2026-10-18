@@ -1,3 +1,4 @@
+import { locale, t } from '../i18n';
 import type { Status } from '../types';
 import { fromISO } from './dateParse';
 
@@ -26,7 +27,7 @@ export function deadlineState(deadline: string, status: Status): DeadlineState {
 
 export function formatDeadline(deadline: string): string {
   if (!deadline) return '';
-  return fromISO(deadline).toLocaleDateString(undefined, {
+  return fromISO(deadline).toLocaleDateString(locale(true), {
     day: 'numeric',
     month: 'short',
   });
@@ -34,16 +35,15 @@ export function formatDeadline(deadline: string): string {
 
 export function relativeDeadline(deadline: string): string {
   const days = daysUntil(deadline);
-  if (days === 0) return 'due today';
-  if (days === 1) return 'due tomorrow';
-  if (days > 1) return `in ${days} days`;
-  if (days === -1) return '1 day overdue';
-  return `${-days} days overdue`;
+  if (days === 0) return t('deadline.today');
+  if (days === 1) return t('deadline.tomorrow');
+  if (days > 1) return t('deadline.in', { count: days });
+  return t('deadline.overdue', { count: -days });
 }
 
 export function formatDeadlineLong(deadline: string): string {
   if (!deadline) return '';
-  return fromISO(deadline).toLocaleDateString(undefined, {
+  return fromISO(deadline).toLocaleDateString(locale(true), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

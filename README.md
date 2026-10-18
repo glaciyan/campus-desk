@@ -77,6 +77,9 @@ accounts are device profiles and nothing is sent anywhere.
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber
 - Semesters with editable course lists and per-course colors
+- English and German: **Settings → General → Language** (also a button on the
+  sign-in screen). The choice is per device, defaults to the browser's language
+  and is not part of the vault; see [Languages](#languages)
 - Accounts: invite-only sign-up, one separate encrypted vault per user. The
   password never leaves the browser; the vault keys are cached in
   sessionStorage so reloads are silent, and Lock clears them. Known accounts
@@ -99,6 +102,26 @@ accounts are device profiles and nothing is sent anywhere.
   edits.
   Tab switches and hides flush unsaved changes immediately (keepalive request)
 
+## Languages
+
+The interface is available in English and German. `src/i18n` holds the
+catalog (`messages/<area>.ts`, one `defineMessages({ en }, { de })` per area,
+so a missing translation fails `pnpm typecheck`) and `t()` / `rich()`; the
+choice lives in localStorage (`study-kanban.lang`). Plurals are
+`{ one, other }` messages with a `{count}` parameter. Dates and numbers use
+`en-GB` or `de-DE` through `locale()`.
+
+What you *type* does not depend on the interface language: search commands
+(`task` / `aufgabe`, `done` / `erledigt`, `move` / `verschieben`, `timer`,
+`focus` / `fokus`, …), their count and app keywords, dates (`morgen`,
+`16. okt`), durations (`25 min`, `90 sek`) and import status words
+(`erledigt`) are understood in both languages at all times. The interface
+language only decides which words are shown, suggested and completed.
+
+The seed data of a new account is created in the language it signs up in.
+Everything else (courses, task titles, …) is the user's own text and is never
+translated.
+
 ## Search bar
 
 Press `/` or Ctrl/Cmd+K. With nothing typed it lists the quick links of the
@@ -117,9 +140,15 @@ sheet, and open the full **Search guide** from there.
 | `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
 | `focus` / `pomodoro` + task ⇥ work ⇥ pause | pomodoro on a task, cycling work and pause (25 and 5 min default); mark it done from the island |
 | `@course`                              | pins a course; results and new tasks are limited to it        |
-| `calendar`, `dark`, `lock`, … | app commands                                                  |
+| `calendar`, `dark`, `lock`, … | app commands (German: `kalender`, `dunkel`, `sperren`, …)      |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
 | `overdue`, `today`, `this week`, `done` | task counts, with the matching tasks listed                  |
+
+Every command also has German words: `aufgabe`, `erledigt` / `fertig`,
+`starten` / `anfangen`, `öffnen` / `holen`, `später`, `verschieben` / `verlegen`,
+`timer` / `wecker`, `fokus`; the count words `überfällig`, `heute`, `woche`,
+`offen`, `läuft`, `erledigt`, `archiv`; and date math such as `tage bis 24.12.`
+or `in 3 wochen`.
 
 **Commands and slots.** A command word followed by a space (`task `, `done `,
 `move `, `timer `) becomes a pill (and its icon replaces the search icon), and its first argument opens as a slot: a tinted box
@@ -164,7 +193,9 @@ Dates accept `today`, `tomorrow`, weekdays, `next friday`, `next week`, `in 3 da
 `16 oct` (English and German), and word starts while typing (`tomo`, `fr`).
 The parsers are `src/search/commands/*`, `src/lib/dateParse.ts` and
 `src/search/calc.ts`; the full documentation is
-`src/components/SearchGuide.tsx` (keep it in sync with the commands and sources).
+`src/components/SearchGuide.tsx` with its text in `src/i18n/messages/guide.ts`
+(keep it, and the `?` cheat sheet in `messages/help.ts`, in sync with the
+commands and sources).
 
 ## Importing tasks
 
@@ -185,7 +216,9 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
 - `due:` deadline as `YYYY-MM-DD`, `today` / `tomorrow`, a weekday, `in 3 days`,
   `24.10.` or `16 oct`.
 - `status:` one of `todo` (default), `doing` / `in progress`, `backlog` (also
-  `later` / `someday`), `done`, or `old`.
+  `later` / `someday`), `done`, or `old`; German words work as well
+  (`offen`, `läuft`, `später`, `erledigt` / `fertig`, `archiv`). The keys
+  (`course:`, `due:`, …) are the same in both languages.
 - `desc:` description (aliases: `description:`, `notes:`). Supports inline
   markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs.
 - `sub:` subtasks separated by `;`, done ones prefixed with `[x]`
@@ -199,7 +232,8 @@ The **Copy prompt** button on the same page copies instructions for an AI
 agent (format, today's date, the active semester and its courses) so it can
 turn arbitrary text into import lines; paste the text after the prompt and
 the agent's answer into the import box. The prompt is built by
-`lib/importPrompt.ts`; keep it in sync with the format above.
+`lib/importPrompt.ts` from the `prompt.body` message (in the interface
+language); keep it in sync with the format above in both languages.
 
 The **Export** row on the same page downloads every task (across all
 semesters) as a file in this format, so exports can be re-imported. Export is

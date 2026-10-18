@@ -9,6 +9,7 @@ import { dateMathSource } from './sources/dateMath';
 import { helpSource, HELP_QUERY } from './sources/help';
 import { linksSource } from './sources/links';
 import { mensaSource } from './sources/mensa';
+import { t, useLang } from '../i18n';
 import { tasksSource } from './sources/tasks';
 import { verbsSource } from './sources/verbs';
 import { normalize, text, type Token } from './tokens';
@@ -80,6 +81,8 @@ type SearchInput = Omit<SearchContext, 'tokens' | 'query' | 'words' | 'scope' | 
  * in a stable order.
  */
 export function useSearch(input: SearchInput, tokens: Token[], active: boolean): SearchResult {
+  // Rows hold translated text, so a language switch computes them again.
+  const lang = useLang();
   const data = SOURCES.map((s) => s.useData?.(active));
   const { links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus } = input;
   return useMemo(() => {
@@ -135,8 +138,8 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
           ]
         : []
     ).filter((g) => g.items.length > 0);
-    const hint: HintPart[] = scope && !query.trim() ? [{ label: `Search ${scope.name}, or type a command`, plain: true }] : [];
+    const hint: HintPart[] = scope && !query.trim() ? [{ label: t('search.scopeHint', { course: scope.name }), plain: true }] : [];
     return { groups, hint, answer, icon: null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokens, links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus, ...data]);
+  }, [lang, tokens, links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus, ...data]);
 }

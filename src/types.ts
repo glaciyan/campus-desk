@@ -1,3 +1,5 @@
+import { t } from './i18n';
+
 /** `backlog` is open but off the desk: a side tray left of To do. */
 export type Status = 'backlog' | 'todo' | 'in_progress' | 'done' | 'old';
 
@@ -65,12 +67,23 @@ export type AppData = {
 
 export const STATUSES: Status[] = ['backlog', 'todo', 'in_progress', 'done', 'old'];
 
+/** The column names in the current language (read at use, so a language switch shows at once). */
 export const STATUS_LABELS: Record<Status, string> = {
-  backlog: 'Backlog',
-  todo: 'To do',
-  in_progress: 'Doing Today',
-  done: 'Done',
-  old: 'Old',
+  get backlog() {
+    return t('status.backlog');
+  },
+  get todo() {
+    return t('status.todo');
+  },
+  get in_progress() {
+    return t('status.in_progress');
+  },
+  get done() {
+    return t('status.done');
+  },
+  get old() {
+    return t('status.old');
+  },
 };
 
 export const statusColor = (status: Status) => `var(--status-${status})`;

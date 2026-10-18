@@ -1,4 +1,5 @@
 import { useCallback, useState, type ButtonHTMLAttributes } from 'react';
+import { t } from '../i18n';
 import Icon from './Icons';
 import { usePopoverAnchor } from '../lib/usePopover';
 import Dot from './Dot';
@@ -39,7 +40,7 @@ export default function Select({ value, options, onChange, compact = false, trig
         {trigger?.children ?? (
           <>
             {selected?.color !== undefined && <Dot color={selected.color} />}
-            <span className="select__label truncate">{selected ? selected.label : 'Select'}</span>
+            <span className="select__label truncate">{selected ? selected.label : t('common.select')}</span>
             <Icon name="chevron-down" size={15} />
           </>
         )}

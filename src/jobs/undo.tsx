@@ -1,5 +1,6 @@
 import Icon, { type IconName } from '../components/Icons';
 import { CardView } from '../components/TaskCard';
+import { t } from '../i18n';
 import type { Course, Task } from '../types';
 import { ISLAND } from './colors';
 import { startJob, type JobKind } from './store';
@@ -31,7 +32,7 @@ export const undoJob: JobKind<UndoState> = {
         <Icon name={s.icon} size={13} />
       </span>
     ),
-    text: 'Undo',
+    text: t('undo.short'),
     textColor: ISLAND.text,
     color: ISLAND.red,
     label: `${s.heading}${s.task ? `: ${s.task.title}` : s.message ? `: ${s.message}` : ''}`,
@@ -51,7 +52,7 @@ export const undoJob: JobKind<UndoState> = {
               <div className="island__task-card island__task-card--gone">
                 <CardView task={s.task} course={s.course ?? undefined} />
               </div>
-              <IslandButton label="Undo" primary onClick={undo}>
+              <IslandButton label={t('undo.undo')} primary onClick={undo}>
                 <Icon name="undo" size={22} />
               </IslandButton>
             </div>
@@ -59,7 +60,7 @@ export const undoJob: JobKind<UndoState> = {
         ) : (
           <div className="island__task-row">
             <IslandMessage heading={s.heading} message={s.message} />
-            <IslandButton label="Undo" primary onClick={undo}>
+            <IslandButton label={t('undo.undo')} primary onClick={undo}>
               <Icon name="undo" size={22} />
             </IslandButton>
           </div>

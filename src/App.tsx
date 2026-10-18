@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { t, useLang } from './i18n';
 import { seed } from './seed';
 import type { AppData } from './types';
 import { isValidUsername, normalizeUsername } from '../shared/protocol';
@@ -58,38 +59,34 @@ import Workspace from './components/Workspace';
 import VaultGate, { type GateMode } from './components/VaultGate';
 
 function authErrorMessage(err: unknown): string {
-  if (err instanceof WrongPasswordError) return 'Wrong username or password.';
-  if (err instanceof OfflineNoDataError) {
-    return "Can't reach the server to download your tasks. Try again when you're online.";
-  }
-  if (err instanceof OfflineError) return "Can't reach the server. Check your connection.";
-  if (err instanceof IntegrityError || err instanceof ChainBreakError) {
-    return 'Your data on the server failed its integrity check, so it was not loaded.';
-  }
-  if (err instanceof DOMException && err.name === 'NotSupportedError') {
-    return 'This browser lacks the required cryptography (Ed25519). Please update it.';
-  }
+  if (err instanceof WrongPasswordError) return t('auth.wrongCredentials');
+  if (err instanceof OfflineNoDataError) return t('auth.offlineNoData');
+  if (err instanceof OfflineError) return t('auth.offline');
+  if (err instanceof IntegrityError || err instanceof ChainBreakError) return t('auth.integrity');
+  if (err instanceof DOMException && err.name === 'NotSupportedError') return t('auth.noEd25519');
   if (err instanceof ApiError) {
     switch (err.code) {
       case 'invalid_credentials':
-        return 'Wrong username or password.';
+        return t('auth.wrongCredentials');
       case 'rate_limited':
-        return `Too many attempts. Try again in ${Math.ceil((err.retryAfter ?? 60) / 60)} min.`;
+        return t('auth.rateLimited', { minutes: Math.ceil((err.retryAfter ?? 60) / 60) });
       case 'invalid_username':
-        return 'Usernames are 3–32 characters: letters, digits, dots, dashes or underscores.';
+        return t('auth.invalidUsername');
       case 'username_taken':
-        return 'That username is taken.';
+        return t('auth.usernameTaken');
       case 'signup_disabled':
-        return 'Sign-up is closed on this server.';
+        return t('auth.signupDisabled');
       case 'invalid_invite':
-        return 'That invite code is not valid.';
+        return t('auth.invalidInvite');
     }
   }
-  return 'Something went wrong. Please try again.';
+  return t('auth.generic');
 }
 
 export default function App() {
   const remoteEnabled = isRemoteConfigured();
+  // Re-renders the whole tree when the language changes (see i18n/index.ts).
+  useLang();
 
   const [theme, toggleTheme] = useTheme();
 
@@ -122,9 +119,7 @@ export default function App() {
     syncDebug('session expired; locking');
     lock();
     setGateMode('signin');
-    setNotice(
-      'Your session ended (expired, or the password was changed). Sign in again to keep syncing. Unsynced changes are kept on this device.'
-    );
+    setNotice(t('auth.sessionEnded'));
   }, [lock]);
 
   /** Opens an account's vault (see useVaultSync); `fresh` seeds a brand new account. */
@@ -158,7 +153,7 @@ export default function App() {
     } catch (err) {
       // Offline: the share is unavailable, but the stored keys stay valid.
       if (err instanceof OfflineError) {
-        setNotice("Can't reach the server to keep you signed in. Enter your password to open your tasks.");
+        setNotice(t('auth.keepOffline'));
         return null;
       }
       syncDebug(`kept keys unusable (${String(err)}); forgetting them`);
@@ -371,7 +366,7 @@ export default function App() {
     if (sync.hasUnsynced()) await runSave();
     if (
       sync.hasUnsynced() &&
-      !window.confirm('Some changes have not reached the server yet and will be lost. Sign out anyway?')
+      !window.confirm(t('auth.signOutUnsynced'))
     ) {
       return;
     }
@@ -399,7 +394,7 @@ export default function App() {
       removeAccount(session.account);
       lock();
       setGateMode(hasAnyAccount() || remoteEnabled ? 'signin' : 'signup');
-      setNotice('The account and all of its data were deleted.');
+      setNotice(t('auth.accountDeleted'));
     },
     [remoteEnabled, verifyPassword, lock]
   );

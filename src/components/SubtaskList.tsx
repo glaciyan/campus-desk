@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { t } from '../i18n';
 import type { Subtask } from '../types';
 import { addSubtask, toggleSubtask } from '../lib/subtasks';
 import Icon from './Icons';
@@ -62,10 +63,10 @@ export default function SubtaskList({ subtasks, onChange }: Props) {
   );
 
   return (
-    <section className="subtasks" aria-label="Subtasks">
+    <section className="subtasks" aria-label={t('subtasks.title')}>
       {subtasks.length > 0 && (
         <div className="subtasks__head">
-          Subtasks
+          {t('subtasks.title')}
           <SubtaskBar done={done.length} total={subtasks.length} />
           {done.length}/{subtasks.length}
         </div>
@@ -80,11 +81,11 @@ export default function SubtaskList({ subtasks, onChange }: Props) {
             if (e.key === 'Enter') add();
           }}
           onBlur={add}
-          placeholder="Add a subtask"
-          aria-label="Add a subtask"
+          placeholder={t('subtasks.add')}
+          aria-label={t('subtasks.add')}
         />
       </label>
-      {done.length > 0 && <div className="subtasks__done-head">Done · {done.length}</div>}
+      {done.length > 0 && <div className="subtasks__done-head">{t('subtasks.done', { count: done.length })}</div>}
       {done.map(row)}
     </section>
   );
@@ -116,14 +117,14 @@ function Row({ item, register, onToggle, onRename, onRemove }: RowProps) {
       <input
         className="subtask__title"
         value={text}
-        aria-label="Subtask"
+        aria-label={t('subtasks.one')}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur();
         }}
         onBlur={commit}
       />
-      <IconButton className="subtask__remove" icon="x" label={`Delete “${item.title}”`} size={14} onClick={onRemove} />
+      <IconButton className="subtask__remove" icon="x" label={t('subtasks.delete', { title: item.title })} size={14} onClick={onRemove} />
     </div>
   );
 }

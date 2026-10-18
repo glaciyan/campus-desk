@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../../i18n';
 import Icon from '../Icons';
 
 /** The card under a list ("New course", "New link"): its fields, then an Add button; Enter adds. */
@@ -16,7 +17,7 @@ export default function AddForm({ canAdd, onAdd, children }: { canAdd: boolean; 
           {children}
           <button type="submit" className="btn btn--primary" disabled={!canAdd}>
             <Icon name="plus" size={14} />
-            Add
+            {t('settings.add')}
           </button>
         </div>
       </div>

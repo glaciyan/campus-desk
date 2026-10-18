@@ -1,4 +1,5 @@
 import Icon from '../../components/Icons';
+import { t } from '../../i18n';
 import { COMMANDS } from '../commands';
 import { commandPill, normalize, pill, text } from '../tokens';
 import type { SearchItem, SearchSource } from '../types';
@@ -10,8 +11,10 @@ import type { SearchItem, SearchSource } from '../types';
  */
 export const verbsSource: SearchSource = {
   id: 'verbs',
-  chip: 'command',
-  title: () => 'Commands',
+  get chip() {
+    return t('chip.command');
+  },
+  title: () => t('src.commands'),
   search({ query, lead }) {
     const q = query.trim().toLowerCase();
     if (!q || /\s/.test(q)) return [];
@@ -26,7 +29,7 @@ export const verbsSource: SearchSource = {
           iconClass: 'finder__icon--command',
           barIcon: command.icon,
           title: alias,
-          subtitle: `${command.title} · ${alias} ${command.usage}`,
+          subtitle: t('src.verbSub', { title: command.title, alias, usage: command.usage }),
           fill: normalize([...lead, text(lead.length ? ' ' : ''), pill(commandPill(command.id, alias)), text(' ')]),
         },
       ];

@@ -51,16 +51,21 @@ import {
 import { applyDelta, diffAppData } from '../lib/sync';
 import { inDays } from '../lib/dateParse';
 import { wakeAudio } from '../lib/chime';
-import { plural } from '../lib/text';
+import { locale, t } from '../i18n';
 
-const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', calendar: 'Calendar', mensa: 'Mensa' };
-
+const VIEW_LABELS: Record<View, () => string> = {
+  kanban: () => t('view.kanban'),
+  calendar: () => t('view.calendar'),
+  mensa: () => t('view.mensa'),
+};
 
 /** “Read ch 5”, “Tutorial 3” and 2 more */
 function titles(tasks: Task[]): string {
-  const named = tasks.slice(0, 2).map((t) => `“${t.title}”`);
+  const named = tasks.slice(0, 2).map((task) => `“${task.title}”`);
   const rest = tasks.length - named.length;
-  return rest > 0 ? `${named.join(', ')} and ${rest} more` : named.join(' and ');
+  return rest > 0
+    ? t('workspace.titlesMore', { names: named.join(', '), count: rest })
+    : new Intl.ListFormat(locale(), { type: 'conjunction' }).format(named);
 }
 
 /** To do's "send to Backlog" takes undated tasks and ones due after this many days. */
@@ -262,7 +267,7 @@ export default function Workspace({
     const count = semesterTasks.filter((t) => t.status === 'done').length;
     if (count === 0) return;
     const done = new Set(semesterTasks.filter((t) => t.status === 'done').map((t) => t.id));
-    undoable((d) => ops.patchTasks(d, done, { status: 'old' }), { icon: 'archive', heading: `Archived ${plural(count, 'done task')}`, message: `${activeSemester?.name ?? 'This semester'} · moved to Old` });
+    undoable((d) => ops.patchTasks(d, done, { status: 'old' }), { icon: 'archive', heading: t('workspace.archived', { count }), message: t('workspace.archivedNote', { semester: activeSemester?.name ?? t('workspace.thisSemester') }) });
   };
 
   // Deletes every archived (Old) task of the active semester.
@@ -273,7 +278,7 @@ export default function Workspace({
     if (oldIds.size === 0) return;
     const gone = semesterTasks.filter((t) => oldIds.has(t.id));
     undoable((d) => ops.removeTasks(d, oldIds), {
-      heading: `Deleted ${plural(gone.length, 'archived task')}`,
+      heading: t('workspace.deletedArchived', { count: gone.length }),
       message: titles(gone),
       ...(gone.length === 1 && { task: gone[0], course: courseById.get(gone[0].courseId) ?? null }),
     });
@@ -281,7 +286,7 @@ export default function Workspace({
 
   const sortByDeadlineAction = (status: Status): ColumnAction => ({
     id: 'sort-deadline',
-    label: 'Sort by deadline',
+    label: t('workspace.sortDeadline'),
     icon: 'sort',
     onRun: () => update((d) => ops.sortColumnByDeadline(d, status)),
   });
@@ -296,12 +301,12 @@ export default function Workspace({
         .map((t) => t.id)
     );
     if (ids.size === 0) {
-      notify({ icon: 'to-backlog', heading: 'Nothing to move', message: 'Every To do task is due within 2 weeks' });
+      notify({ icon: 'to-backlog', heading: t('workspace.nothingToMove'), message: t('workspace.nothingToMoveNote') });
       return;
     }
     undoable((d) => ops.patchTasks(d, ids, { status: 'backlog' }), {
       icon: 'to-backlog',
-      heading: `Moved ${plural(ids.size, 'task')} to Backlog`,
+      heading: t('workspace.movedToBacklog', { count: ids.size }),
       message: titles(semesterTasks.filter((t) => ids.has(t.id))),
     });
   };
@@ -311,7 +316,7 @@ export default function Workspace({
     todo: [
       {
         id: 'send-to-backlog',
-        label: 'Send undated tasks and ones due in over 2 weeks to Backlog',
+        label: t('workspace.sendToBacklog'),
         icon: 'to-backlog',
         onRun: sendToBacklog,
       },
@@ -323,12 +328,12 @@ export default function Workspace({
       sortByDeadlineAction('old'),
       {
         id: 'archive-done',
-        label: 'Move all Done here',
+        label: t('workspace.moveDoneHere'),
         icon: 'archive',
         showCollapsed: true,
         onRun: archiveDone,
       },
-      { id: 'delete-old', label: 'Delete all archived', icon: 'trash', danger: true, onRun: deleteOldTasks },
+      { id: 'delete-old', label: t('workspace.deleteArchived'), icon: 'trash', danger: true, onRun: deleteOldTasks },
     ],
   };
 
@@ -344,7 +349,7 @@ export default function Workspace({
     const task = data.tasks.find((t) => t.id === id);
     if (!task) return;
     undoable((d) => ops.removeTasks(d, new Set([id])), {
-      heading: 'Deleted task',
+      heading: t('workspace.deletedTask'),
       task,
       course: courseById.get(task.courseId) ?? null,
     });
@@ -356,7 +361,7 @@ export default function Workspace({
     if (set.size === 0) return;
     undoable((d) => ops.patchTasks(d, set, { deadline }), {
       icon: 'arrow-right',
-      heading: `Moved ${plural(set.size, 'task')} to tomorrow`,
+      heading: t('workspace.movedToTomorrow', { count: set.size }),
       message: titles(data.tasks.filter((t) => set.has(t.id))),
     });
   };
@@ -371,7 +376,7 @@ export default function Workspace({
     if (set.size === 0) return;
     undoable((d) => ops.patchTasks(d, set, { status: 'todo' }), {
       icon: 'arrow-right',
-      heading: `Moved ${plural(set.size, 'task')} to To do`,
+      heading: t('workspace.movedToTodo', { count: set.size }),
       message: titles(data.tasks.filter((t) => set.has(t.id))),
     });
   };
@@ -388,7 +393,7 @@ export default function Workspace({
 
   const removeLink = (id: string) => {
     const link = (data.links ?? []).find((l) => l.id === id);
-    undoable((d) => ops.removeLink(d, id), { heading: 'Deleted link', message: link?.title || link?.url || '' });
+    undoable((d) => ops.removeLink(d, id), { heading: t('workspace.deletedLink'), message: link?.title || link?.url || '' });
   };
 
   // --- semester / course operations ---
@@ -405,8 +410,8 @@ export default function Workspace({
     const courseIds = new Set(semester.courses.map((c) => c.id));
     const affected = data.tasks.filter((t) => courseIds.has(t.courseId)).length;
     undoable((d) => ops.removeSemester(d, id), {
-      heading: `Deleted semester “${semester.name}”`,
-      message: `${plural(semester.courses.length, 'course')}, ${plural(affected, 'task')}`,
+      heading: t('workspace.deletedSemester', { name: semester.name }),
+      message: t('workspace.semesterContents', { courses: t('count.courses', { count: semester.courses.length }), tasks: t('count.tasks', { count: affected }) }),
     });
   };
 
@@ -420,8 +425,8 @@ export default function Workspace({
     if (!course) return;
     const affected = data.tasks.filter((t) => t.courseId === courseId).length;
     undoable((d) => ops.removeCourse(d, semesterId, courseId), {
-      heading: `Deleted course “${course.name}”`,
-      message: affected ? `and its ${plural(affected, 'task')}` : 'It had no tasks',
+      heading: t('workspace.deletedCourse', { name: course.name }),
+      message: affected ? t('workspace.courseTasks', { tasks: t('count.tasks', { count: affected }) }) : t('workspace.courseNoTasks'),
     });
   };
 
@@ -443,7 +448,7 @@ export default function Workspace({
         />
         <div className="app__body">
           <TopBar
-            viewLabel={VIEW_LABELS[view]}
+            viewLabel={VIEW_LABELS[view]()}
             semesterName={activeSemester?.name ?? ''}
             search={
               <SearchBar
@@ -548,7 +553,7 @@ export default function Workspace({
               onClose={() => setHistoryOpen(false)}
               onRestore={(restored) => {
                 setHistoryOpen(false);
-                undoable(() => restored, { icon: 'history', heading: 'Restored an older version', message: 'Undo goes back to what you had' });
+                undoable(() => restored, { icon: 'history', heading: t('workspace.restored'), message: t('workspace.restoredNote') });
               }}
             />
           </Suspense>

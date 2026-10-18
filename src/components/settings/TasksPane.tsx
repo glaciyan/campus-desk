@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { t } from '../../i18n';
 import { buildImportPrompt } from '../../lib/importPrompt';
 import { useTimeout } from '../../lib/useTimeout';
 import ImportDialog from '../ImportDialog';
@@ -19,7 +20,7 @@ function CopyPromptButton({ semesters, activeSemesterId }: Pick<SettingsProps, '
   };
   return (
     <button type="button" className="btn btn--medium" onClick={copy}>
-      {copied ? 'Copied' : 'Copy prompt'}
+      {copied ? t('tasks.copied') : t('tasks.copyPrompt')}
     </button>
   );
 }
@@ -27,16 +28,16 @@ function CopyPromptButton({ semesters, activeSemesterId }: Pick<SettingsProps, '
 export default function TasksPane({ semesters, activeSemesterId, courses, onImportTasks, onExport }: SettingsProps) {
   return (
     <>
-      <SettingGroup title="Import tasks" spaced>
-        <SettingRow title="Prompt for an AI agent" hint="Explains the format and lists your current semester and courses">
+      <SettingGroup title={t('tasks.import')} spaced>
+        <SettingRow title={t('tasks.promptTitle')} hint={t('tasks.promptHint')}>
           <CopyPromptButton semesters={semesters} activeSemesterId={activeSemesterId} />
         </SettingRow>
       </SettingGroup>
       <ImportDialog courses={courses} onImport={onImportTasks} />
-      <SettingGroup title="Export tasks">
-        <SettingRow title="Export all tasks" hint="Download every task as text you can import again">
+      <SettingGroup title={t('tasks.export')}>
+        <SettingRow title={t('tasks.exportAll')} hint={t('tasks.exportHint')}>
           <button type="button" className="btn btn--medium" onClick={onExport}>
-            Export
+            {t('tasks.exportButton')}
           </button>
         </SettingRow>
       </SettingGroup>
