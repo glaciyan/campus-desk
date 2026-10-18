@@ -1,35 +1,42 @@
 :root {
   color-scheme: light;
-  --bg: #edeae4;
+  /* Light: a cool gray canvas, white surfaces, slate text. Columns sit a
+     shade below the canvas so white cards lift off them. */
+  --bg: #f3f4f6;
   --sidebar-bg: #ffffff;
-  --sidebar-border: #e2ddd4;
+  --sidebar-border: #e5e7eb;
   --panel: #ffffff;
-  --panel-hover: #faf8f4;
-  --hover: #e6e1d8;
+  --panel-hover: #f9fafb;
+  --hover: #f0f1f4;
   --card-bg: #ffffff;
-  --text: #1c1915;
-  --muted: #6d655c;
-  --faint: #9c938a;
-  --border: #e0dad1;
-  --border-strong: #c8c1b6;
-  --accent: #1660ce;
-  --accent-hover: #1259bc;
-  --accent-soft: rgba(22, 96, 206, 0.12);
-  --red: #c2351d;
-  --red-soft: rgba(194, 53, 29, 0.09);
-  --amber: #a4530b;
-  --amber-soft: rgba(164, 83, 11, 0.09);
+  --card-foot: #f7f8fa;
+  --column-bg: #e9ebef;
+  --column-border: #e1e4e9;
+  --column-hover: rgba(15, 23, 42, 0.06);
+  --text: #111827;
+  --muted: #555d6b;
+  --faint: #8b929e;
+  --border: #e3e5ea;
+  --border-strong: #cbd0d8;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --red: #d92d20;
+  --red-soft: rgba(217, 45, 32, 0.08);
+  --amber: #b54708;
+  --amber-soft: rgba(220, 104, 3, 0.1);
   --green: #067647;
-  --status-todo: #a29a90;
-  --status-in_progress: #d97706;
-  --status-done: #067647;
-  --status-old: #8d857a;
-  /* Warm gray with a touch of orange; also used for column/day drop targets. */
-  --focus-border: color-mix(in srgb, #ec8a3c 38%, var(--faint));
+  --status-todo: #9ca3af;
+  --status-in_progress: #f79009;
+  --status-done: #17b26a;
+  --status-old: #a1a7b0;
+  /* Gray with a touch of orange; also used for column/day drop targets. */
+  --focus-border: color-mix(in srgb, #ec8a3c 45%, var(--faint));
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus-border) 24%, transparent);
-  --shadow-card: 0 1px 2px rgba(20, 20, 20, 0.04);
-  --shadow-card-hover: 0 2px 8px rgba(20, 20, 20, 0.07);
-  --shadow-pop: 0 8px 24px rgba(20, 20, 20, 0.10);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --shadow-card-hover: 0 4px 12px rgba(16, 24, 40, 0.08), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --backdrop: rgb(15 23 42 / 0.32);
 }
 
 [data-theme='dark'] {
@@ -41,6 +48,10 @@
   --panel-hover: #282621;
   --hover: #2f2c26;
   --card-bg: #322f29;
+  --card-foot: var(--hover);
+  --column-bg: var(--panel);
+  --column-border: var(--border);
+  --column-hover: var(--hover);
   --text: #ece8e1;
   --muted: #a9a096;
   --faint: #7d746a;
@@ -61,6 +72,7 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22);
   --shadow-card-hover: 0 2px 8px rgba(0, 0, 0, 0.30);
   --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --backdrop: rgb(0 0 0 / 0.45);
 }
 
 * {
@@ -471,8 +483,8 @@ button {
 .column {
   width: 310px;
   flex: none;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  background: var(--column-bg);
+  border: 1px solid var(--column-border);
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -518,7 +530,7 @@ button {
 .column__count {
   font-size: 11.5px;
   color: var(--faint);
-  background: var(--hover);
+  background: var(--column-hover);
   border-radius: 999px;
   padding: 1px 8px;
 }
@@ -556,7 +568,7 @@ button {
 }
 
 .column__add-card:hover {
-  background: var(--hover);
+  background: var(--column-hover);
   color: var(--text);
 }
 
@@ -637,7 +649,7 @@ button {
   padding: 6px 12px;
   font-size: 0.7rem;
   color: var(--muted);
-  background: var(--hover);
+  background: var(--card-foot);
   border-top: 1px solid var(--border);
   border-bottom-left-radius: 7px;
   border-bottom-right-radius: 7px;
@@ -687,7 +699,7 @@ button {
 .modal__backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 0.45);
+  background: var(--backdrop);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1392,6 +1404,15 @@ button {
   flex: none;
 }
 
+/* Light: the form sits on a white sheet instead of floating on the canvas. */
+:root:not([data-theme='dark']) .gate__card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 28px 24px;
+  box-shadow: var(--shadow-pop);
+}
+
 .gate__card h1 {
   margin: 14px 0 0;
   font-size: 17px;
@@ -1757,7 +1778,7 @@ button {
 }
 
 .column__collapsed-action:hover {
-  background: var(--hover);
+  background: var(--column-hover);
   color: var(--text);
 }
 
@@ -1787,7 +1808,7 @@ button {
 }
 
 .column__collapse:hover {
-  background: var(--hover);
+  background: var(--column-hover);
   color: var(--text);
 }
 
@@ -1796,7 +1817,7 @@ button {
 }
 
 .column__action:hover {
-  background: var(--hover);
+  background: var(--column-hover);
   color: var(--text);
 }
 
