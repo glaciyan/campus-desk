@@ -70,7 +70,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
     const from = overCard(sheet, task.id);
     if (from) sheet.animate([from, OPEN], MOTION);
     backdropRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], MOTION);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Once, when the sheet opens.
   }, []);
 
   // Shrinks back into the card, wherever it is now (a status change may have moved it).

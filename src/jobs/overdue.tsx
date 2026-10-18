@@ -143,6 +143,6 @@ export function useDeadlineNudge(owner: string, tasks: Task[]) {
       );
     }, NUDGE_DELAY_MS);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Once per unlock: later task changes do not nudge again.
   }, [owner]);
 }

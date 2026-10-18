@@ -1,5 +1,5 @@
 import Icon, { type IconName } from '../../components/Icons';
-import type { View } from '../../types';
+import { STATUSES, STATUS_LABELS, type View } from '../../types';
 import type { SearchContext, SearchSource } from '../types';
 
 /** Navigation and app commands: `table`, `calendar`, `dark`, `lock`, … */
@@ -29,6 +29,16 @@ const view = (id: View, title: string, icon: IconName, words: string): Command =
   hidden: (ctx) => ctx.app.view === id,
 });
 
+const sortColumn = (status: (typeof STATUSES)[number]): Command => ({
+  key: `sort-${status}`,
+  title: `Sort ${STATUS_LABELS[status]} by deadline`,
+  subtitle: 'Soonest first, undated last',
+  chip: 'sort',
+  icon: 'sort',
+  words: `sort order deadline column ${STATUS_LABELS[status].toLowerCase()} ${status}`,
+  run: (ctx) => ctx.actions.sortColumn(status),
+});
+
 const COMMANDS: Command[] = [
   view('kanban', 'Kanban board', 'kanban', 'kanban board columns'),
   view('calendar', 'Calendar', 'calendar-view', 'calendar month'),
@@ -52,6 +62,82 @@ const COMMANDS: Command[] = [
     words: 'light day theme appearance',
     run: (ctx) => ctx.actions.toggleTheme(),
     hidden: (ctx) => ctx.app.theme === 'light',
+  },
+  ...STATUSES.map(sortColumn),
+  {
+    key: 'archive-done',
+    title: 'Archive done tasks',
+    subtitle: 'Move every Done task to Old',
+    chip: 'archive',
+    icon: 'archive',
+    words: 'archive done old move clear',
+    run: (ctx) => ctx.actions.archiveDone(),
+    hidden: (ctx) => !ctx.tasks.some((t) => t.status === 'done'),
+  },
+  {
+    key: 'send-to-backlog',
+    title: 'Send later tasks to the Backlog',
+    subtitle: 'Undated To do tasks and ones due in over 2 weeks',
+    chip: 'move',
+    icon: 'to-backlog',
+    words: 'backlog later declutter undated todo send move',
+    run: (ctx) => ctx.actions.sendToBacklog(),
+  },
+  {
+    key: 'delete-archived',
+    title: 'Delete all archived tasks',
+    subtitle: 'Empties Old (Undo in the island)',
+    chip: 'delete',
+    icon: 'trash',
+    words: 'delete archive archived old empty clear remove',
+    run: (ctx) => ctx.actions.deleteArchived(),
+    hidden: (ctx) => !ctx.tasks.some((t) => t.status === 'old'),
+  },
+  {
+    key: 'export',
+    title: 'Export all tasks',
+    subtitle: 'Download them as text you can import again',
+    chip: 'download',
+    icon: 'archive',
+    words: 'export download backup tasks save',
+    run: (ctx) => ctx.actions.exportTasks(),
+  },
+  {
+    key: 'settings',
+    title: 'Open settings',
+    subtitle: 'Semesters, courses, links, import',
+    chip: 'open',
+    icon: 'sliders',
+    words: 'settings preferences semesters courses links import volume',
+    run: (ctx) => ctx.actions.openSettings(),
+  },
+  {
+    key: 'account',
+    title: 'Open account',
+    subtitle: 'Password, sign out, delete the account',
+    chip: 'open',
+    icon: 'user',
+    words: 'account security password profile',
+    run: (ctx) => ctx.actions.openAccount(),
+  },
+  {
+    key: 'history',
+    title: 'Open version history',
+    subtitle: 'Restore an older version',
+    chip: 'open',
+    icon: 'history',
+    words: 'history versions restore older backup',
+    run: (ctx) => ctx.actions.openHistory?.(),
+    hidden: (ctx) => !ctx.actions.openHistory,
+  },
+  {
+    key: 'sign-out',
+    title: 'Sign out',
+    subtitle: 'Remove this account from the device',
+    chip: 'sign out',
+    icon: 'lock',
+    words: 'sign out signout leave remove device',
+    run: (ctx) => ctx.actions.signOut(),
   },
   {
     key: 'lock',

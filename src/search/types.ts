@@ -57,6 +57,23 @@ export interface SearchActions {
   toggleTheme: () => void;
   openGuide: () => void;
   lock: () => void;
+  /** Deletes a task (the island offers Undo). */
+  deleteTask: (id: string) => void;
+  /** Moves every Done task of the active semester to Old (Undo). */
+  archiveDone: () => void;
+  /** Sends undated To do tasks and ones due after two weeks to the Backlog (Undo). */
+  sendToBacklog: () => void;
+  /** Deletes every archived task of the active semester (Undo). */
+  deleteArchived: () => void;
+  /** Sorts one column by deadline. */
+  sortColumn: (status: Status) => void;
+  /** Downloads every task as import-compatible text. */
+  exportTasks: () => void;
+  openSettings: () => void;
+  openAccount: () => void;
+  /** Absent in local-only builds, which keep no version history. */
+  openHistory?: () => void;
+  signOut: () => void;
   /** Starts a countdown in the search bar's island (src/jobs); several can run. */
   startTimer: (ms: number, label: string) => void;
   /** Starts a focus session on a task (moves it from To do to Doing). */

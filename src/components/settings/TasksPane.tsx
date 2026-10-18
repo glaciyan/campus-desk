@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { buildImportPrompt } from '../../lib/importPrompt';
 import { useTimeout } from '../../lib/useTimeout';
-import ImportDialog from '../ImportDialog';
+import ImportForm from '../ImportForm';
 import { SettingGroup, SettingRow } from './SettingRow';
 import type { SettingsProps } from './props';
 
@@ -32,7 +32,7 @@ export default function TasksPane({ semesters, activeSemesterId, courses, onImpo
           <CopyPromptButton semesters={semesters} activeSemesterId={activeSemesterId} />
         </SettingRow>
       </SettingGroup>
-      <ImportDialog courses={courses} onImport={onImportTasks} />
+      <ImportForm courses={courses} onImport={onImportTasks} />
       <SettingGroup title="Export tasks">
         <SettingRow title="Export all tasks" hint="Download every task as text you can import again">
           <button type="button" className="btn btn--medium" onClick={onExport}>
