@@ -8,6 +8,7 @@ import Icon from './Icons';
 import Island from './Island';
 import { foldIsland, useExpandedJob } from '../jobs';
 import RichInput, { type RichInputHandle } from './RichInput';
+import { useOutsideClick } from '../lib/useOutsideClick';
 
 interface Props {
   links: Link[];
@@ -91,16 +92,10 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
         inputRef.current?.select();
       }
     };
-    const onDown = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
     window.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown, true);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onDown, true);
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
+  useOutsideClick([rootRef], () => setOpen(false));
 
   const close = () => {
     setOpen(false);

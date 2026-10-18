@@ -17,6 +17,8 @@ import { CardView } from './TaskCard';
 import Icon from './Icons';
 import { cardSound, primeCardSounds } from '../lib/chime';
 import { courseStyle } from './CoursePill';
+import { fromISO, toLocalISO } from '../lib/dateParse';
+import { DAY_MS, startOfToday } from '../lib/dates';
 
 interface Props {
   tasks: Task[];
@@ -30,23 +32,12 @@ interface Props {
 type DragKind = 'chip' | 'card';
 type DragData = { taskId: string; kind: DragKind };
 
-const DAY_MS = 86_400_000;
 const GRID_GAP = 7;
 // Day cell geometry (px), kept in sync with .calendar__day in index.css.
 const CELL_PADDING = 7;
 const NUM_HEIGHT = 28;
 const ROW_GAP = 3;
 const CHIP_HEIGHT = 25;
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const fromKey = (key: string) => new Date(`${key}T00:00:00`);
-
-function startOfToday(): Date {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
 
 function daysFromToday(date: Date): number {
   return Math.round((date.getTime() - startOfToday().getTime()) / DAY_MS);
@@ -88,7 +79,7 @@ export default function CalendarView({
   onAddTask,
   onDraggingChange = () => {},
 }: Props) {
-  const todayKey = dateKey(startOfToday());
+  const todayKey = toLocalISO(startOfToday());
   const [month, setMonth] = useState(() => {
     const t = startOfToday();
     return { y: t.getFullYear(), m: t.getMonth() };
@@ -144,7 +135,7 @@ export default function CalendarView({
   };
 
   const pick = (d: Date) => {
-    setSelected(dateKey(d));
+    setSelected(toLocalISO(d));
     if (d.getMonth() !== month.m) setMonth({ y: d.getFullYear(), m: d.getMonth() });
   };
 
@@ -172,7 +163,7 @@ export default function CalendarView({
     setActive(null);
   };
 
-  const selectedDate = fromKey(selected);
+  const selectedDate = fromISO(selected);
   const selectedTasks = tasksByDay.get(selected) ?? [];
   const activeTask = active ? byId.get(active.taskId) : undefined;
 
@@ -221,7 +212,7 @@ export default function CalendarView({
                 </div>
               ))}
               {cells.map((d) => {
-                const key = dateKey(d);
+                const key = toLocalISO(d);
                 return (
                   <DayCell
                     key={key}

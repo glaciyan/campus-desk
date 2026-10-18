@@ -58,11 +58,17 @@ export function toLocalISO(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-export function inDays(n: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
+/** A `yyyy-mm-dd` string as a Date at local midnight. */
+export const fromISO = (iso: string) => new Date(`${iso}T00:00:00`);
+
+/** `iso` moved by whole days; today when empty. */
+export function shiftISO(iso: string, days: number): string {
+  const d = iso ? fromISO(iso) : new Date();
+  d.setDate(d.getDate() + days);
   return toLocalISO(d);
 }
+
+export const inDays = (n: number) => shiftISO('', n);
 
 /** The next day/month (0-based) on or after today; null if it doesn't exist. */
 function nextOccurrence(day: number, month: number): string | null {

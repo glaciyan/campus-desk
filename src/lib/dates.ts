@@ -1,18 +1,19 @@
 import type { Status } from '../types';
+import { fromISO } from './dateParse';
 
 export type DeadlineState = 'none' | 'ok' | 'soon' | 'overdue';
 
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
-function startOfToday(): Date {
+export function startOfToday(): Date {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   return d;
 }
 
-function daysUntil(deadline: string): number {
-  const due = new Date(`${deadline}T00:00:00`);
-  return Math.round((due.getTime() - startOfToday().getTime()) / DAY_MS);
+/** Whole days from today to a `yyyy-mm-dd` date (negative: past). */
+export function daysUntil(deadline: string): number {
+  return Math.round((fromISO(deadline).getTime() - startOfToday().getTime()) / DAY_MS);
 }
 
 export function deadlineState(deadline: string, status: Status): DeadlineState {
@@ -25,7 +26,7 @@ export function deadlineState(deadline: string, status: Status): DeadlineState {
 
 export function formatDeadline(deadline: string): string {
   if (!deadline) return '';
-  return new Date(`${deadline}T00:00:00`).toLocaleDateString(undefined, {
+  return fromISO(deadline).toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'short',
   });
@@ -42,7 +43,7 @@ export function relativeDeadline(deadline: string): string {
 
 export function formatDeadlineLong(deadline: string): string {
   if (!deadline) return '';
-  return new Date(`${deadline}T00:00:00`).toLocaleDateString(undefined, {
+  return fromISO(deadline).toLocaleDateString(undefined, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

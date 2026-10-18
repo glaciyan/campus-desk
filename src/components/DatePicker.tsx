@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type ButtonHTMLAttributes } from 'react
 import { createPortal } from 'react-dom';
 import Icon from './Icons';
 import { usePopoverAnchor } from '../lib/usePopover';
+import { fromISO, toLocalISO } from '../lib/dateParse';
 import { formatDeadlineLong } from '../lib/dates';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -14,24 +15,16 @@ interface Props {
   trigger?: ButtonHTMLAttributes<HTMLButtonElement>;
 }
 
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-function toISO(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-function fromISO(value: string): Date | null {
+function parseValue(value: string): Date | null {
   if (!value) return null;
-  const d = new Date(`${value}T00:00:00`);
+  const d = fromISO(value);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
 export default function DatePicker({ value, onChange, trigger }: Props) {
   const [open, setOpen] = useState(false);
   const [viewDate, setViewDate] = useState<Date>(() => {
-    const base = fromISO(value) ?? new Date();
+    const base = parseValue(value) ?? new Date();
     return new Date(base.getFullYear(), base.getMonth(), 1);
   });
   const close = useCallback(() => setOpen(false), []);
@@ -49,7 +42,7 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
     return list;
   }, [viewDate]);
 
-  const todayISO = toISO(new Date());
+  const todayISO = toLocalISO(new Date());
   const selectedISO = value;
   const monthLabel = viewDate.toLocaleDateString(undefined, {
     month: 'long',
@@ -60,7 +53,7 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
     setViewDate((d) => new Date(d.getFullYear(), d.getMonth() + delta, 1));
 
   const pick = (date: Date) => {
-    onChange(toISO(date));
+    onChange(toLocalISO(date));
     setOpen(false);
   };
 
@@ -137,8 +130,8 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
                     type="button"
                     key={i}
                     className={`datepicker__day${
-                      toISO(date) === todayISO ? ' datepicker__day--today' : ''
-                    }${toISO(date) === selectedISO ? ' datepicker__day--selected' : ''}`}
+                      toLocalISO(date) === todayISO ? ' datepicker__day--today' : ''
+                    }${toLocalISO(date) === selectedISO ? ' datepicker__day--selected' : ''}`}
                     onClick={() => pick(date)}
                   >
                     {date.getDate()}

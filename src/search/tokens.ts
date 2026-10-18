@@ -1,4 +1,5 @@
 import type { Course, Task } from '../types';
+import { fromISO } from '../lib/dateParse';
 
 /**
  * The query is a list of tokens: typed text, pills and input pills. A pill is
@@ -47,7 +48,7 @@ export const taskPill = (t: Task, courseColor?: string): Pill => ({
 export const datePill = (iso: string): Pill => ({ kind: 'date', id: iso, label: dateLabel(iso), color: 'var(--faint)' });
 /** "Wed 14 Oct" */
 export const dateLabel = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  fromISO(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** Adjacent text merged, empty text dropped (inputs stay, even empty). */
 export function normalize(tokens: Token[]): Token[] {

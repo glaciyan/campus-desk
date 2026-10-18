@@ -1,5 +1,5 @@
 import Icon from '../../components/Icons';
-import { toLocalISO } from '../../lib/dateParse';
+import { shiftISO } from '../../lib/dateParse';
 import { formatDeadline } from '../../lib/dates';
 import type { Task } from '../../types';
 import { parseDuration } from '../args';
@@ -20,12 +20,6 @@ const PARAMS: Param[] = [
   { name: 'task', kind: 'task', placeholder: 'task' },
   { name: 'when', kind: 'when', placeholder: 'date' },
 ];
-
-function shiftDate(from: string, days: number): string {
-  const d = from ? new Date(`${from}T00:00:00`) : new Date();
-  d.setDate(d.getDate() + days);
-  return toLocalISO(d);
-}
 
 const movable = (t: Task) => t.status !== 'old' && t.status !== 'done';
 
@@ -51,7 +45,7 @@ export const moveCommand: Command = {
             : null;
         }
         // A date pill is the new deadline; a text pill is a duration from the current one.
-        const deadline = when.kind === 'date' ? when.id : shiftDate(task.deadline, parseDuration(when.label) ?? 0);
+        const deadline = when.kind === 'date' ? when.id : shiftISO(task.deadline, parseDuration(when.label) ?? 0);
         const from = task.deadline ? `due ${formatDeadline(task.deadline)}` : 'no deadline';
         return {
           key: `move-${task.id}`,

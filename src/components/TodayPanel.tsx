@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Course, Task } from '../types';
-import { deadlineState, formatDeadline, type DeadlineState } from '../lib/dates';
+import { daysUntil, deadlineState, formatDeadline, type DeadlineState } from '../lib/dates';
 import Dot from './Dot';
 
 interface Props {
@@ -9,13 +9,6 @@ interface Props {
   courseById: Map<string, Course>;
   onOpenTask: (task: Task) => void;
 }
-
-/** Days from today to a yyyy-mm-dd deadline (local dates, like the cards). */
-const daysUntil = (deadline: string) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((new Date(`${deadline}T00:00:00`).getTime() - today.getTime()) / 86_400_000);
-};
 
 /** The deadline in a few letters: overdue / today / tomorrow / in 3 days while due soon (as on a card), else "Oct 20". */
 function deadlineLabel(deadline: string, state: DeadlineState): string {
