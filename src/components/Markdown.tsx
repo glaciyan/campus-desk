@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
  * Minimal inline markdown renderer for task descriptions: **bold**,
  * *italic*, `code`, [label](https://url) and bare https:// URLs. Text is
  * rendered as React nodes only, so no HTML injection is possible. Link clicks
- * are stopped from bubbling so they don't open the edit dialog.
+ * are stopped from bubbling so they don't open the task sheet.
  */
 
 const TOKEN_RE =

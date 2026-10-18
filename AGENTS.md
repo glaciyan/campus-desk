@@ -60,8 +60,8 @@ src/
                        (also builds the SearchActions the search bar calls)
     Board/Column/       kanban drag & drop (@dnd-kit), collapsible columns
     TaskCard/CalendarView/MensaView   task + canteen rendering
-    TaskDialog/         create & edit (custom controls only)
-    SubtaskList.tsx     the dialog's checklist (sortable open items, Done section, FLIP slide)
+    TaskSheet.tsx       the open task: a large card, every part edits itself, saves at once
+    SubtaskList.tsx     the sheet's checklist (sortable open items, Done section, FLIP slide)
     SettingsDialog      panes: General, Global links, per-semester courses/links,
                        Tasks import/export (ImportDialog is the embedded paste form)
     SecurityDialog/     account dialog: password change, lock, sign out, delete
@@ -192,12 +192,21 @@ worker/
   in To do so a newer client's status can't crash an older tab.
 - **Subtasks** (`Task.subtasks`, absent when empty: `withSubtasks`) are a
   checklist inside the task, kept partitioned open-then-done by the helpers in
-  `lib/subtasks.ts`. An existing task's checklist saves at once
-  (`saveSubtasks` in Workspace, not the dialog's Save); a new task's goes with
-  Save. Finishing every subtask never changes the task's status.
+  `lib/subtasks.ts` (`saveSubtasks` in Workspace). Finishing every subtask
+  never changes the task's status.
+- **Editing tasks** happens in `TaskSheet` (no Save/Cancel: every edit is a
+  `patchTask` at once, deletion goes through `undoable`) and as quick edits
+  on board cards (`CardEditContext` in `TaskCard.tsx`, provided around the
+  Board only: course pill and deadline footer open `Select`/`DatePicker`
+  with a custom `trigger`, the hovered progress row ticks the next subtask).
+  Quick controls sit in `card__quick`, which stops pointer and click events
+  so they neither drag nor open the card. There is no create dialog: new
+  tasks come from the search bar's `task`; "Add task" buttons call
+  `openSearchWith` (`search/prefill.ts`) with the column (`newTaskStatus`)
+  or the day (a date pill).
 - **Descriptions render inline markdown** via `Markdown.tsx` (bold, italic,
   code, links). It emits React nodes only — never `dangerouslySetInnerHTML`.
-  Links stop propagation so they don't open the edit dialog.
+  Links stop propagation so they don't open the task sheet.
 - **Import/export format** is documented in the README and parsed by
   `lib/importParse.ts`. Export (`lib/exportTasks.ts`) must stay parseable by
   import — if you extend one, extend and test the other. Import maps `course:`

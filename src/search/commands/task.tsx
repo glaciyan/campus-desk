@@ -12,7 +12,8 @@ import { runSlots, type Values } from './slots';
  * Each argument is a slot: the open one is an input pill with the caret in
  * it, Tab commits it and opens the next (an empty optional slot is skipped).
  * Enter creates the task at once with what the preview shows: the open slot's
- * text resolves to its top suggestion. New tasks always start as To do.
+ * text resolves to its top suggestion. New tasks start as To do, or in the
+ * column whose "Add task" opened the bar (`newTaskStatus`).
  */
 
 const PARAMS: Param[] = [
@@ -43,6 +44,7 @@ export const taskCommand: Command = {
       title: 'Create',
       preview(get, problem) {
         const { title, course, deadline } = resolve(ctx, get);
+        const status = ctx.newTaskStatus ?? 'todo';
         const note = problem || (title ? '' : 'type a title') || (course ? '' : 'no course');
         return {
           key: 'create',
@@ -52,17 +54,17 @@ export const taskCommand: Command = {
           preview: (
             <span className="finder__preview">
               <span className="finder__preview-label">
-                New task · {STATUS_LABELS.todo}
+                New task · {STATUS_LABELS[status]}
                 {note && <> · {note}</>}
               </span>
               <CardView
                 course={course ?? undefined}
-                task={createTask({ id: 'preview', title: title || 'Title', deadline, courseId: course?.id ?? '' })}
+                task={createTask({ id: 'preview', title: title || 'Title', deadline, courseId: course?.id ?? '', status })}
               />
             </span>
           ),
           chip: 'create',
-          onSelect: () => ctx.actions.createTask({ title, courseId: course?.id ?? '', deadline }),
+          onSelect: () => ctx.actions.createTask({ title, courseId: course?.id ?? '', deadline, status }),
         };
       },
       suggestion(c) {

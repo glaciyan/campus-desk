@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ButtonHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icons';
 import { usePopoverAnchor } from '../lib/usePopover';
@@ -14,30 +14,42 @@ interface Props {
   options: SelectOption[];
   onChange: (value: string) => void;
   compact?: boolean;
+  /** Draws the trigger as something else (a card's course pill): props for its button. */
+  trigger?: ButtonHTMLAttributes<HTMLButtonElement>;
 }
 
 const POPOVER_WIDTH = 244;
 
-export default function Select({ value, options, onChange, compact = false }: Props) {
+export default function Select({ value, options, onChange, compact = false, trigger }: Props) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const { triggerRef, popoverRef, position } = usePopoverAnchor(open, close, POPOVER_WIDTH);
   const selected = options.find((o) => o.value === value);
 
   return (
-    <div className={`select${compact ? ' select--compact' : ''}`}>
-      <button
-        type="button"
-        ref={triggerRef}
-        className={`select__trigger${selected ? '' : ' select__trigger--empty'}`}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {selected?.color !== undefined && (
-          <span className="select__dot" style={{ background: selected.color }} />
-        )}
-        <span className="select__label">{selected ? selected.label : 'Select'}</span>
-        <Icon name="chevron-down" size={15} />
-      </button>
+    <div className={`select${compact ? ' select--compact' : ''}${trigger ? ' select--custom' : ''}`}>
+      {trigger ? (
+        <button
+          {...trigger}
+          type="button"
+          ref={triggerRef}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        />
+      ) : (
+        <button
+          type="button"
+          ref={triggerRef}
+          className={`select__trigger${selected ? '' : ' select__trigger--empty'}`}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {selected?.color !== undefined && (
+            <span className="select__dot" style={{ background: selected.color }} />
+          )}
+          <span className="select__label">{selected ? selected.label : 'Select'}</span>
+          <Icon name="chevron-down" size={15} />
+        </button>
+      )}
 
       {open &&
         createPortal(

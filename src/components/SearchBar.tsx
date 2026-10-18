@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Course, Link, Semester, Task } from '../types';
+import type { Course, Link, Semester, Status, Task } from '../types';
 import { linkHref } from '../lib/links';
 import { autoPill, backspaceAtEnd, useSearch, type ResultItem, type SearchActions, type SearchAppState } from '../search';
 import { normalize, signature, text, type Token } from '../search/tokens';
+import { onSearchPrefill } from '../search/prefill';
 import Icon from './Icons';
 import Island from './Island';
 import { foldIsland, useExpandedJob } from '../jobs';
@@ -39,13 +40,15 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
   const [tokens, setRawTokens] = useState<Token[]>([]);
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
+  // A column's "Add task" opens `task` here with that column as the status.
+  const [newTaskStatus, setNewTaskStatus] = useState<Status | undefined>();
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<RichInputHandle>(null);
 
   // Every change goes through autoPill, so "task " becomes the command pill however it got there.
   const setTokens = (next: Token[]) => setRawTokens(autoPill(normalize(next)));
 
-  const { groups, hint, answer, icon: commandIcon } = useSearch({ links, semesters, activeSemesterId, tasks, courseById, actions, app }, tokens, open);
+  const { groups, hint, answer, icon: commandIcon } = useSearch({ links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus }, tokens, open);
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const row: ResultItem | undefined = flat[cursor];
   // The command pill's icon, or while a command's name is typed, the best match's (the highlighted row).
@@ -61,6 +64,23 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
 
   const sig = signature(tokens);
   useEffect(() => setCursor(0), [sig]);
+
+  // The preset status lasts as long as the `task` pill does.
+  useEffect(() => {
+    if (!tokens.some((t) => t.type === 'pill' && t.pill.kind === 'command' && t.pill.id === 'task')) setNewTaskStatus(undefined);
+  }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(
+    () =>
+      onSearchPrefill(({ tokens: next, status }) => {
+        setTokens(next);
+        setNewTaskStatus(status);
+        setOpen(true);
+        // After the new tokens render, so the caret lands in the open slot.
+        requestAnimationFrame(() => inputRef.current?.focusEnd());
+      }),
+    [] // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

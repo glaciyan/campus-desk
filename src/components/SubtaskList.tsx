@@ -20,7 +20,7 @@ interface Props {
 }
 
 /**
- * The task dialog's checklist: open subtasks as small cards (drag to reorder),
+ * The task sheet's checklist: open subtasks as small cards (drag to reorder),
  * an add row, then a Done section. Checking one off slides it down into Done.
  */
 export default function SubtaskList({ subtasks, onChange }: Props) {
@@ -69,7 +69,7 @@ export default function SubtaskList({ subtasks, onChange }: Props) {
 
   const onAddKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') return;
-    e.preventDefault(); // not the dialog's Save
+    e.preventDefault();
     const parsed = parseSubtaskLine(draft);
     if (parsed) add([newSubtask(parsed.title, parsed.done)]);
     setDraft('');

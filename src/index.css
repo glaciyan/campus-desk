@@ -835,96 +835,240 @@ button {
   white-space: nowrap;
 }
 
-/* Task dialog: the title reads as a heading, not a form control. */
-.field--title {
-  margin-bottom: 8px;
-}
+/* ---------- task sheet: the card, opened; every part edits itself ---------- */
 
-.title-field {
+.sheet {
   display: flex;
-  align-items: stretch;
-  gap: 12px;
-  background: var(--bg);
+  flex-direction: column;
+  gap: 10px;
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 16px 20px 0;
+  background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 6px 14px 6px 10px;
-  cursor: text;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  box-shadow: var(--shadow-pop);
+  animation: modal-in 0.18s ease;
+  outline: none;
 }
 
-.title-field:hover {
+.sheet__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.select--custom,
+.datepicker--custom,
+.card__quick {
+  display: contents;
+}
+
+.sheet__course,
+.sheet__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sheet__course {
+  color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
+  background: color-mix(in srgb, var(--course-color) 10%, transparent);
+}
+
+.sheet__course:hover {
+  background: color-mix(in srgb, var(--course-color) 18%, transparent);
+}
+
+.sheet__course--empty,
+.sheet__deadline--empty {
+  color: var(--faint);
+  background: none;
+  border-color: var(--border-strong);
+  border-style: dashed;
+}
+
+.sheet__course--empty:hover {
+  color: var(--muted);
+  background: var(--hover);
+}
+
+.sheet__status {
+  color: var(--muted);
+  background: var(--hover);
+  font-weight: 600;
+}
+
+.sheet__status:hover {
   border-color: var(--border-strong);
 }
 
-.title-field:focus-within {
-  background: var(--panel);
-  border-color: #ec8a3c;
-  box-shadow: 0 0 0 3px rgba(236, 138, 60, 0.22);
-}
-
-/* Course colour stripe: shows which course the task belongs to. */
-.title-field__stripe {
+.sheet__status-dot {
+  width: 8px;
+  height: 8px;
   flex: none;
-  width: 4px;
-  border-radius: 2px;
-  background: var(--stripe, var(--border-strong));
-  transition: background-color 0.15s ease;
+  border-radius: 50%;
 }
 
-.field .title-field .input-title,
-.field .title-field .input-title:focus {
+.sheet__spacer {
   flex: 1;
-  min-width: 0;
-  background: none;
+}
+
+.sheet__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: none;
-  box-shadow: none;
-  outline: none;
-  border-radius: 0;
-  font-size: 22px;
+  border-radius: 8px;
+  background: none;
+  color: var(--faint);
+}
+
+.sheet__icon:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.sheet__icon--danger:hover {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+/* Title and description: plain text until hovered or focused. */
+.sheet__title,
+.sheet__desc,
+.sheet__desc-input,
+.sheet__add {
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sheet__title {
+  resize: none;
+  overflow: hidden;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
-  padding: 6px 0;
 }
 
-.field .title-field .input-title::placeholder {
+.sheet__desc,
+.sheet__desc-input {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.sheet__desc {
+  cursor: text;
+}
+
+.sheet__desc-input {
+  resize: none;
+  overflow: hidden;
+  min-height: 3.5em;
+}
+
+.sheet__add {
+  align-self: flex-start;
+  font-size: 13px;
   color: var(--faint);
 }
 
-.modal__head--task {
-  margin-bottom: 10px;
+.sheet__title:hover,
+.sheet__desc:hover,
+.sheet__add:hover {
+  background: var(--hover);
 }
 
-.modal__head--task h2 {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+.sheet__title:focus,
+.sheet__desc-input:focus,
+.sheet__desc:focus-visible {
+  outline: none;
+  background: var(--panel);
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-ring);
+}
+
+.sheet__title::placeholder,
+.sheet__desc-input::placeholder {
   color: var(--faint);
 }
 
-/* The task dialog in groups: details, subtasks, planning (hairlines between). */
-.task-group {
-  padding: 14px 0;
+.sheet .subtasks {
+  margin: 6px 0 4px;
 }
 
-.task-group:first-of-type {
-  padding-top: 0;
-}
-
-.task-group + .task-group {
+/* The deadline footer, like the card's: stays in view when the sheet scrolls. */
+.sheet__deadline {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px -20px 0;
+  padding: 11px 20px;
+  border: none;
   border-top: 1px solid var(--border);
+  border-radius: 0 0 11px 11px;
+  background: var(--card-foot);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
 }
 
-.task-group > :last-child,
-.task-group > .field-row:last-child > .field {
-  margin-bottom: 0;
+.sheet__deadline:hover {
+  color: var(--text);
 }
 
-.task-group + .modal__foot {
-  margin-top: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
+.sheet__deadline-rel {
+  margin-left: auto;
+  color: var(--faint);
+}
+
+.sheet__deadline--empty {
+  border-style: solid;
+  border-color: var(--border);
+  border-width: 1px 0 0;
+  background: var(--card-foot);
+}
+
+.sheet__deadline[data-deadline='overdue'] {
+  background: color-mix(in srgb, var(--red) 8%, var(--card-bg));
+  border-top-color: color-mix(in srgb, var(--red) 30%, transparent);
+  color: var(--red);
+}
+
+.sheet__deadline[data-deadline='soon'] {
+  background: color-mix(in srgb, var(--amber) 10%, var(--card-bg));
+  border-top-color: color-mix(in srgb, var(--amber) 30%, transparent);
+  color: var(--amber);
+}
+
+.sheet__deadline[data-deadline='overdue'] .sheet__deadline-rel,
+.sheet__deadline[data-deadline='soon'] .sheet__deadline-rel {
+  color: inherit;
+  opacity: 0.8;
 }
 
 /* ---------- course manager ---------- */
@@ -2230,6 +2374,84 @@ button {
   flex: 1;
   height: 1px;
   background: var(--border);
+}
+
+/* Quick edits on board cards: the course pill and deadline footer are buttons. */
+.card__course--button {
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.card__course--button:hover {
+  background: color-mix(in srgb, var(--course-color) 20%, transparent);
+}
+
+.card__deadline--button {
+  width: calc(100% + 24px);
+  border: none;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  cursor: pointer;
+}
+
+.card__deadline--button:hover {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.card__progress {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Hovered, the progress row offers the next open subtask to tick off. */
+.card__next {
+  flex: 1;
+  min-width: 0;
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.card:hover .card__subtasks:has(.card__next) .card__progress,
+.card__subtasks:focus-within .card__progress {
+  display: none;
+}
+
+.card:hover .card__next,
+.card__subtasks:focus-within .card__next {
+  display: flex;
+}
+
+.card__next-check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--card-bg);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.card__next-check:hover {
+  border-color: var(--status-done);
+  background: color-mix(in srgb, var(--status-done) 20%, transparent);
+}
+
+.card__next-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
 }
 
 @keyframes subtask-in {

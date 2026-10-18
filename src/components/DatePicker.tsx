@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ButtonHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icons';
 import { usePopoverAnchor } from '../lib/usePopover';
@@ -10,6 +10,8 @@ const POPOVER_WIDTH = 264;
 interface Props {
   value: string; // '' or yyyy-mm-dd
   onChange: (value: string) => void;
+  /** Draws the trigger as something else (a card's deadline footer): props for its button. */
+  trigger?: ButtonHTMLAttributes<HTMLButtonElement>;
 }
 
 function pad(n: number): string {
@@ -26,7 +28,7 @@ function fromISO(value: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export default function DatePicker({ value, onChange }: Props) {
+export default function DatePicker({ value, onChange, trigger }: Props) {
   const [open, setOpen] = useState(false);
   const [viewDate, setViewDate] = useState<Date>(() => {
     const base = fromISO(value) ?? new Date();
@@ -62,34 +64,53 @@ export default function DatePicker({ value, onChange }: Props) {
     setOpen(false);
   };
 
+  // Opens on the month of the current value (a card's picker outlives its first value).
+  const toggle = () => {
+    if (!open) {
+      const base = fromISO(value) ?? new Date();
+      setViewDate(new Date(base.getFullYear(), base.getMonth(), 1));
+    }
+    setOpen((o) => !o);
+  };
+
   const goToday = () => {
     const now = new Date();
     setViewDate(new Date(now.getFullYear(), now.getMonth(), 1));
   };
 
   return (
-    <div className="datepicker">
-      <div className="datepicker__field">
+    <div className={`datepicker${trigger ? ' datepicker--custom' : ''}`}>
+      {trigger ? (
         <button
+          {...trigger}
           type="button"
           ref={triggerRef}
-          className={`datepicker__trigger${value ? '' : ' datepicker__trigger--empty'}`}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <Icon name="calendar" size={15} />
-          <span>{value ? formatDeadlineLong(value) : 'Pick a date'}</span>
-        </button>
-        {value && (
+          aria-expanded={open}
+          onClick={toggle}
+        />
+      ) : (
+        <div className="datepicker__field">
           <button
             type="button"
-            className="datepicker__clear"
-            onClick={() => onChange('')}
-            aria-label="Clear date"
+            ref={triggerRef}
+            className={`datepicker__trigger${value ? '' : ' datepicker__trigger--empty'}`}
+            onClick={toggle}
           >
-            <Icon name="x" size={13} />
+            <Icon name="calendar" size={15} />
+            <span>{value ? formatDeadlineLong(value) : 'Pick a date'}</span>
           </button>
-        )}
-      </div>
+          {value && (
+            <button
+              type="button"
+              className="datepicker__clear"
+              onClick={() => onChange('')}
+              aria-label="Clear date"
+            >
+              <Icon name="x" size={13} />
+            </button>
+          )}
+        </div>
+      )}
 
       {open &&
         createPortal(
