@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import type { AppData, Course, Semester, Status, Task, View } from '../types';
+import type { AppData, Course, Lecture, LectureKind, Semester, Status, Task, View } from '../types';
 import { nextCourseColor, uid } from '../seed';
 import { fireConfettiAtCard } from '../lib/confetti';
 import Board from './Board';
@@ -36,6 +36,7 @@ import {
   notifyTaskCreated,
   notifyUndo,
   nudgeDeadlines,
+  nudgeSession,
   openJobs,
   setJobState,
   startJob,
@@ -47,9 +48,27 @@ import {
   type UndoNotice,
 } from '../jobs';
 import { applyDelta, diffAppData } from '../lib/sync';
-import { inDays } from '../lib/dateParse';
+import { inDays, toLocalISO } from '../lib/dateParse';
 import { deadlineState } from '../lib/dates';
 import { wakeAudio } from '../lib/chime';
+import {
+  changeOccurrence,
+  KIND_LABELS,
+  newLecture,
+  occurrenceName,
+  occurrenceShortName,
+  occurrencesIn,
+  removeLectures,
+  saveSingleEvent,
+  splitLecture,
+  type LecturePatch,
+  type Occurrence,
+  type OccurrenceValues,
+  type Timetable,
+} from '../lib/timetable';
+import type { SemesterPatch } from './SettingsDialog';
+import type { SessionTarget } from './SessionPopover';
+const SessionPopover = lazy(() => import('./SessionPopover'));
 
 /** Import maps `course: db` onto an existing course from word starts and initials, not looser guesses. */
 const FUZZY_COURSE_MIN_SCORE = 65;
@@ -69,6 +88,20 @@ function titles(tasks: Task[]): string {
 /** Once a day per account, after unlocking, the island lists the red (overdue) and orange (due soon) cards. */
 const NUDGE_KEY = 'study-kanban.nudge.';
 const NUDGE_DELAY_MS = 1500;
+
+/** The island nudges this long before a session starts (while the app is open). */
+const SESSION_NUDGE_MS = 30 * 60_000;
+/** Occurrence keys already nudged, per account in sessionStorage (ids only), so a reload does not repeat them. */
+const SESSION_NUDGED_KEY = 'study-kanban.sessionNudges.';
+
+function readNudged(user: string): string[] {
+  try {
+    const list = JSON.parse(sessionStorage.getItem(SESSION_NUDGED_KEY + user) ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Why the server state was not merged automatically:
@@ -178,6 +211,8 @@ export default function Workspace({
   const [guideOpen, setGuideOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  /** The session (or new event) whose popover is open, and what it is anchored to. */
+  const [sessionPop, setSessionPop] = useState<{ target: SessionTarget; anchor: HTMLElement } | null>(null);
 
   // Background jobs (the search bar's island) belong to the unlocked account; before paint so none flash from another.
   useLayoutEffect(() => {
@@ -210,6 +245,15 @@ export default function Workspace({
   );
 
   const links = useMemo(() => data.links ?? [], [data.links]);
+
+  const timetable: Timetable = useMemo(
+    () => ({
+      semester: activeSemester,
+      lectures: (data.lectures ?? []).filter((l) => l.semesterId === activeSemester?.id),
+      changes: data.lectureChanges ?? [],
+    }),
+    [data.lectures, data.lectureChanges, activeSemester]
+  );
 
   // --- task operations ---
 
@@ -310,6 +354,51 @@ export default function Workspace({
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account.username]);
+
+  // The next session, 30 min ahead: checks at the next nudge time, and at least every minute.
+  const nudgedRef = useRef(new Set<string>());
+  useEffect(() => {
+    const user = account.username;
+    for (const key of readNudged(user)) nudgedRef.current.add(key);
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      const now = Date.now();
+      const today = toLocalISO(new Date(now));
+      let next = Infinity;
+      for (const occ of occurrencesIn(timetable, courseById, today, today)) {
+        if (occ.cancelled) continue;
+        const startsAt = new Date(`${occ.date}T${occ.start}:00`).getTime();
+        const nudgeAt = startsAt - SESSION_NUDGE_MS;
+        if (startsAt <= now || nudgedRef.current.has(occ.key)) continue;
+        if (nudgeAt > now) {
+          next = Math.min(next, nudgeAt);
+          continue;
+        }
+        nudgedRef.current.add(occ.key);
+        try {
+          sessionStorage.setItem(SESSION_NUDGED_KEY + user, JSON.stringify([...nudgedRef.current].filter((k) => k.endsWith(today))));
+        } catch {
+          // Without storage a reload may nudge again; harmless.
+        }
+        nudgeSession({
+          key: occ.key,
+          kind: occ.lecture.kind,
+          name: occurrenceName(occ),
+          short: occurrenceShortName(occ),
+          start: occ.start,
+          end: occ.end,
+          startsAt,
+          room: occ.room,
+          plannedRoom: occ.plannedRoom,
+          note: occ.note,
+          color: occ.course?.color ?? FOCUS_PURPLE,
+        });
+      }
+      timer = setTimeout(check, Math.max(1000, Math.min(next - Date.now(), 60_000)));
+    };
+    check();
+    return () => clearTimeout(timer);
+  }, [timetable, courseById, account.username]);
 
   const importTasks = (tasks: ParsedTask[]) => {
     update((d) => {
@@ -553,12 +642,12 @@ export default function Workspace({
     if (!semester || data.semesters.length <= 1 || id === data.activeSemesterId) return;
     const courseIds = new Set(semester.courses.map((c) => c.id));
     const affected = data.tasks.filter((t) => courseIds.has(t.courseId)).length;
-    undoable((d) => ({
+    undoable((d) => removeLectures({
+      ...d,
       tasks: d.tasks.filter((t) => !courseIds.has(t.courseId)),
       semesters: d.semesters.filter((s) => s.id !== id),
       ...(d.links && { links: d.links.filter((l) => l.semesterId !== id) }),
-      activeSemesterId: d.activeSemesterId,
-    }), {
+    }, (l) => l.semesterId === id), {
       heading: `Deleted semester “${semester.name}”`,
       message: `${plural(semester.courses.length, 'course')}, ${plural(affected, 'task')}`,
     });
@@ -595,7 +684,8 @@ export default function Workspace({
     const course = semester?.courses.find((c) => c.id === courseId);
     if (!course) return;
     const affected = data.tasks.filter((t) => t.courseId === courseId).length;
-    undoable((d) => ({
+    undoable((d) => removeLectures({
+      ...d,
       tasks: d.tasks.filter((t) => t.courseId !== courseId),
       semesters: d.semesters.map((s) =>
         s.id !== semesterId ? s : { ...s, courses: s.courses.filter((c) => c.id !== courseId) }
@@ -604,11 +694,98 @@ export default function Workspace({
       ...(d.links && {
         links: d.links.map((l) => (l.courseId === courseId ? { ...l, courseId: '' } : l)),
       }),
-      activeSemesterId: d.activeSemesterId,
-    }), {
+    }, (l) => l.courseId === courseId), {
       heading: `Deleted course “${course.name}”`,
       message: affected ? `and its ${plural(affected, 'task')}` : 'It had no tasks',
     });
+  };
+
+  // --- timetable operations (lib/timetable.ts) ---
+
+  const updateSemester = (id: string, patch: SemesterPatch) =>
+    update((d) => ({ ...d, semesters: d.semesters.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
+
+  const addLecture = (semesterId: string, kind: LectureKind) => {
+    const semester = data.semesters.find((s) => s.id === semesterId);
+    if (!semester) return;
+    const lecture = newLecture(uid('lec'), semester, kind);
+    update((d) => ({ ...d, lectures: [...(d.lectures ?? []), lecture] }));
+  };
+
+  const updateLecture = (id: string, patch: Partial<Lecture>) =>
+    update((d) => ({ ...d, lectures: (d.lectures ?? []).map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
+
+  const lectureName = (l: Lecture) => occurrenceName({ lecture: l, course: courseById.get(l.courseId) });
+
+  const removeLecture = (id: string) => {
+    const lecture = (data.lectures ?? []).find((l) => l.id === id);
+    if (!lecture) return;
+    setSessionPop(null);
+    undoable((d) => removeLectures(d, (l) => l.id === id), {
+      heading: `Deleted ${KIND_LABELS[lecture.kind].toLowerCase()}`,
+      message: lectureName(lecture),
+    });
+  };
+
+  const sessionLine = (occ: Occurrence) =>
+    `${lectureName(occ.lecture)} · ${new Date(`${occ.plannedDate}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`;
+
+  /**
+   * A session's popover saved. "one": a change to this occurrence only.
+   * "future": time and room go to a new slot from this date on (the old one
+   * keeps the past weeks); cancel, move and note stay on this occurrence.
+   */
+  const changeSession = (occ: Occurrence, values: OccurrenceValues, scope: 'one' | 'future') => {
+    setSessionPop(null);
+    const { lecture, plannedDate } = occ;
+    if (scope === 'future') {
+      const patch: LecturePatch = {};
+      if (values.start !== lecture.start) patch.start = values.start;
+      if (values.end !== lecture.end) patch.end = values.end;
+      if (values.room.trim() !== lecture.room) patch.room = values.room.trim();
+      const newId = uid('lec');
+      undoable(
+        (d) => {
+          const split = splitLecture(d, lecture.id, plannedDate, patch, newId);
+          const id = split.lectures?.some((l) => l.id === newId) ? newId : lecture.id;
+          return changeOccurrence(split, id, plannedDate, { ...values, ...patch, room: patch.room ?? lecture.room });
+        },
+        { icon: 'calendar', heading: 'Changed from now on', message: sessionLine(occ) }
+      );
+      return;
+    }
+    if (values.cancelled && !occ.cancelled) {
+      undoable((d) => changeOccurrence(d, lecture.id, plannedDate, values), {
+        icon: 'x',
+        heading: 'Cancelled',
+        message: sessionLine(occ),
+      });
+      return;
+    }
+    update((d) => changeOccurrence(d, lecture.id, plannedDate, values));
+  };
+
+  /** Drops this occurrence's change: back to what the timetable says. */
+  const restoreSession = (occ: Occurrence) => {
+    setSessionPop(null);
+    undoable((d) => changeOccurrence(d, occ.lecture.id, occ.plannedDate, null), {
+      icon: 'undo',
+      heading: 'Restored the original',
+      message: sessionLine(occ),
+    });
+  };
+
+  const saveEvent = (lecture: Lecture, extra: Pick<OccurrenceValues, 'cancelled' | 'note'>) => {
+    setSessionPop(null);
+    update((d) => saveSingleEvent(d, lecture, extra));
+  };
+
+  const openSession = (occ: Occurrence, anchor: HTMLElement) => setSessionPop({ target: { occ }, anchor });
+
+  /** "+ Event" on a calendar day: a draft single event that is only added on Save. */
+  const newEvent = (date: string, anchor: HTMLElement) => {
+    if (!activeSemester) return;
+    setSessionPop({ target: { draft: newLecture(uid('lec'), activeSemester, 'exam', date) }, anchor });
   };
 
   return (
@@ -621,7 +798,9 @@ export default function Workspace({
           onViewChange={setView}
           tasks={semesterTasks}
           courseById={courseById}
+          timetable={timetable}
           onOpenTask={(t) => setDialogTask(t)}
+          onOpenSession={openSession}
           onOpenMensa={searchActions.openMensa}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenSecurity={() => setSecurityOpen(true)}
@@ -679,6 +858,9 @@ export default function Workspace({
                 <CalendarView
                   tasks={semesterTasks}
                   courseById={courseById}
+                  timetable={timetable}
+                  onOpenSession={openSession}
+                  onNewEvent={newEvent}
                   onEdit={(t) => setDialogTask(t)}
                   onMoveDeadline={moveDeadline}
                   onAddTask={(deadline) => openNewTask('todo', deadline)}
@@ -734,7 +916,29 @@ export default function Workspace({
             onAddLink={addLink}
             onUpdateLink={updateLink}
             onRemoveLink={removeLink}
+            lectures={data.lectures ?? []}
+            onUpdateSemester={updateSemester}
+            onAddLecture={addLecture}
+            onUpdateLecture={updateLecture}
+            onRemoveLecture={removeLecture}
           />
+          </Suspense>
+        )}
+
+        {sessionPop && (
+          <Suspense fallback={null}>
+            <SessionPopover
+              key={'occ' in sessionPop.target ? sessionPop.target.occ.key : sessionPop.target.draft.id}
+              target={sessionPop.target}
+              anchor={sessionPop.anchor}
+              courses={activeSemesterCourses}
+              courseById={courseById}
+              onClose={() => setSessionPop(null)}
+              onSave={changeSession}
+              onRestore={restoreSession}
+              onSaveEvent={saveEvent}
+              onDelete={removeLecture}
+            />
           </Suspense>
         )}
 

@@ -1,6 +1,13 @@
 # Timetable: lectures and labs
 
-Status: planned. Decisions made 2026-10-12.
+Status: shipped (2026-10-18). Decisions made 2026-10-12.
+
+Differences from the plan below: `LectureKind` also has `exam` and `event`
+(single events: a `dates` schedule with one date; an `event` may have no
+course), every `Lecture` has a `semesterId` (so course-less events belong to a
+semester) and an optional `title`, and `lectureChanges` carry no order in
+deltas (so two devices changing different sessions never clash). "From now
+on" covers time and room; cancel, move and note are always "this one".
 
 The calendar gets course sessions (lectures and labs) next to task deadlines.
 There is no feed: the user enters the timetable by hand and enters changes

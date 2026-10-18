@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -16,6 +16,10 @@ import { sortForTable } from '../lib/sort';
 import { CardView } from './TaskCard';
 import Icon from './Icons';
 import { cardSound, primeCardSounds } from '../lib/chime';
+import { addDays, occurrencesIn, weekStart, type Occurrence, type Timetable } from '../lib/timetable';
+import { Chip, DraggableChip, type DragData } from './CalendarChip';
+import { SessionLine, SessionRow } from './Session';
+import WeekView from './WeekView';
 
 interface Props {
   tasks: Task[];
@@ -24,10 +28,22 @@ interface Props {
   onMoveDeadline: (taskId: string, deadline: string) => void;
   onAddTask: (deadline: string) => void;
   onDraggingChange?: (dragging: boolean) => void;
+  /** The active semester's timetable (lectures, labs, exams, events). */
+  timetable: Timetable;
+  onOpenSession: (occ: Occurrence, anchor: HTMLElement) => void;
+  onNewEvent: (date: string, anchor: HTMLElement) => void;
 }
 
-type DragKind = 'chip' | 'card';
-type DragData = { taskId: string; kind: DragKind };
+type Mode = 'month' | 'week';
+const MODE_KEY = 'study-kanban.calendarMode';
+
+function readMode(): Mode {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'week' ? 'week' : 'month';
+  } catch {
+    return 'month';
+  }
+}
 
 const DAY_MS = 86_400_000;
 const GRID_GAP = 7;
@@ -36,6 +52,8 @@ const CELL_PADDING = 7;
 const NUM_HEIGHT = 28;
 const ROW_GAP = 3;
 const CHIP_HEIGHT = 25;
+/** A session's compact line (.calendar__line). */
+const LINE_HEIGHT = 19;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -59,10 +77,24 @@ function relativeDay(date: Date): string {
   return days > 0 ? `in ${days} days` : `${-days} days ago`;
 }
 
-// How many chip rows (chips plus the "+N more" line) fit in a square cell.
-function rowsForCell(size: number): number {
-  const available = size - 2 * CELL_PADDING - NUM_HEIGHT;
-  return Math.max(1, Math.floor(available / (CHIP_HEIGHT + ROW_GAP)));
+// The height a square cell has for chips and lines below its day number.
+function spaceForCell(size: number): number {
+  return size - 2 * CELL_PADDING - NUM_HEIGHT;
+}
+
+/**
+ * What fits in a cell: task chips take the rows first, session lines fill
+ * what is left, and whatever does not fit is counted in "+N more" (which
+ * needs a line of its own).
+ */
+function fitCell(space: number, tasks: number, lines: number): { tasks: number; lines: number } {
+  const chip = CHIP_HEIGHT + ROW_GAP;
+  const line = LINE_HEIGHT + ROW_GAP;
+  if (tasks * chip + lines * line <= space) return { tasks, lines };
+  let left = space - line;
+  const shownTasks = Math.max(tasks ? 1 : 0, Math.min(tasks, Math.floor(left / chip)));
+  left -= shownTasks * chip;
+  return { tasks: shownTasks, lines: Math.max(0, Math.min(lines, Math.floor(left / line))) };
 }
 
 // Panel subtitle, e.g. "2 tasks due tomorrow" / "1 task was due 3 days ago".
@@ -86,6 +118,9 @@ export default function CalendarView({
   onMoveDeadline,
   onAddTask,
   onDraggingChange = () => {},
+  timetable,
+  onOpenSession,
+  onNewEvent,
 }: Props) {
   const todayKey = dateKey(startOfToday());
   const [month, setMonth] = useState(() => {
@@ -94,8 +129,18 @@ export default function CalendarView({
   });
   const [selected, setSelected] = useState(todayKey);
   const [active, setActive] = useState<DragData | null>(null);
-  const [rows, setRows] = useState(3);
+  const [space, setSpace] = useState(90);
+  const [mode, setModeState] = useState<Mode>(readMode);
   const gridRef = useRef<HTMLDivElement>(null);
+
+  const setMode = (next: Mode) => {
+    setModeState(next);
+    try {
+      localStorage.setItem(MODE_KEY, next);
+    } catch {
+      // Only a remembered preference.
+    }
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
@@ -104,12 +149,12 @@ export default function CalendarView({
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
-    const measure = () => setRows(rowsForCell((grid.clientWidth - 6 * GRID_GAP) / 7));
+    const measure = () => setSpace(spaceForCell((grid.clientWidth - 6 * GRID_GAP) / 7));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
     return () => observer.disconnect();
-  }, []);
+  }, [mode]);
 
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
 
@@ -129,12 +174,37 @@ export default function CalendarView({
   const daysInMonth = new Date(month.y, month.m + 1, 0).getDate();
   const cellCount = Math.ceil((offset + daysInMonth) / 7) * 7;
   const cells = Array.from({ length: cellCount }, (_, i) => new Date(month.y, month.m, 1 - offset + i));
+  const monday = weekStart(selected);
+
+  // Sessions in what is on screen: the month's cells, or the selected day's week.
+  const rangeFrom = mode === 'week' ? monday : dateKey(cells[0]);
+  const rangeTo = mode === 'week' ? addDays(monday, 6) : dateKey(cells[cells.length - 1]);
+  const occurrences = useMemo(
+    () => occurrencesIn(timetable, courseById, rangeFrom, rangeTo),
+    [timetable, courseById, rangeFrom, rangeTo]
+  );
+  const occsByDay = useMemo(() => {
+    const map = new Map<string, Occurrence[]>();
+    for (const o of occurrences) {
+      const list = map.get(o.date);
+      if (list) list.push(o);
+      else map.set(o.date, [o]);
+    }
+    return map;
+  }, [occurrences]);
 
   const shiftMonth = (delta: number) =>
     setMonth(({ y, m }) => {
       const d = new Date(y, m + delta, 1);
       return { y: d.getFullYear(), m: d.getMonth() };
     });
+
+  /** Arrows: a month, or in week mode a week (the selection moves along). */
+  const shift = (delta: number) => {
+    if (mode === 'month') return shiftMonth(delta);
+    const next = addDays(selected, 7 * delta);
+    pick(fromKey(next));
+  };
 
   const goToday = () => {
     const t = startOfToday();
@@ -173,6 +243,14 @@ export default function CalendarView({
 
   const selectedDate = fromKey(selected);
   const selectedTasks = tasksByDay.get(selected) ?? [];
+  const selectedSessions = occsByDay.get(selected) ?? [];
+  const weekLabel = (() => {
+    const a = fromKey(monday);
+    const b = fromKey(addDays(monday, 6));
+    const month = (d: Date) => d.toLocaleDateString(undefined, { month: 'short' });
+    const right = a.getMonth() === b.getMonth() ? `${b.getDate()}` : `${month(b)} ${b.getDate()}`;
+    return `${month(a)} ${a.getDate()} – ${right}, ${b.getFullYear()}`;
+  })();
   const activeTask = active ? byId.get(active.taskId) : undefined;
 
   return (
@@ -187,31 +265,60 @@ export default function CalendarView({
         <section className="calendar__main">
           <div className="calendar__head">
             <h2 className="calendar__month">
-              {first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+              {mode === 'week' ? weekLabel : first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
             </h2>
             <div className="calendar__nav">
+              <div className="segmented" role="radiogroup" aria-label="Calendar view">
+                {(['month', 'week'] as const).map((m) => (
+                  <button
+                    type="button"
+                    key={m}
+                    role="radio"
+                    aria-checked={mode === m}
+                    className={`segmented__item${mode === m ? ' segmented__item--active' : ''}`}
+                    onClick={() => setMode(m)}
+                  >
+                    {m === 'month' ? 'Month' : 'Week'}
+                  </button>
+                ))}
+              </div>
               <button type="button" className="btn" onClick={goToday}>
                 Today
               </button>
               <button
                 type="button"
                 className="icon-btn"
-                onClick={() => shiftMonth(-1)}
-                aria-label="Previous month"
+                onClick={() => shift(-1)}
+                aria-label={mode === 'week' ? 'Previous week' : 'Previous month'}
               >
                 <Icon name="chevron-left" />
               </button>
               <button
                 type="button"
                 className="icon-btn"
-                onClick={() => shiftMonth(1)}
-                aria-label="Next month"
+                onClick={() => shift(1)}
+                aria-label={mode === 'week' ? 'Next week' : 'Next month'}
               >
                 <Icon name="chevron-right" />
               </button>
             </div>
           </div>
 
+          {mode === 'week' ? (
+            <div className="calendar__scroll">
+              <WeekView
+                monday={monday}
+                todayKey={todayKey}
+                selected={selected}
+                tasksByDay={tasksByDay}
+                occurrences={occurrences}
+                courseById={courseById}
+                onPick={(d) => pick(fromKey(d))}
+                onEdit={onEdit}
+                onOpenSession={onOpenSession}
+              />
+            </div>
+          ) : (
           <div className="calendar__scroll">
             <div className="calendar__grid" ref={gridRef}>
               {WEEKDAYS.map((wd) => (
@@ -227,7 +334,8 @@ export default function CalendarView({
                     date={d}
                     dayKey={key}
                     tasks={tasksByDay.get(key) ?? []}
-                    rows={rows}
+                    sessions={occsByDay.get(key) ?? []}
+                    space={space}
                     courseById={courseById}
                     outside={d.getMonth() !== month.m}
                     isSelected={key === selected}
@@ -242,6 +350,7 @@ export default function CalendarView({
               })}
             </div>
           </div>
+          )}
         </section>
 
         <aside className="calendar__panel">
@@ -254,7 +363,23 @@ export default function CalendarView({
               })}
             </h2>
             <p>{daySummary(selectedTasks.length, selectedDate)}</p>
+            <button
+              type="button"
+              className="btn btn--small calendar__new-event"
+              onClick={(e) => onNewEvent(selected, e.currentTarget)}
+              title="Add an exam or event on this day"
+            >
+              <Icon name="plus" size={13} />
+              Event
+            </button>
           </div>
+          {selectedSessions.length > 0 && (
+            <div className="calendar__sessions">
+              {selectedSessions.map((o) => (
+                <SessionRow key={o.key} occ={o} onOpen={onOpenSession} />
+              ))}
+            </div>
+          )}
           {selectedTasks.map((t) => (
             <DraggableCard
               key={t.id}
@@ -284,7 +409,8 @@ interface DayCellProps {
   date: Date;
   dayKey: string;
   tasks: Task[];
-  rows: number;
+  sessions: Occurrence[];
+  space: number;
   courseById: Map<string, Course>;
   outside: boolean;
   isSelected: boolean;
@@ -297,7 +423,8 @@ function DayCell({
   date,
   dayKey,
   tasks,
-  rows,
+  sessions,
+  space,
   courseById,
   outside,
   isSelected,
@@ -306,8 +433,12 @@ function DayCell({
   onAdd,
 }: DayCellProps) {
   const { setNodeRef, isOver } = useDroppable({ id: dayKey });
-  const shown = tasks.length <= rows ? tasks : tasks.slice(0, rows - 1);
-  const hidden = tasks.length - shown.length;
+  // Exams outrank the other sessions for the lines left after the tasks.
+  const lines = [...sessions].sort((a, b) => Number(b.lecture.kind === 'exam') - Number(a.lecture.kind === 'exam'));
+  const fit = fitCell(space, tasks.length, lines.length);
+  const shown = tasks.slice(0, fit.tasks);
+  const shownLines = lines.slice(0, fit.lines).sort((a, b) => a.start.localeCompare(b.start));
+  const hidden = tasks.length - shown.length + lines.length - shownLines.length;
 
   return (
     <div
@@ -324,7 +455,9 @@ function DayCell({
           weekday: 'long',
           month: 'long',
           day: 'numeric',
-        })}, ${tasks.length} task${tasks.length === 1 ? '' : 's'}`}
+        })}, ${tasks.length} task${tasks.length === 1 ? '' : 's'}${
+          sessions.length ? `, ${sessions.length} session${sessions.length === 1 ? '' : 's'}` : ''
+        }`}
         onClick={onPick}
       />
       <span className="calendar__num">{date.getDate()}</span>
@@ -343,44 +476,11 @@ function DayCell({
       {shown.map((t) => (
         <DraggableChip key={t.id} task={t} course={courseById.get(t.courseId)} onPick={onPick} />
       ))}
+      {shownLines.map((o) => (
+        <SessionLine key={o.key} occ={o} />
+      ))}
       {hidden > 0 && <span className="calendar__more">+{hidden} more</span>}
     </div>
-  );
-}
-
-interface ChipProps {
-  task: Task;
-  course?: Course;
-  overlay?: boolean;
-}
-
-function Chip({ task, course, overlay }: ChipProps) {
-  return (
-    <span
-      className={`calendar__chip${overlay ? ' calendar__chip--overlay' : ''}`}
-      data-status={task.status}
-      style={course ? ({ '--course-color': course.color } as CSSProperties) : undefined}
-    >
-      <span className="calendar__chip-dot" />
-      <span className="calendar__chip-title">{task.title}</span>
-    </span>
-  );
-}
-
-function DraggableChip({ task, course, onPick }: ChipProps & { onPick: () => void }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({
-    id: `chip:${task.id}`,
-    data: { taskId: task.id, kind: 'chip' } satisfies DragData,
-  });
-  return (
-    <span
-      ref={setNodeRef}
-      className={`calendar__chip-slot${isDragging ? ' calendar__chip-slot--dragging' : ''}`}
-      onClick={onPick}
-      {...listeners}
-    >
-      <Chip task={task} course={course} />
-    </span>
   );
 }
 

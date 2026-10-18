@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
-import type { Course, Link, Semester } from '../types';
+import type { Course, Holiday, Lecture, LectureKind, LectureSchedule, Link, Semester } from '../types';
 import { isMoodleId, linkHref, normalizeUrl } from '../lib/links';
 import ColorPicker from './ColorPicker';
 import ImportDialog from './ImportDialog';
@@ -10,9 +10,15 @@ import Select from './Select';
 import VolumeSlider from './VolumeSlider';
 import Switch from './Switch';
 import { cardSound, getCardSounds, setCardSounds } from '../lib/chime';
+import DatePicker from './DatePicker';
+import TimeField from './TimeField';
+import { uid } from '../seed';
+import { inDays } from '../lib/dateParse';
+import { isoWeekday, isSingleKind, KIND_LABELS } from '../lib/timetable';
 
 export type NewLink = Omit<Link, 'id'>;
 export type CoursePatch = Partial<Pick<Course, 'name' | 'color' | 'moodleId' | 'tags'>>;
+export type SemesterPatch = Partial<Pick<Semester, 'start' | 'end' | 'holidays'>>;
 
 interface Props {
   semesters: Semester[];
@@ -36,6 +42,11 @@ interface Props {
   onAddLink: (link: NewLink) => void;
   onUpdateLink: (id: string, patch: Partial<NewLink>) => void;
   onRemoveLink: (id: string) => void;
+  lectures: Lecture[];
+  onUpdateSemester: (id: string, patch: SemesterPatch) => void;
+  onAddLecture: (semesterId: string, kind: LectureKind) => void;
+  onUpdateLecture: (id: string, patch: Partial<Lecture>) => void;
+  onRemoveLecture: (id: string) => void;
 }
 
 /** Sidebar selection: 'general', 'global', 'tasks', or a semester id. */
@@ -54,6 +65,8 @@ export default function SettingsDialog(props: Props) {
   const { semesters, activeSemesterId, links, onClose } = props;
   const [pane, setPane] = useState<Pane>('general');
   const [newSemesterName, setNewSemesterName] = useState('');
+  /** Which half of a semester's pane is shown. */
+  const [semesterTab, setSemesterTab] = useState<'courses' | 'timetable'>('courses');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -165,7 +178,27 @@ export default function SettingsDialog(props: Props) {
               <AddLink semesterId="" courses={[]} onAdd={props.onAddLink} />
             </>
           ) : semester ? (
-            <SemesterPane key={semester.id} semester={semester} {...props} />
+            <>
+              <div className="segmented linkman__tabs" role="tablist" aria-label="Semester settings">
+                {(['courses', 'timetable'] as const).map((tab) => (
+                  <button
+                    type="button"
+                    key={tab}
+                    role="tab"
+                    aria-selected={semesterTab === tab}
+                    className={`segmented__item${semesterTab === tab ? ' segmented__item--active' : ''}`}
+                    onClick={() => setSemesterTab(tab)}
+                  >
+                    {tab === 'courses' ? 'Courses & links' : 'Timetable'}
+                  </button>
+                ))}
+              </div>
+              {semesterTab === 'courses' ? (
+                <SemesterPane key={semester.id} semester={semester} {...props} />
+              ) : (
+                <TimetablePane key={semester.id} semester={semester} {...props} />
+              )}
+            </>
           ) : null}
         </section>
       </div>
@@ -548,6 +581,263 @@ function GeneralPane({ theme, onToggleTheme, onLock }: Props) {
           </button>
         </li>
       </ul>
+    </>
+  );
+}
+
+const WEEKDAY_OPTIONS = Array.from({ length: 7 }, (_, i) => ({
+  value: String(i + 1),
+  label: new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'long' }),
+}));
+
+const SCHEDULE_OPTIONS = [
+  { value: 'weekly-1', label: 'Weekly' },
+  { value: 'weekly-2', label: 'Every 2 weeks' },
+  { value: 'dates', label: 'On dates' },
+];
+
+const kindOptions = (kinds: LectureKind[]) => kinds.map((k) => ({ value: k, label: KIND_LABELS[k] }));
+
+const scheduleValue = (s: LectureSchedule) => (s.type === 'dates' ? 'dates' : `weekly-${s.everyWeeks}`);
+
+/** A semester's timetable: lecture period, holidays, weekly slots, exams and events. */
+function TimetablePane(props: Props & { semester: Semester }) {
+  const { semester, lectures, onUpdateSemester, onAddLecture, onUpdateLecture, onRemoveLecture } = props;
+  const own = lectures.filter((l) => l.semesterId === semester.id);
+  const recurring = own.filter((l) => !isSingleKind(l.kind));
+  const single = own.filter((l) => isSingleKind(l.kind));
+  const holidays = semester.holidays ?? [];
+  const noCourses = semester.courses.length === 0;
+
+  const setHoliday = (id: string, patch: Partial<Holiday>) =>
+    onUpdateSemester(semester.id, {
+      holidays: holidays.map((h) => {
+        if (h.id !== id) return h;
+        const next = { ...h, ...patch };
+        // A range never ends before it starts.
+        if (patch.start && (!next.end || next.end < patch.start)) next.end = patch.start;
+        if (patch.end && next.start > patch.end) next.start = patch.end;
+        return next;
+      }),
+    });
+
+  const setSchedule = (l: Lecture, value: string) => {
+    if (value === scheduleValue(l.schedule)) return;
+    if (value === 'dates') {
+      onUpdateLecture(l.id, { schedule: { type: 'dates', dates: l.schedule.type === 'weekly' ? [] : l.schedule.dates } });
+      return;
+    }
+    const everyWeeks = value === 'weekly-2' ? 2 : 1;
+    if (l.schedule.type === 'weekly') {
+      onUpdateLecture(l.id, { schedule: { ...l.schedule, everyWeeks } });
+    } else {
+      const from = l.schedule.dates[0] || semester.start || inDays(0);
+      onUpdateLecture(l.id, { schedule: { type: 'weekly', weekday: isoWeekday(from), everyWeeks, from } });
+    }
+  };
+
+  const times = (l: Lecture) => (
+    <span className="timetable__times">
+      <TimeField value={l.start} label="Start" onChange={(start) => onUpdateLecture(l.id, { start })} />
+      <span className="session-pop__dash">–</span>
+      <TimeField value={l.end} label="End" onChange={(end) => onUpdateLecture(l.id, { end })} />
+    </span>
+  );
+
+  const remove = (l: Lecture) => (
+    <button type="button" className="icon-btn icon-btn--danger" onClick={() => onRemoveLecture(l.id)} aria-label="Remove">
+      <Icon name="trash" size={13} />
+    </button>
+  );
+
+  return (
+    <>
+      <p className="linkman__group-title">Lecture period</p>
+      <ul className="linkman__list">
+        <li className="linkman__row linkman__row--action">
+          <span>
+            Lectures run
+            <small>Weekly sessions end with it unless they say otherwise</small>
+          </span>
+          <span className="timetable__range">
+            <DatePicker value={semester.start ?? ''} placeholder="First day" onChange={(start) => onUpdateSemester(semester.id, { start: start || undefined })} />
+            <DatePicker value={semester.end ?? ''} placeholder="Last day" onChange={(end) => onUpdateSemester(semester.id, { end: end || undefined })} />
+          </span>
+        </li>
+      </ul>
+
+      <p className="linkman__group-title">Holidays</p>
+      <p className="linkman__hint">No session shows on these days.</p>
+      <ul className="linkman__list">
+        {holidays.map((h) => (
+          <li key={h.id} className="linkman__row">
+            <div className="linkman__row-top timetable__row">
+              <input
+                className="linkman__input linkman__input--title"
+                value={h.name}
+                placeholder="Name, e.g. Christmas break"
+                onChange={(e) => setHoliday(h.id, { name: e.target.value })}
+                aria-label="Holiday name"
+              />
+              <DatePicker value={h.start} placeholder="From" clearable={false} onChange={(start) => start && setHoliday(h.id, { start })} />
+              <DatePicker value={h.end} placeholder="Until" clearable={false} onChange={(end) => end && setHoliday(h.id, { end })} />
+              <button
+                type="button"
+                className="icon-btn icon-btn--danger"
+                onClick={() => onUpdateSemester(semester.id, { holidays: holidays.filter((x) => x.id !== h.id) })}
+                aria-label="Remove holiday"
+              >
+                <Icon name="trash" size={13} />
+              </button>
+            </div>
+          </li>
+        ))}
+        {holidays.length === 0 && <li className="linkman__empty">No holidays.</li>}
+      </ul>
+      <div className="timetable__adds">
+        <button
+          type="button"
+          className="btn btn--medium"
+          onClick={() => {
+            const day = inDays(0);
+            onUpdateSemester(semester.id, { holidays: [...holidays, { id: uid('hol'), name: '', start: day, end: day }] });
+          }}
+        >
+          <Icon name="plus" size={14} />
+          Add holiday
+        </button>
+      </div>
+
+      <p className="linkman__group-title">Lectures and labs</p>
+      {noCourses && <p className="linkman__hint">Add a course first: sessions belong to a course.</p>}
+      <ul className="linkman__list">
+        {recurring.map((l) => {
+          const s = l.schedule;
+          return (
+            <li key={l.id} className="linkman__row">
+              <div className="linkman__row-top timetable__row">
+                <Select
+                  compact
+                  value={l.courseId}
+                  options={semester.courses.map((c) => ({ value: c.id, label: c.name, color: c.color }))}
+                  onChange={(courseId) => onUpdateLecture(l.id, { courseId })}
+                />
+                <Select compact value={l.kind} options={kindOptions(['lecture', 'lab'])} onChange={(kind) => onUpdateLecture(l.id, { kind: kind as LectureKind })} />
+                <input
+                  className="linkman__input timetable__room"
+                  value={l.room}
+                  placeholder="Room"
+                  onChange={(e) => onUpdateLecture(l.id, { room: e.target.value })}
+                  aria-label="Room"
+                />
+                {remove(l)}
+              </div>
+              <div className="linkman__row-bottom timetable__row">
+                {times(l)}
+                <Select compact value={scheduleValue(s)} options={SCHEDULE_OPTIONS} onChange={(v) => setSchedule(l, v)} />
+                {s.type === 'weekly' ? (
+                  <>
+                    <Select
+                      compact
+                      value={String(s.weekday)}
+                      options={WEEKDAY_OPTIONS}
+                      onChange={(v) => onUpdateLecture(l.id, { schedule: { ...s, weekday: Number(v) as typeof s.weekday } })}
+                    />
+                    <DatePicker value={s.from} placeholder="From" clearable={false} onChange={(from) => from && onUpdateLecture(l.id, { schedule: { ...s, from } })} />
+                    <DatePicker
+                      value={s.until ?? ''}
+                      placeholder={semester.end ? 'Until semester end' : 'Until'}
+                      onChange={(until) => onUpdateLecture(l.id, { schedule: { ...s, until: until || undefined } })}
+                    />
+                  </>
+                ) : (
+                  <span className="timetable__dates">
+                    {s.dates.map((d) => (
+                      <span key={d} className="timetable__date">
+                        {new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                        <button
+                          type="button"
+                          onClick={() => onUpdateLecture(l.id, { schedule: { type: 'dates', dates: s.dates.filter((x) => x !== d) } })}
+                          aria-label={`Remove ${d}`}
+                        >
+                          <Icon name="x" size={11} />
+                        </button>
+                      </span>
+                    ))}
+                    <DatePicker
+                      value=""
+                      placeholder="Add date"
+                      onChange={(d) => d && !s.dates.includes(d) && onUpdateLecture(l.id, { schedule: { type: 'dates', dates: [...s.dates, d].sort() } })}
+                    />
+                  </span>
+                )}
+              </div>
+            </li>
+          );
+        })}
+        {recurring.length === 0 && <li className="linkman__empty">No lectures or labs yet.</li>}
+      </ul>
+      <div className="timetable__adds">
+        <button type="button" className="btn btn--medium" disabled={noCourses} onClick={() => onAddLecture(semester.id, 'lecture')}>
+          <Icon name="plus" size={14} />
+          Add lecture
+        </button>
+        <button type="button" className="btn btn--medium" disabled={noCourses} onClick={() => onAddLecture(semester.id, 'lab')}>
+          <Icon name="plus" size={14} />
+          Add lab
+        </button>
+      </div>
+
+      <p className="linkman__group-title">Exams and events</p>
+      <p className="linkman__hint">Single dates, also after the lecture period. You can add them from the calendar too.</p>
+      <ul className="linkman__list">
+        {single.map((l) => {
+          const date = l.schedule.type === 'dates' ? l.schedule.dates[0] ?? '' : '';
+          return (
+            <li key={l.id} className="linkman__row">
+              <div className="linkman__row-top timetable__row">
+                <Select compact value={l.kind} options={kindOptions(['exam', 'event'])} onChange={(kind) => onUpdateLecture(l.id, { kind: kind as LectureKind })} />
+                <Select
+                  compact
+                  value={l.courseId}
+                  options={courseOptions(semester.courses)}
+                  onChange={(courseId) => onUpdateLecture(l.id, { courseId })}
+                />
+                <input
+                  className="linkman__input linkman__input--title"
+                  value={l.title ?? ''}
+                  placeholder={semester.courses.find((c) => c.id === l.courseId)?.name ?? 'Title'}
+                  onChange={(e) => onUpdateLecture(l.id, { title: e.target.value || undefined })}
+                  aria-label="Title"
+                />
+                {remove(l)}
+              </div>
+              <div className="linkman__row-bottom timetable__row">
+                <DatePicker value={date} clearable={false} onChange={(d) => d && onUpdateLecture(l.id, { schedule: { type: 'dates', dates: [d] } })} />
+                {times(l)}
+                <input
+                  className="linkman__input timetable__room"
+                  value={l.room}
+                  placeholder="Room"
+                  onChange={(e) => onUpdateLecture(l.id, { room: e.target.value })}
+                  aria-label="Room"
+                />
+              </div>
+            </li>
+          );
+        })}
+        {single.length === 0 && <li className="linkman__empty">No exams or events yet.</li>}
+      </ul>
+      <div className="timetable__adds">
+        <button type="button" className="btn btn--medium" onClick={() => onAddLecture(semester.id, 'exam')}>
+          <Icon name="plus" size={14} />
+          Add exam
+        </button>
+        <button type="button" className="btn btn--medium" onClick={() => onAddLecture(semester.id, 'event')}>
+          <Icon name="plus" size={14} />
+          Add event
+        </button>
+      </div>
     </>
   );
 }

@@ -50,16 +50,29 @@ accounts are device profiles and nothing is sent anywhere.
 ## Features
 
 - Kanban view with drag & drop and animated card movement
-- Airtable-style layout: collapsible sidebar with an Agenda (overdue, due
-  today and Doing Today tasks) and today's Mensa menu, dark/light theme
+- Airtable-style layout: collapsible sidebar with an Agenda (today's or the
+  next day's sessions, exams in the next two weeks, overdue, due today and
+  Doing Today tasks) and today's Mensa menu, dark/light theme
 - Finder-style search bar (top centre, `/` or Ctrl/Cmd+K) that finds links,
   courses, tasks and Mensa dishes and also runs actions, with inline chips,
   suggestions and quick answers; see [Search bar](#search-bar). Courses,
   semesters, links and Moodle ids are managed in one settings-style dialog: a
   course just gets a Moodle id (the title is the course name), plain links are
   global or per semester, tags act as aliases. All of it lives in the encrypted vault
-- Calendar view (tasks by deadline) and Mensa view (HTWG canteen menu from a
-  cached feed proxy, with diet icons and prices)
+- Calendar view with Month and Week modes: tasks by deadline (drag a chip to
+  move it), plus the timetable. The week mode is a time grid (Mon–Fri, widened
+  when something falls on a weekend) with tasks as all-day chips on top; the
+  month grid shows sessions as compact lines below the task chips
+- Timetable, entered by hand per semester in Settings → semester → Timetable:
+  lecture period, holidays (they hide every session on their days), weekly or
+  biweekly lectures and labs (or irregular dates), and single exams and events
+  (also from the calendar's "+ Event"). Click a session to cancel it, move it,
+  change its time, room or note — for this one, or (time and room) from now on,
+  which splits the slot so past weeks keep theirs. Changes show as struck
+  through, `14:15 (+15)` and `F 033 (was A 101)`. While the app is open, the
+  island nudges 30 minutes before the next session
+- Mensa view (HTWG canteen menu from a cached feed proxy, with diet icons and
+  prices)
 - Task fields: title, description, deadline, status, course (optional); descriptions
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber

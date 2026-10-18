@@ -1,4 +1,4 @@
-import type { AppData, Link, Semester, Task } from '../types';
+import type { AppData, Lecture, LectureChange, Link, Semester, Task } from '../types';
 
 /**
  * Delta sync between the last-synced state (base) and the current state.
@@ -22,6 +22,10 @@ export interface VaultDelta {
   semesterOrder?: string[];
   links?: EntityChanges<Link>;
   linkOrder?: string[];
+  lectures?: EntityChanges<Lecture>;
+  lectureOrder?: string[];
+  /** Unordered: no order field, so two devices changing different sessions never clash. */
+  lectureChanges?: EntityChanges<LectureChange>;
   activeSemesterId?: string;
 }
 
@@ -78,10 +82,21 @@ export function diffAppData(base: AppData, next: AppData): VaultDelta | null {
   }
   if (links.orderChanged) delta.linkOrder = (next.links ?? []).map((l) => l.id);
 
+  const lectures = diffEntities(base.lectures ?? [], next.lectures ?? []);
+  if (lectures.changes.added || lectures.changes.updated || lectures.changes.removed) {
+    delta.lectures = lectures.changes;
+  }
+  if (lectures.orderChanged) delta.lectureOrder = (next.lectures ?? []).map((l) => l.id);
+
+  const changes = diffEntities(base.lectureChanges ?? [], next.lectureChanges ?? []);
+  if (changes.changes.added || changes.changes.updated || changes.changes.removed) {
+    delta.lectureChanges = changes.changes;
+  }
+
   if (base.activeSemesterId !== next.activeSemesterId) {
     delta.activeSemesterId = next.activeSemesterId;
   }
-  // `links: []` vs. absent is not a change worth a history entry.
+  // `links: []` (or `lectures: []`) vs. absent is not a change worth a history entry.
   return Object.keys(delta).length > 0 ? delta : null;
 }
 
@@ -117,6 +132,12 @@ export function applyDelta(data: AppData, delta: VaultDelta): AppData {
   if (data.links || delta.links || delta.linkOrder) {
     next.links = applyEntities(data.links ?? [], delta.links, delta.linkOrder);
   }
+  if (data.lectures || delta.lectures || delta.lectureOrder) {
+    next.lectures = applyEntities(data.lectures ?? [], delta.lectures, delta.lectureOrder);
+  }
+  if (data.lectureChanges || delta.lectureChanges) {
+    next.lectureChanges = applyEntities(data.lectureChanges ?? [], delta.lectureChanges, undefined);
+  }
   return next;
 }
 
@@ -141,6 +162,13 @@ export function touchedKeys(delta: VaultDelta): Set<string> {
   for (const link of delta.links?.updated ?? []) keys.add(`link:${link.id}`);
   for (const id of delta.links?.removed ?? []) keys.add(`link:${id}`);
   if (delta.linkOrder) keys.add('linkOrder');
+  for (const lecture of delta.lectures?.added ?? []) keys.add(`lecture:${lecture.id}`);
+  for (const lecture of delta.lectures?.updated ?? []) keys.add(`lecture:${lecture.id}`);
+  for (const id of delta.lectures?.removed ?? []) keys.add(`lecture:${id}`);
+  for (const change of delta.lectureChanges?.added ?? []) keys.add(`lectureChange:${change.id}`);
+  for (const change of delta.lectureChanges?.updated ?? []) keys.add(`lectureChange:${change.id}`);
+  for (const id of delta.lectureChanges?.removed ?? []) keys.add(`lectureChange:${id}`);
+  if (delta.lectureOrder) keys.add('lectureOrder');
   if (delta.taskOrder) keys.add('taskOrder');
   if (delta.semesterOrder) keys.add('semesterOrder');
   if (delta.activeSemesterId !== undefined) keys.add('activeSemesterId');
@@ -165,7 +193,7 @@ export function overlaps(a: VaultDelta | null, b: VaultDelta[]): boolean {
 export function changeCount(delta: VaultDelta): number {
   if (delta.snapshot) return 0;
   const count = (c?: EntityChanges<{ id: string }>) => (c?.added?.length ?? 0) + (c?.updated?.length ?? 0) + (c?.removed?.length ?? 0);
-  return count(delta.tasks) + count(delta.semesters) + count(delta.links);
+  return count(delta.tasks) + count(delta.semesters) + count(delta.links) + count(delta.lectures) + count(delta.lectureChanges);
 }
 
 /** Short human-readable summary of a delta, for debug logging. */
@@ -200,6 +228,8 @@ export function summarizeDelta(delta: VaultDelta): string {
   }
   if (delta.semesterOrder) parts.push('semesterOrder');
   if (delta.links || delta.linkOrder) parts.push('links');
+  if (delta.lectures || delta.lectureOrder) parts.push('lectures');
+  if (delta.lectureChanges) parts.push('lectureChanges');
   if (delta.activeSemesterId !== undefined) parts.push(`active=${delta.activeSemesterId}`);
   return `delta{${parts.join(', ')}}`;
 }
@@ -220,6 +250,11 @@ export function describeDelta(delta: VaultDelta): string {
   if (tasks?.removed?.length) parts.push(`Deleted ${plural(tasks.removed.length, 'task')}`);
   if (delta.semesters || delta.semesterOrder) parts.push('Changed semesters or courses');
   if (delta.links || delta.linkOrder) parts.push('Changed links');
+  if (delta.lectures || delta.lectureOrder) parts.push('Changed timetable');
+  if (delta.lectureChanges) {
+    const cancelled = (delta.lectureChanges?.added ?? []).concat(delta.lectureChanges?.updated ?? []).some((c) => c.cancelled);
+    parts.push(cancelled ? 'Cancelled a session' : 'Changed sessions');
+  }
   if (delta.activeSemesterId !== undefined) parts.push('Switched semester');
   if (parts.length === 0 && delta.taskOrder) parts.push('Reordered tasks');
   return parts.join(' · ') || 'No visible changes';

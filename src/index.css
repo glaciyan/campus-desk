@@ -2092,6 +2092,663 @@ button {
   }
 }
 
+/* ---------- segmented control (calendar mode, settings tabs, popover scope) ---------- */
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--hover);
+}
+
+.segmented__item {
+  padding: 4px 11px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.segmented__item:hover {
+  color: var(--text);
+}
+
+.segmented__item--active {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
+}
+
+.linkman__tabs {
+  margin: 12px 10px 0;
+}
+
+/* ---------- sessions (timetable): shared change markers ---------- */
+
+/* What changed (time, room) stands out; a cancelled session is struck through. */
+.session__changed {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.session__was {
+  color: var(--faint);
+}
+
+.session--cancelled,
+.session--cancelled .session__changed {
+  color: var(--faint);
+}
+
+.session--cancelled .session-row__name,
+.session--cancelled .session__time,
+.session--cancelled .week__session-name,
+.session--cancelled .calendar__line-name,
+.session--cancelled .calendar__line-time,
+.session--cancelled .today__text {
+  text-decoration: line-through;
+}
+
+.session__kind {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: 1px;
+  background: color-mix(in srgb, var(--course-color) 22%, transparent);
+  color: var(--text);
+}
+
+.session__kind[data-kind='exam'] {
+  background: var(--red);
+  color: #fff;
+}
+
+.session__note {
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* Month grid: one compact line per session, under the task chips. */
+.calendar__line {
+  position: relative;
+  pointer-events: none;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 8px;
+  height: 19px;
+  font-size: 12.5px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.calendar__line-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar__line-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.calendar__line[data-kind='exam'] {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+
+.calendar__line[data-kind='exam'] .calendar__line-name {
+  color: var(--red);
+}
+
+/* Day panel: sessions above the task cards, "+ Event" beside the heading. */
+.calendar__panel-head {
+  position: relative;
+  padding-right: 76px;
+}
+
+.calendar__new-event {
+  position: absolute;
+  top: 2px;
+  right: 0;
+}
+
+.calendar__sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.session-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  color: var(--text);
+}
+
+.session-row:hover {
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--border-strong);
+}
+
+.session-row[data-kind='exam'] {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.session-row__bar {
+  flex: none;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--course-color);
+}
+
+.session-row__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.session-row__top {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-row__prefix {
+  margin-right: 5px;
+}
+
+.session-row__name {
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ---------- calendar: week mode ---------- */
+
+/* Hour height mirrors HOUR_PX in WeekView.tsx. */
+.week__grid {
+  min-width: calc(56px + var(--week-days) * 118px);
+  display: grid;
+  grid-template-columns: 56px repeat(var(--week-days), minmax(0, 1fr));
+  column-gap: 6px;
+}
+
+.week__corner {
+  grid-column: 1;
+}
+
+.week__day {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px 8px;
+  border: none;
+  background: none;
+  text-align: left;
+  color: var(--muted);
+}
+
+.week__weekday {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--faint);
+}
+
+.week__num {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.week__day--selected .week__num {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.week__day--today .week__num {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.week__allday-label {
+  align-self: start;
+  padding-top: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--faint);
+  text-align: right;
+  padding-right: 6px;
+}
+
+.week__allday {
+  min-height: 36px;
+  margin-bottom: 8px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.week__allday--selected {
+  border-color: var(--focus-border);
+}
+
+.week__allday--over {
+  background: var(--hover);
+  border-color: var(--focus-border);
+}
+
+.week__allday .calendar__chip {
+  font-size: 12.5px;
+  padding: 2px 7px;
+}
+
+.week__hours {
+  position: relative;
+  grid-column: 1;
+}
+
+.week__hour-label {
+  position: absolute;
+  right: 6px;
+  transform: translateY(-50%);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+
+.week__hour-label:first-child {
+  transform: none;
+}
+
+.week__col {
+  position: relative;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+.week__col--weekend {
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+}
+
+.week__col--selected {
+  border-color: var(--focus-border);
+}
+
+.week__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--border);
+  pointer-events: none;
+}
+
+.week__line:first-child {
+  display: none;
+}
+
+.week__now {
+  position: absolute;
+  z-index: 2;
+  left: -4px;
+  right: 0;
+  height: 2px;
+  background: var(--red);
+  pointer-events: none;
+}
+
+.week__now::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.week__session {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 3px 7px 3px 9px;
+  border: none;
+  border-left: 3px solid var(--course-color);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--course-color) 17%, var(--panel));
+  text-align: left;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+}
+
+.week__session:hover {
+  background: color-mix(in srgb, var(--course-color) 26%, var(--panel));
+}
+
+.week__session:focus-visible {
+  outline: 2px solid var(--course-color);
+  outline-offset: 1px;
+}
+
+.week__session[data-kind='exam'] {
+  box-shadow: inset 0 0 0 1.5px var(--red);
+}
+
+.week__session.session--cancelled {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--course-color) 8%, var(--panel)) 0 6px,
+    var(--panel) 6px 12px
+  );
+}
+
+.week__session-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.week__session .session__time,
+.week__session .session__room,
+.week__session .session__note {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.week__session--short .session__room,
+.week__session--short .session__note {
+  display: none;
+}
+
+/* ---------- session popover ---------- */
+
+.session-pop {
+  width: min(320px, calc(100vw - 16px));
+  padding: 14px;
+}
+
+.session-pop form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.session-pop__head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 2px;
+}
+
+.session-pop__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--course-color);
+}
+
+.session-pop__title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.session-pop__title strong {
+  font-size: 15px;
+}
+
+.session-pop__title small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.session-pop__row,
+.session-pop__field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.session-pop__row {
+  justify-content: space-between;
+}
+
+.session-pop__field > span {
+  flex: none;
+  width: 52px;
+  color: var(--muted);
+}
+
+.session-pop__control {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.session-pop__control > .datepicker,
+.session-pop__control > .select {
+  flex: 1;
+  min-width: 0;
+}
+
+.session-pop__dash {
+  color: var(--faint);
+}
+
+.timefield {
+  flex: 1;
+  width: 64px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.session-pop__scope {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--hover);
+}
+
+.session-pop__scope .segmented__item {
+  flex: 1;
+}
+
+.session-pop__hint {
+  margin: -2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.session-pop__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.session-pop__actions {
+  display: flex;
+  gap: 6px;
+}
+
+/* ---------- settings: timetable pane ---------- */
+
+.timetable__row {
+  flex-wrap: wrap;
+}
+
+.timetable__row > .select,
+.timetable__row > .datepicker {
+  flex: none;
+}
+
+.timetable__times {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.timetable__times .timefield {
+  flex: none;
+  width: 62px;
+}
+
+.timetable__room {
+  flex: 1;
+  min-width: 80px;
+}
+
+.timetable__range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.timetable__adds {
+  display: flex;
+  gap: 8px;
+  margin: 10px 4px 0;
+}
+
+.timetable__dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.timetable__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 4px 3px 9px;
+  border-radius: 7px;
+  background: var(--hover);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.timetable__date button {
+  display: flex;
+  padding: 2px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+}
+
+.timetable__date button:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+/* ---------- agenda: sessions ---------- */
+
+.today__session-dot {
+  background: var(--course-color);
+}
+
+.today__room {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.today__room.session__changed {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.today__tag[data-kind] {
+  font-variant-numeric: tabular-nums;
+}
+
+.today__tag[data-kind='exam'] {
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* ---------- island: session nudge ---------- */
+
+.island__session-meta {
+  font-size: 13px;
+  color: #a1a1a6;
+}
+
+.island__session-room--changed {
+  color: #ffb340;
+  font-weight: 600;
+}
+
 /* ---------- finder search ---------- */
 
 .finder {
@@ -4389,4 +5046,8 @@ button {
   .volume * {
     transition: none !important;
   }
+}
+
+.timetable__row .select--compact .select__trigger {
+  min-width: 112px;
 }

@@ -10,6 +10,10 @@ const POPOVER_WIDTH = 264;
 interface Props {
   value: string; // '' or yyyy-mm-dd
   onChange: (value: string) => void;
+  /** Shown while empty (default "Pick a date"). */
+  placeholder?: string;
+  /** False hides the clear buttons (a date that must be set). */
+  clearable?: boolean;
 }
 
 function pad(n: number): string {
@@ -26,7 +30,7 @@ function fromISO(value: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export default function DatePicker({ value, onChange }: Props) {
+export default function DatePicker({ value, onChange, placeholder = 'Pick a date', clearable = true }: Props) {
   const [open, setOpen] = useState(false);
   const [viewDate, setViewDate] = useState<Date>(() => {
     const base = fromISO(value) ?? new Date();
@@ -77,9 +81,9 @@ export default function DatePicker({ value, onChange }: Props) {
           onClick={() => setOpen((o) => !o)}
         >
           <Icon name="calendar" size={15} />
-          <span>{value ? formatDeadlineLong(value) : 'Pick a date'}</span>
+          <span>{value ? formatDeadlineLong(value) : placeholder}</span>
         </button>
-        {value && (
+        {value && clearable && (
           <button
             type="button"
             className="datepicker__clear"
@@ -146,16 +150,18 @@ export default function DatePicker({ value, onChange }: Props) {
               <button type="button" className="btn btn--small" onClick={goToday}>
                 Today
               </button>
-              <button
-                type="button"
-                className="btn btn--small"
-                onClick={() => {
-                  onChange('');
-                  setOpen(false);
-                }}
-              >
-                Clear
-              </button>
+              {clearable && (
+                <button
+                  type="button"
+                  className="btn btn--small"
+                  onClick={() => {
+                    onChange('');
+                    setOpen(false);
+                  }}
+                >
+                  Clear
+                </button>
+              )}
             </footer>
           </div>,
           document.body

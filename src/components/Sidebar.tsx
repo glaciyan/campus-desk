@@ -4,6 +4,7 @@ import Logo from './Logo';
 import SidebarMensa from './SidebarMensa';
 import TodayPanel from './TodayPanel';
 import { isRemoteConfigured } from '../lib/remote';
+import type { Occurrence, Timetable } from '../lib/timetable';
 
 const todayLabel = () =>
   new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -16,7 +17,9 @@ interface Props {
   /** Tasks of the active semester, for the Today panel. */
   tasks: Task[];
   courseById: Map<string, Course>;
+  timetable: Timetable;
   onOpenTask: (task: Task) => void;
+  onOpenSession: (occ: Occurrence, anchor: HTMLElement) => void;
   onOpenMensa: (date: string) => void;
   onOpenSettings: () => void;
   onOpenSecurity: () => void;
@@ -30,7 +33,9 @@ export default function Sidebar({
   onViewChange,
   tasks,
   courseById,
+  timetable,
   onOpenTask,
+  onOpenSession,
   onOpenMensa,
   onOpenSettings,
   onOpenSecurity,
@@ -89,7 +94,7 @@ export default function Sidebar({
       )}
 
       <div className="sidebar__section sidebar__section--grow">
-        <TodayPanel tasks={tasks} courseById={courseById} onOpenTask={onOpenTask} />
+        <TodayPanel tasks={tasks} courseById={courseById} timetable={timetable} onOpenTask={onOpenTask} onOpenSession={onOpenSession} />
       </div>
 
       <div className="sidebar__foot">

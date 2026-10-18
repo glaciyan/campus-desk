@@ -50,9 +50,17 @@ src/
     Workspace.tsx       the whole app UI once unlocked; ALL data mutations
                        (also builds the SearchActions the search bar calls)
     Board/Column/       kanban drag & drop (@dnd-kit), collapsible columns
-    TaskCard/CalendarView/MensaView   task + canteen rendering
+    TaskCard/CalendarView/MensaView   task + canteen rendering; CalendarView has
+                       Month and Week modes (WeekView.tsx: time grid + all-day
+                       task chips; CalendarChip.tsx: the draggable task chips)
+    Session.tsx         how a timetable occurrence shows (row, month line,
+                       changed time/room markers, kind badge)
+    SessionPopover.tsx  click a session: change this one / from now on; edits
+                       and creates single events (exams, "+ Event")
+    TimeField.tsx       HH:MM text input (no native time input)
     TaskDialog/         create & edit (custom controls only)
-    SettingsDialog      panes: General, Global links, per-semester courses/links,
+    SettingsDialog      panes: General, Global links, per-semester courses/links
+                       and Timetable (period, holidays, slots, exams/events),
                        Tasks import/export (ImportDialog is the embedded paste form)
     SecurityDialog/     account dialog: password change, lock, sign out, delete
     HistoryDialog       server version history + restore
@@ -88,6 +96,7 @@ src/
     focus.tsx           focus session on a task (countdown, mark done)
     sync.tsx            sync trouble status (App -> Workspace syncTrouble)
     overdue.tsx         the daily deadline nudge (red cards, then orange: due soon)
+    session.tsx         folded nudge 30 min before the next session (Workspace schedules it)
     index.ts            KINDS registry, kindOf
   lib/
     crypto.ts           ALL browser crypto: password -> auth key + KEK, key
@@ -106,6 +115,9 @@ src/
     exportTasks.ts      serializer producing import-compatible text
     links.ts/mensa.ts   link helpers; canteen feed client (useMensa)
     sort.ts             table ordering (open -> done -> old, by deadline)
+    timetable.ts        lectures -> occurrences for a range (schedule, semester
+                       end, holidays, changes); pure mutations (changeOccurrence,
+                       splitLecture, saveSingleEvent, removeLectures)
     dates.ts            overdue/due-soon logic
     duration.ts         timer lengths: parse ("25", "1h30", "25:00") and format
     usePopover.ts       popover anchor hook shared by all custom controls
@@ -171,6 +183,15 @@ worker/
   listens on capture phase because modals stop mousedown propagation).
   Icons are inline SVGs in `Icons.tsx`. Styling lives in `src/index.css`
   (BEM-ish classes, theming via CSS variables in `:root` / `[data-theme='dark']`).
+- **Timetable:** `AppData.lectures` (slots: weekly/biweekly or a dates list;
+  kinds lecture, lab, exam, event; each has a `semesterId`) and
+  `AppData.lectureChanges` (one per occurrence, id = `lectureId@originalDate`)
+  are top-level id-keyed arrays, never nested in `Semester`, so a session
+  change never clashes with a course edit. Changes are unordered in deltas.
+  Occurrences are computed by `lib/timetable.ts`, never stored. "From now on"
+  splits a slot (old one gets `until`, copy starts that day); ids for new
+  slots are made outside the update function so `undoable()` stays
+  deterministic. Deleting a course or semester removes its slots and changes.
 - **Data model conventions:** empty `courseId` means "no course"; `old` is the
   archive status (exempt from deadline highlighting; collapsed column by
   default; table sorting puts open tasks first, then done, then old).
