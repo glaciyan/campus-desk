@@ -63,7 +63,8 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
   const patch = (fields: Partial<Task>) => onSave({ ...task, ...fields });
 
   useLayoutEffect(() => {
-    const sheet = sheetRef.current!;
+    const sheet = sheetRef.current;
+    if (!sheet) return;
     sheet.focus();
     const from = overCard(sheet, task.id);
     if (from) sheet.animate([from, OPEN], MOTION);

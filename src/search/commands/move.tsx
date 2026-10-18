@@ -4,7 +4,7 @@ import { formatDeadline } from '../../lib/dates';
 import type { Task } from '../../types';
 import { parseDuration } from '../args';
 import type { Command, Param } from '../types';
-import { courseTag, statusDot, taskPreview } from './shared';
+import { statusDot, taskPreview, taskSuggestion } from './shared';
 import { runSlots } from './slots';
 
 /**
@@ -59,9 +59,7 @@ export const moveCommand: Command = {
       },
       suggestion(c, param) {
         if (param.kind === 'task') {
-          const task = ctx.tasks.find((t) => t.id === c.pill.id)!;
-          const due = task.deadline ? `due ${formatDeadline(task.deadline)}` : 'no deadline';
-          return { icon: statusDot(task), title: task.title, subtitle: due, meta: courseTag(ctx, task) };
+          return taskSuggestion(ctx, c, (task) => (task.deadline ? `due ${formatDeadline(task.deadline)}` : 'no deadline'));
         }
         return {
           icon: <Icon name="calendar" size={15} />,

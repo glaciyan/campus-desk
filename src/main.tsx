@@ -7,7 +7,10 @@ import './index.css';
 // Dev builds run from the Vite dev server; make that visible in the tab.
 if (import.meta.env.DEV) document.title = 'Campus Desk (DEV)';
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+if (!root) throw new Error('index.html has no #root');
+
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>

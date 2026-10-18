@@ -140,7 +140,7 @@ export function runSlots(ctx: SearchContext, at: number, spec: SlotSpec): Comman
     (override?: Candidate): Values =>
     (name) =>
       slots.pills[name] ?? (open?.param.name === name && (override || typed) ? (override ?? candidates[0])?.pill ?? null : null);
-  const problem = typed && candidates.length === 0 ? `no ${open!.param.placeholder.toLowerCase()} matches “${open!.text.trim()}”` : '';
+  const problem = open && typed && candidates.length === 0 ? `no ${open.param.placeholder.toLowerCase()} matches “${open.text.trim()}”` : '';
   const ready = (get: Values) => !problem && params.every((p) => p.optional || get(p.name));
   const runnable = (get: Values) => {
     const item = spec.preview(get, problem);

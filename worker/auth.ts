@@ -205,8 +205,9 @@ async function requireSession(request: Request, env: Env) {
   if (!token) throw new HttpError(401, 'unauthenticated');
   const hash = await sessionHash(env, token);
   const row = await env.DB.prepare(SESSION_ROW_SQL).bind(hash).first<SessionRow>();
+  if (!row) throw new HttpError(401, 'unauthenticated');
   const user = await sessionRowUser(env, hash, row, Date.now());
-  return { user, token, expiresAt: row!.expires_at };
+  return { user, token, expiresAt: row.expires_at };
 }
 
 // ---------- validation ----------
@@ -436,7 +437,9 @@ export async function changePassword(request: Request, env: Env): Promise<Respon
       authed.sessionHash
     ),
   ]);
-  return json(accountPayload((await loadUser(env, 'id', user.id))!));
+  const updated = await loadUser(env, 'id', user.id);
+  if (!updated) throw new HttpError(401, 'unauthenticated');
+  return json(accountPayload(updated));
 }
 
 /** POST /api/auth/delete { authKey } — removes the account and all its data. */

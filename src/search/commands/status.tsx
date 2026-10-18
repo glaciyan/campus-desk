@@ -1,7 +1,7 @@
 import type { IconName } from '../../components/Icons';
 import { STATUS_LABELS, type Status, type Task } from '../../types';
 import type { Command, Param } from '../types';
-import { courseTag, statusDot, taskPreview } from './shared';
+import { statusDot, taskPreview, taskSuggestion } from './shared';
 import { runSlots } from './slots';
 
 /**
@@ -57,8 +57,7 @@ function statusCommand(id: string, status: Status, aliases: string[], title: str
           };
         },
         suggestion(c) {
-          const task = ctx.tasks.find((t) => t.id === c.pill.id)!;
-          return { icon: statusDot(task), title: task.title, subtitle: STATUS_LABELS[task.status], meta: courseTag(ctx, task) };
+          return taskSuggestion(ctx, c);
         },
         suggestionTitle: (_, others) => (others ? 'Other matches' : 'Choose a task'),
       }),

@@ -75,11 +75,11 @@ export default function Board({
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
 
   const byStatus = useMemo(() => {
-    const map = new Map<Status, Task[]>();
-    for (const s of STATUSES) map.set(s, []);
+    const map = new Map<Status, Task[]>(STATUSES.map((s) => [s, []]));
     // A status this build does not know (a newer client added one) shows in
     // To do rather than crashing the board.
-    for (const t of tasks) (map.get(t.status) ?? map.get('todo')!).push(t);
+    const fallback: Task[] = map.get('todo') ?? [];
+    for (const t of tasks) (map.get(t.status) ?? fallback).push(t);
     return map;
   }, [tasks]);
 
@@ -179,7 +179,7 @@ export default function Board({
           <Column
             key={status}
             status={status}
-            tasks={byStatus.get(status)!}
+            tasks={byStatus.get(status) ?? []}
             courseById={courseById}
             isOver={overColumn === status}
             collapsed={Boolean(collapsedColumns[status])}
