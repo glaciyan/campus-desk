@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { AppData, Course, Semester, Status, Task, View } from '../types';
 import { nextCourseColor, uid } from '../seed';
 import { fireConfettiAtCard } from '../lib/confetti';
@@ -31,7 +31,8 @@ import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
 import {
   closeJobs,
-  endJob,
+  conflictJob,
+  type ConflictReason,
   FOCUS_PURPLE,
   focusJob,
   focusState,
@@ -41,11 +42,11 @@ import {
   notifyUndo,
   nudgeDeadlines,
   openJobs,
-  setJobState,
   startJob,
   syncJob,
   timerJob,
   timerState,
+  useStatusJob,
   type JobApp,
   type SyncState,
   type UndoNotice,
@@ -84,7 +85,7 @@ const BACKLOG_AFTER_DAYS = 14;
  * - integrity: server entries failed signature/decryption checks
  */
 export interface ConflictInfo {
-  reason: 'overlap' | 'rollback' | 'integrity';
+  reason: ConflictReason;
   head: ChainHead;
   theirs: AppData | null;
 }
@@ -110,15 +111,6 @@ export interface HistoryActions {
   load: (before?: number) => Promise<{ rows: HistoryRow[]; more: boolean }>;
   loadVersion: (seq: number) => Promise<AppData>;
 }
-
-const CONFLICT_TEXT: Record<ConflictInfo['reason'], string> = {
-  overlap:
-    'Some of your changes clash with changes made on another device. Your local edits are kept until you choose.',
-  rollback:
-    'The server holds an older or different version than this device last saw (restored from a backup, or tampered with). Your local copy is kept until you choose.',
-  integrity:
-    'Data on the server failed its integrity check and was ignored. Your local copy is kept; you can overwrite the server with it.',
-};
 
 interface Props {
   data: AppData;
@@ -276,22 +268,13 @@ export default function Workspace({
     setDeadlines: (ids, deadline) => setDeadlines(ids, deadline),
     pullToTodo: (ids) => pullToTodo(ids),
     retrySync: onRetrySync,
+    resolveConflict: (keep) => (keep === 'mine' ? onConflictKeepMine() : onConflictTakeTheirs()),
   };
 
-  // Sync trouble shows in the island for as long as it lasts.
-  const syncJobId = useRef<string | null>(null);
-  useEffect(() => {
-    if (!syncTrouble) {
-      if (syncJobId.current) endJob(syncJobId.current);
-      syncJobId.current = null;
-    } else if (syncJobId.current) {
-      setJobState(syncJobId.current, syncTrouble);
-    } else {
-      // Being offline must be noticed: it announces itself, then waits behind timers.
-      syncJobId.current = startJob(syncJob, syncTrouble, { ephemeral: true, show: 'announce' });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [syncTrouble?.pending, syncTrouble?.offline]);
+  // Sync trouble and conflicts show in the island for as long as they last. Being offline must be
+  // noticed: it announces itself, then waits behind timers.
+  useStatusJob(syncJob, syncTrouble, { ephemeral: true, show: 'announce' });
+  useStatusJob(conflictJob, conflict && { reason: conflict.reason, canLoadTheirs: conflict.theirs !== null }, { ephemeral: true, show: 'announce' });
 
   // The daily deadline nudge (red cards, then orange ones), a moment after unlocking.
   useEffect(() => {
@@ -697,20 +680,6 @@ export default function Workspace({
               />
             }
           />
-          {conflict && (
-            <div className="conflictbar" role="alert">
-              <span className="conflictbar__text">{CONFLICT_TEXT[conflict.reason]}</span>
-              {conflict.theirs && (
-                <button type="button" className="btn btn--small" onClick={onConflictTakeTheirs}>
-                  Load server version
-                </button>
-              )}
-              <button type="button" className="btn btn--small btn--primary" onClick={onConflictKeepMine}>
-                {conflict.reason === 'overlap' ? 'Keep my changes' : 'Keep my copy'}
-              </button>
-            </div>
-          )}
-
           <main className="app__main">
             {view === 'kanban' ? (
               <Board

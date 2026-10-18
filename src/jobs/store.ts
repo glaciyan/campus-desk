@@ -1,4 +1,4 @@
-import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import type { Sound } from '../lib/chime';
 import { uid } from '../seed';
 import type { Course, Task } from '../types';
@@ -106,6 +106,8 @@ export interface JobApp {
   pullToTodo: (ids: string[]) => void;
   /** Pushes unsynced edits now. */
   retrySync: () => void;
+  /** Settles a sync conflict: keep this device's copy or load the server's. */
+  resolveConflict: (keep: 'mine' | 'theirs') => void;
 }
 
 export const JobAppContext = createContext<JobApp | null>(null);
@@ -235,6 +237,22 @@ export function startJob<S>(kind: JobKind<S>, state: S, { replace = false, show 
   }
   commit([...jobs.filter((j) => !replace || j.kind !== kind.id), job]);
   return id;
+}
+
+/**
+ * Keeps one job of `kind` running for as long as `state` is not null (a status the app
+ * reports, like sync trouble); changes to `state` update it. `state` must be plain data.
+ */
+export function useStatusJob<S>(kind: JobKind<S>, state: S | null, options: StartOptions) {
+  const id = useRef<string | null>(null);
+  useEffect(() => {
+    if (state === null) {
+      if (id.current) endJob(id.current);
+      id.current = null;
+    } else if (id.current) setJobState(id.current, state);
+    else id.current = startJob(kind, state, options);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(state)]);
 }
 
 /** Shows the job in the expanded island (it stays: the user asked), or folds it (null). */

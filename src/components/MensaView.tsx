@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { DietKey, MensaDay, MensaDish, MensaMenu } from '../../shared/mensa';
+import { ISLAND, notify } from '../jobs';
 import { berlinToday, useMensa } from '../lib/mensa';
 import DietIcon, { DIET_ORDER } from './DietIcon';
 import Icon from './Icons';
@@ -31,6 +32,9 @@ function longDate(date: string): string {
     month: 'long',
   });
 }
+
+/** How long the "feed unreachable" notice stays in the island. */
+const STALE_NOTICE_MS = 6000;
 
 const euro = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
 
@@ -100,6 +104,12 @@ function MensaMenuView({
   const today = berlinToday();
   const day = byDate.get(date);
 
+  useEffect(() => {
+    if (!menu.stale) return;
+    const saved = new Date(menu.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    notify({ heading: 'Mensa feed unreachable', message: `Showing the menu saved on ${saved}`, icon: 'alert', short: 'Stale', color: ISLAND.amber, ms: STALE_NOTICE_MS });
+  }, [menu.stale, menu.fetchedAt]);
+
   const goWeek = (target: string | undefined) => {
     if (!target) return;
     const first = menu.days.find((d) => mondayOf(d.date) === target);
@@ -148,13 +158,6 @@ function MensaMenuView({
           </button>
         </div>
       </div>
-
-      {menu.stale && (
-        <p className="mensa__stale" role="status">
-          The Mensa feed is unreachable right now; showing the menu saved on{' '}
-          {new Date(menu.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}.
-        </p>
-      )}
 
       <div className="mensa__days">
         {WEEKDAYS.map((label, i) => {
