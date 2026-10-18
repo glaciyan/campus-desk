@@ -72,8 +72,7 @@ accounts are device profiles and nothing is sent anywhere.
   global or per semester, tags act as aliases. All of it lives in the encrypted vault
 - Calendar view (tasks by deadline) and Mensa view (HTWG canteen menu from a
   cached feed proxy: week strip with diet dots, diet filter that also dims days
-  without a match, one price per dish for students, staff or guests, allergen
-  codes on demand)
+  without a match, student prices, allergen codes on demand)
 - Task fields: title, description, deadline, status, course (optional); descriptions
   render inline markdown (bold, italic, code, clickable links)
 - Deadline highlighting: overdue in red, due within 3 days in amber

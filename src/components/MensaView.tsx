@@ -4,7 +4,6 @@ import { ISLAND, notify } from '../jobs';
 import { cx } from '../lib/cx';
 import { DAY_MS } from '../lib/dates';
 import { berlinToday, useMensa } from '../lib/mensa';
-import { storageGet, storageSet } from '../lib/storage';
 import { MEAT, matchesDiet } from '../search/mensaQuery';
 import { DIET_LABELS, DIET_ORDER } from './DietIcon';
 import CoursePill from './CoursePill';
@@ -55,15 +54,6 @@ function updatedLabel(fetchedAt: number): string {
 const STALE_NOTICE_MS = 6000;
 
 const euro = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
-
-/** Prices in the feed are students, staff, guests, in that order. */
-const AUDIENCES = ['Students', 'Staff', 'Guests'];
-const AUDIENCE_KEY = 'study-kanban.mensaPrice';
-
-function storedAudience(): number {
-  const index = Number(storageGet(AUDIENCE_KEY));
-  return Number.isInteger(index) && index >= 0 && index < AUDIENCES.length ? index : 0;
-}
 
 /** Vegan counts as vegetarian (see `matchesDiet`); an empty list matches every dish. */
 const FILTERS: { id: string; label: string; diets: DietKey[] }[] = [
@@ -146,7 +136,6 @@ function MensaMenuView({
   onSelect: (date: string) => void;
 }) {
   const [filterId, setFilterId] = useState('all');
-  const [audience, setAudience] = useState(storedAudience);
   const filter = FILTERS.find((f) => f.id === filterId) ?? FILTERS[0];
 
   const byDate = useMemo(() => new Map(menu.days.map((d) => [d.date, d])), [menu]);
@@ -169,11 +158,6 @@ function MensaMenuView({
     if (first) onSelect(first.date);
   };
 
-  const pickAudience = (index: number) => {
-    setAudience(index);
-    storageSet(AUDIENCE_KEY, String(index));
-  };
-
   const mains = day?.dishes.filter((d) => !d.side) ?? [];
   const shown = mains.filter((d) => passes(d, filter));
   const sides = day?.dishes.filter((d) => d.side) ?? [];
@@ -182,7 +166,7 @@ function MensaMenuView({
     const key = sideGroup(dish.category);
     sideGroups.set(key, [...(sideGroups.get(key) ?? []), dish]);
   }
-  const sidePrices = new Set(sides.map((d) => d.prices[audience]));
+  const sidePrices = new Set(sides.map((d) => d.prices[0]));
   const sidePrice = sidePrices.size === 1 ? [...sidePrices][0] : null;
   const nextMenu = menu.days.find((d) => d.date > date && d.dishes.some((x) => !x.side));
 
@@ -210,37 +194,19 @@ function MensaMenuView({
         </div>
       </div>
 
-      <div className="mensa__bar">
-        <div className="mensa__chips" role="group" aria-label="Filter by diet">
-          {FILTERS.map((f) => (
-            <button
-              type="button"
-              key={f.id}
-              className={cx('mensa__chip', f.id === filter.id && 'mensa__chip--on')}
-              aria-pressed={f.id === filter.id}
-              onClick={() => setFilterId(f.id)}
-            >
-              {f.label}
-              <span className="mensa__chip-n">{mains.filter((d) => passes(d, f)).length}</span>
-            </button>
-          ))}
-        </div>
-        <div className="mensa__audience">
-          <span className="mensa__legend">Price for</span>
-          <div className="mensa__seg" role="group" aria-label="Price for">
-            {AUDIENCES.map((label, i) => (
-              <button
-                type="button"
-                key={label}
-                className={cx('mensa__seg-btn', i === audience && 'mensa__seg-btn--on')}
-                aria-pressed={i === audience}
-                onClick={() => pickAudience(i)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="mensa__chips" role="group" aria-label="Filter by diet">
+        {FILTERS.map((f) => (
+          <button
+            type="button"
+            key={f.id}
+            className={cx('mensa__chip', f.id === filter.id && 'mensa__chip--on')}
+            aria-pressed={f.id === filter.id}
+            onClick={() => setFilterId(f.id)}
+          >
+            {f.label}
+            <span className="mensa__chip-n">{mains.filter((d) => passes(d, f)).length}</span>
+          </button>
+        ))}
       </div>
 
       <div className="mensa__days">
@@ -313,7 +279,7 @@ function MensaMenuView({
             ) : (
               <div className="mensa__cards">
                 {shown.map((dish, i) => (
-                  <DishCard key={`${date}-${dish.category}-${i}`} dish={dish} audience={audience} />
+                  <DishCard key={`${date}-${dish.category}-${i}`} dish={dish} />
                 ))}
               </div>
             )}
@@ -353,10 +319,11 @@ function MensaMenuView({
   );
 }
 
-function DishCard({ dish, audience }: { dish: MensaDish; audience: number }) {
+/** Shows the student price, the first of the feed's students, staff, guests. */
+function DishCard({ dish }: { dish: MensaDish }) {
   const [open, setOpen] = useState(false);
   const [title, ...rest] = dish.title.split(/\s*\|\s*/);
-  const price = dish.prices[audience];
+  const price = dish.prices[0];
 
   return (
     <article className="mensa__dish">
