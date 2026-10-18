@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Status } from '../types';
 import { parseDateText } from './dateParse';
 
@@ -13,10 +14,14 @@ import { parseDateText } from './dateParse';
  *   courses; unknown courses are created automatically.
  * - `due:` `YYYY-MM-DD`, `today`, `tomorrow`, a weekday, `in 3 days`,
  *   `16 oct`, `24.10.` (see dateParse.ts).
- * - `status:` todo / doing / in-progress / done / backlog (default todo).
+ * - `status:` todo / doing / in-progress / done / backlog (default todo);
+ *   German words (`erledigt`, `läuft`, `archiv`) work too.
  * - `desc:` description (aliases: `description:`, `notes:`).
  * - `sub:` subtasks separated by `;`, done ones prefixed `[x]`.
  * - Blank lines and lines starting with `#` are ignored.
+ *
+ * The keys stay English in both UI languages (the format is the same for
+ * everyone); only the error messages are translated.
  */
 
 export interface ParsedTask {
@@ -59,6 +64,17 @@ const STATUS_ALIASES: Record<string, Status> = {
   old: 'old',
   archive: 'old',
   archived: 'old',
+  // German
+  später: 'backlog',
+  irgendwann: 'backlog',
+  offen: 'todo',
+  'zu erledigen': 'todo',
+  'in arbeit': 'in_progress',
+  läuft: 'in_progress',
+  erledigt: 'done',
+  fertig: 'done',
+  archiv: 'old',
+  archiviert: 'old',
 };
 
 export function parseImport(text: string): ParseResult {
@@ -74,7 +90,7 @@ export function parseImport(text: string): ParseResult {
     const parts = line.split('|').map((p) => p.trim());
     const title = parts[0];
     if (!title) {
-      errors.push({ line: lineNumber, reason: 'missing title' });
+      errors.push({ line: lineNumber, reason: t('import.missingTitle') });
       return;
     }
 
@@ -89,7 +105,7 @@ export function parseImport(text: string): ParseResult {
     for (const part of parts.slice(1)) {
       const match = part.match(/^([a-zA-Z]+)\s*:\s*([\s\S]*)$/);
       if (!match) {
-        errors.push({ line: lineNumber, reason: `unrecognized segment "${part}"` });
+        errors.push({ line: lineNumber, reason: t('import.unrecognized', { part }) });
         invalid = true;
         break;
       }
@@ -98,14 +114,14 @@ export function parseImport(text: string): ParseResult {
 
       if (key === 'semester') {
         if (!value) {
-          errors.push({ line: lineNumber, reason: 'empty semester name' });
+          errors.push({ line: lineNumber, reason: t('import.emptySemester') });
           invalid = true;
           break;
         }
         semester = value;
       } else if (key === 'course') {
         if (!value) {
-          errors.push({ line: lineNumber, reason: 'empty course name' });
+          errors.push({ line: lineNumber, reason: t('import.emptyCourse') });
           invalid = true;
           break;
         }
@@ -113,7 +129,7 @@ export function parseImport(text: string): ParseResult {
       } else if (key === 'due' || key === 'deadline') {
         const due = parseDateText(value);
         if (!due) {
-          errors.push({ line: lineNumber, reason: `invalid date "${value}"` });
+          errors.push({ line: lineNumber, reason: t('import.invalidDate', { value }) });
           invalid = true;
           break;
         }
@@ -123,7 +139,7 @@ export function parseImport(text: string): ParseResult {
         if (!resolved) {
           errors.push({
             line: lineNumber,
-            reason: `invalid status "${value}" (use todo / doing / done)`,
+            reason: t('import.invalidStatus', { value }),
           });
           invalid = true;
           break;
@@ -139,7 +155,7 @@ export function parseImport(text: string): ParseResult {
       } else {
         errors.push({
           line: lineNumber,
-          reason: `unknown key "${key}" (use semester / course / due / status / desc / sub)`,
+          reason: t('import.unknownKey', { key }),
         });
         invalid = true;
         break;

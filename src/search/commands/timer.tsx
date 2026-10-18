@@ -1,8 +1,9 @@
 import Icon from '../../components/Icons';
 import { TimerGlyph } from '../../jobs';
+import { t } from '../../i18n';
 import { clockTime, formatClock, formatDuration, parseDurationMs } from '../../lib/duration';
 import type { Command, Param } from '../types';
-import { runSlots } from './slots';
+import { makeParam, runSlots } from './slots';
 
 /**
  * `[timer] [duration] ⇥ [label]` (also countdown)
@@ -14,22 +15,23 @@ import { runSlots } from './slots';
  * preview shows: the open slot's text resolves to its top suggestion.
  */
 
-const PARAMS: Param[] = [
-  { name: 'duration', kind: 'duration', placeholder: 'duration' },
-  { name: 'label', kind: 'text', placeholder: 'label', optional: true },
-];
+const PARAMS: Param[] = [makeParam('duration', 'duration', 'param.duration'), makeParam('label', 'text', 'param.label', true)];
 
 export const timerCommand: Command = {
   id: 'timer',
-  aliases: ['timer', 'countdown'],
-  title: 'Start a timer',
-  usage: 'duration ⇥ label',
+  aliases: ['timer', 'countdown', 'wecker'],
+  get title() {
+    return t('cmd.timer.title');
+  },
+  get usage() {
+    return t('cmd.timer.usage');
+  },
   icon: 'timer',
   params: PARAMS,
   run: (ctx, at) =>
     runSlots(ctx, at, {
       params: PARAMS,
-      title: 'Timer',
+      title: t('cmd.timer.group'),
       dedupeTop: true,
       preview(get, problem) {
         const ms = parseDurationMs(get('duration')?.label ?? '');
@@ -42,12 +44,13 @@ export const timerCommand: Command = {
           key: 'start',
           score: 1,
           icon: <Icon name="timer" size={15} />,
-          title: label ? `Start a ${formatDuration(ms)} timer “${label}”` : `Start a ${formatDuration(ms)} timer`,
+          title: label ? t('cmd.timer.startLabel', { duration: formatDuration(ms), label }) : t('cmd.timer.start', { duration: formatDuration(ms) }),
           preview: (
             <span className="finder__preview">
               <span className="finder__preview-label">
-                {label ? `${label} · ` : ''}
-                {formatDuration(ms)} timer · ends {clockTime(now + ms)}
+                {label
+                  ? t('cmd.timer.previewLabel', { label, duration: formatDuration(ms), time: clockTime(now + ms) })
+                  : t('cmd.timer.preview', { duration: formatDuration(ms), time: clockTime(now + ms) })}
               </span>
               <span className="island-preview">
                 <TimerGlyph fraction={1} paused={false} />
@@ -55,14 +58,14 @@ export const timerCommand: Command = {
               </span>
             </span>
           ),
-          chip: 'start',
+          chip: t('chip.start'),
           onSelect: () => ctx.actions.startTimer(ms, label),
         };
       },
       suggestion(c) {
         const ms = parseDurationMs(c.pill.label) ?? 0;
-        return { icon: <Icon name="timer" size={15} />, title: c.pill.label, subtitle: `ends ${clockTime(Date.now() + ms)}` };
+        return { icon: <Icon name="timer" size={15} />, title: c.pill.label, subtitle: t('cmd.timer.ends', { time: clockTime(Date.now() + ms) }) };
       },
-      suggestionTitle: (_, others) => (others ? 'Other lengths' : 'Duration'),
+      suggestionTitle: (_, others) => (others ? t('cmd.timer.otherLengths') : t('cmd.timer.duration')),
     }),
 };

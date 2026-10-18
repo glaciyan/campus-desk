@@ -47,11 +47,11 @@ const MENSA_WORDS = new Set(['mensa', 'canteen']);
 // ---------- day rules ----------
 
 const WEEKDAYS: Record<string, number> = {
-  mon: 1, monday: 1, montag: 1,
-  tue: 2, tues: 2, tuesday: 2, dienstag: 2,
-  wed: 3, wednesday: 3, mittwoch: 3,
-  thu: 4, thur: 4, thurs: 4, thursday: 4, donnerstag: 4,
-  fri: 5, friday: 5, freitag: 5,
+  mon: 1, monday: 1, mo: 1, montag: 1,
+  tue: 2, tues: 2, tuesday: 2, di: 2, dienstag: 2,
+  wed: 3, wednesday: 3, mi: 3, mittwoch: 3,
+  thu: 4, thur: 4, thurs: 4, thursday: 4, do: 4, donnerstag: 4,
+  fri: 5, friday: 5, fr: 5, freitag: 5,
 };
 
 const addDays = (date: string, n: number) =>

@@ -1,15 +1,30 @@
 import type { DietKey } from '../../shared/mensa';
+import { t } from '../i18n';
 
 // Labels, emoji and order of the diet keys (the Mensa view shows labels; the sidebar and search rows use the emoji).
 
 export const DIET_LABELS: Record<DietKey, string> = {
-  vegan: 'Vegan',
-  vegetarian: 'Vegetarian',
-  pork: 'Pork',
-  beef: 'Beef',
-  veal: 'Veal',
-  poultry: 'Poultry',
-  fish: 'Fish',
+  get vegan() {
+    return t('diet.vegan');
+  },
+  get vegetarian() {
+    return t('diet.vegetarian');
+  },
+  get pork() {
+    return t('diet.pork');
+  },
+  get beef() {
+    return t('diet.beef');
+  },
+  get veal() {
+    return t('diet.veal');
+  },
+  get poultry() {
+    return t('diet.poultry');
+  },
+  get fish() {
+    return t('diet.fish');
+  },
 };
 
 export const DIET_EMOJI: Record<DietKey, string> = {

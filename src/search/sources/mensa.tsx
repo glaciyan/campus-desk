@@ -1,3 +1,4 @@
+import { locale, t } from '../../i18n';
 import { DIET_EMOJI } from '../../components/DietIcon';
 import Icon from '../../components/Icons';
 import { getMensaChoice, useMensa } from '../../lib/mensa';
@@ -9,7 +10,7 @@ import type { SearchSource } from '../types';
 const price = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
 
 const dayLabel = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
+  new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {
     timeZone: 'UTC',
     weekday: 'short',
     day: 'numeric',
@@ -19,9 +20,11 @@ const dayLabel = (date: string) =>
 /** Dishes from the cached menu of the chosen canteen; see mensaQuery.ts for the query syntax. */
 export const mensaSource: SearchSource<MensaDay[] | undefined> = {
   id: 'mensa',
-  chip: 'open',
+  get chip() {
+    return t('chip.open');
+  },
   hideWhenScoped: true,
-  title: () => `Mensa · ${MENSAS.find((m) => m.id === getMensaChoice())?.short}`,
+  title: () => t('src.mensa', { canteen: MENSAS.find((m) => m.id === getMensaChoice())?.short ?? '' }),
   // The menu loads the first time the panel opens, not on every page load.
   useData(active) {
     const { result } = useMensa(active && isRemoteConfigured());

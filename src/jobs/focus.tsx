@@ -1,4 +1,5 @@
 import Icon from '../components/Icons';
+import { t } from '../i18n';
 import { formatClock } from '../lib/duration';
 import { ISLAND } from './colors';
 import { useJobApp, type JobKind } from './store';
@@ -61,6 +62,8 @@ function phaseOf(s: FocusState, now: number): Phase {
     : { working: false, rest: cycle - into, length: s.pause, index: index + 1 };
 }
 
+const phaseName = (ph: Phase) => (ph.working ? t('focus.work') : t('focus.break'));
+
 const resume = (s: FocusState): FocusState => ({ ...s, origin: Date.now() - (s.pausedAt ?? 0), pausedAt: null });
 const hold = (s: FocusState): FocusState => ({ ...s, pausedAt: Date.now() - s.origin });
 
@@ -75,7 +78,7 @@ export const focusJob: JobKind<FocusState> = {
       text: timeText(ph.rest),
       textColor: paused ? pausedText(accent) : accent,
       color: accent,
-      label: `${ph.working ? 'Focus' : 'Break'}, ${paused ? 'paused, ' : ''}${formatClock(ph.rest)} left`,
+      label: t(paused ? 'focus.pausedLeftLabel' : 'focus.leftLabel', { phase: phaseName(ph), clock: formatClock(ph.rest) }),
       ticking: !paused,
       cue: `${ph.working ? 'work' : 'break'}:${ph.index}`,
       // now + rest is the phase boundary itself, so it stays put between renders.
@@ -84,7 +87,7 @@ export const focusJob: JobKind<FocusState> = {
   },
   Expanded: function FocusExpanded({ state: s, now, job }) {
     const app = useJobApp();
-    const task = app.tasks.find((t) => t.id === s.taskId);
+    const task = app.tasks.find((candidate) => candidate.id === s.taskId);
     const course = task && app.courseById.get(task.courseId);
     const ph = phaseOf(s, now);
     const paused = s.pausedAt !== null;
@@ -97,24 +100,24 @@ export const focusJob: JobKind<FocusState> = {
         <div className="island__focus-row">
           <IslandButtons>
             {paused ? (
-              <IslandButton label="Resume" primary onClick={() => job.update(resume(s))}>
+              <IslandButton label={t('focus.resume')} primary onClick={() => job.update(resume(s))}>
                 <Icon name="play" size={22} solid />
               </IslandButton>
             ) : (
-              <IslandButton label="Pause" primary onClick={() => job.update(hold(s))}>
+              <IslandButton label={t('focus.pause')} primary onClick={() => job.update(hold(s))}>
                 <Icon name="pause" size={22} solid />
               </IslandButton>
             )}
             {task && task.status !== 'done' && (
-              <IslandButton label="Mark the task done" onClick={markDone}>
+              <IslandButton label={t('focus.markDone')} onClick={markDone}>
                 <Icon name="check" size={22} />
               </IslandButton>
             )}
-            <IslandButton label="Stop focus" onClick={job.end}>
+            <IslandButton label={t('focus.stop')} onClick={job.end}>
               <Icon name="x" size={22} />
             </IslandButton>
           </IslandButtons>
-          <IslandClock heading={`${ph.working ? 'Focus' : 'Break'}${paused ? ' · paused' : ''}`} value={timeText(ph.rest)} dim={paused} />
+          <IslandClock heading={paused ? t('focus.pausedHeading', { phase: phaseName(ph) }) : phaseName(ph)} value={timeText(ph.rest)} dim={paused} />
         </div>
         {task && (
           <button type="button" className="island__focus-task" onClick={() => app.openTask(task)}>

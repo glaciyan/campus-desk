@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../i18n';
 import { cx } from '../lib/cx';
 import { useEscape } from '../lib/useEscape';
 import IconButton from './IconButton';
@@ -15,7 +16,7 @@ export default function Modal({ onClose, label, className, children }: { onClose
   );
 }
 
-export const CloseButton = ({ onClose }: { onClose: () => void }) => <IconButton icon="x" label="Close" size={18} onClick={onClose} />;
+export const CloseButton = ({ onClose }: { onClose: () => void }) => <IconButton icon="x" label={t('common.close')} size={18} onClick={onClose} />;
 
 /** A dialog's title row. */
 export const ModalHead = ({ title, onClose }: { title: string; onClose: () => void }) => (

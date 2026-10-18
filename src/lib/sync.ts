@@ -1,5 +1,5 @@
 import type { AppData, Link, Semester, Task } from '../types';
-import { plural } from './text';
+import { t } from '../i18n';
 
 /**
  * Delta sync between the last-synced state (base) and the current state.
@@ -210,18 +210,18 @@ export function describeDelta(delta: VaultDelta): string {
   if (delta.snapshot) return describeSnapshot(delta.snapshot);
   const parts: string[] = [];
   const tasks = delta.tasks;
-  const named = (verb: string, list: Task[]) =>
-    list.length === 1 ? `${verb} “${list[0].title}”` : `${verb} ${plural(list.length, 'task')}`;
-  if (tasks?.added?.length) parts.push(named('Added', tasks.added));
-  if (tasks?.updated?.length) parts.push(named('Edited', tasks.updated));
-  if (tasks?.removed?.length) parts.push(`Deleted ${plural(tasks.removed.length, 'task')}`);
-  if (delta.semesters || delta.semesterOrder) parts.push('Changed semesters or courses');
-  if (delta.links || delta.linkOrder) parts.push('Changed links');
-  if (delta.activeSemesterId !== undefined) parts.push('Switched semester');
-  if (parts.length === 0 && delta.taskOrder) parts.push('Reordered tasks');
-  return parts.join(' · ') || 'No visible changes';
+  const named = (one: 'history.addedOne' | 'history.editedOne', many: 'history.addedMany' | 'history.editedMany', list: Task[]) =>
+    list.length === 1 ? t(one, { title: list[0].title }) : t(many, { count: list.length });
+  if (tasks?.added?.length) parts.push(named('history.addedOne', 'history.addedMany', tasks.added));
+  if (tasks?.updated?.length) parts.push(named('history.editedOne', 'history.editedMany', tasks.updated));
+  if (tasks?.removed?.length) parts.push(t('history.deleted', { count: tasks.removed.length }));
+  if (delta.semesters || delta.semesterOrder) parts.push(t('history.semesters'));
+  if (delta.links || delta.linkOrder) parts.push(t('history.linksChanged'));
+  if (delta.activeSemesterId !== undefined) parts.push(t('history.switched'));
+  if (parts.length === 0 && delta.taskOrder) parts.push(t('history.reordered'));
+  return parts.join(' · ') || t('history.noChanges');
 }
 
 export function describeSnapshot(state: AppData): string {
-  return `Full save · ${plural(state.tasks.length, 'task')}`;
+  return t('history.fullSave', { tasks: t('count.tasks', { count: state.tasks.length }) });
 }

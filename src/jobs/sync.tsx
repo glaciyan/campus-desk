@@ -1,4 +1,5 @@
 import Icon from '../components/Icons';
+import { t } from '../i18n';
 import { ISLAND } from './colors';
 import { useJobApp, type JobKind } from './store';
 import { IslandButton, IslandMessage } from './ui';
@@ -21,22 +22,22 @@ export const syncJob: JobKind<SyncState> = {
   id: 'sync',
   view: (s) => ({
     glyph: <Icon name="cloud-off" size={20} />,
-    text: s.offline ? 'Offline' : 'Unsaved',
+    text: s.offline ? t('sync.offline') : t('sync.unsaved'),
     textColor: ISLAND.amber,
     color: ISLAND.amber,
-    label: `${s.offline ? 'Offline' : 'Not synced'}: ${s.pending} change${s.pending === 1 ? '' : 's'} waiting`,
+    label: t('sync.label', { state: s.offline ? t('sync.offline') : t('sync.notSynced'), count: s.pending }),
     priority: -1,
   }),
   Expanded: function SyncExpanded({ state: s }) {
     const app = useJobApp();
-    const changes = `${s.pending || 'Some'} change${s.pending === 1 ? '' : 's'}`;
+    const changes = s.pending ? t('sync.changes', { count: s.pending }) : t('sync.someChanges');
     return (
       <div className="island__task-row island__task-row--wide">
         <IslandMessage
-          heading={s.offline ? 'Offline' : 'Not synced'}
-          message={`${changes} saved on this device only`}
+          heading={s.offline ? t('sync.offline') : t('sync.notSynced')}
+          message={t('sync.savedLocal', { changes })}
         />
-        <IslandButton label="Sync now" primary onClick={app.retrySync}>
+        <IslandButton label={t('sync.now')} primary onClick={app.retrySync}>
           <Icon name="refresh" size={22} />
         </IslandButton>
       </div>

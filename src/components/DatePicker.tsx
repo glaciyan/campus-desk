@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type ButtonHTMLAttributes } from 'react';
+import { locale, t } from '../i18n';
 import Icon from './Icons';
 import { usePopoverAnchor } from '../lib/usePopover';
 import { fromISO, toLocalISO } from '../lib/dateParse';
@@ -6,7 +7,6 @@ import { formatDeadlineLong } from '../lib/dates';
 import IconButton from './IconButton';
 import Popover from './Popover';
 
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const POPOVER_WIDTH = 264;
 
 interface Props {
@@ -45,7 +45,7 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
 
   const todayISO = toLocalISO(new Date());
   const selectedISO = value;
-  const monthLabel = viewDate.toLocaleDateString(undefined, {
+  const monthLabel = viewDate.toLocaleDateString(locale(true), {
     month: 'long',
     year: 'numeric',
   });
@@ -76,25 +76,25 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
           {trigger?.children ?? (
             <>
               <Icon name="calendar" size={15} />
-              <span>{value ? formatDeadlineLong(value) : 'Pick a date'}</span>
+              <span>{value ? formatDeadlineLong(value) : t('datepicker.pick')}</span>
             </>
           )}
         </button>
         {value && !trigger && (
-          <IconButton className="datepicker__clear" icon="x" label="Clear date" size={13} danger onClick={() => onChange('')} />
+          <IconButton className="datepicker__clear" icon="x" label={t('datepicker.clear')} size={13} danger onClick={() => onChange('')} />
         )}
       </div>
 
       {open && (
         <Popover anchor={anchor} className="datepicker__popover">
           <header className="datepicker__head">
-            <IconButton className="datepicker__nav" icon="chevron-left" label="Previous month" size={16} onClick={() => stepMonth(-1)} />
+            <IconButton className="datepicker__nav" icon="chevron-left" label={t('datepicker.prev')} size={16} onClick={() => stepMonth(-1)} />
             <strong>{monthLabel}</strong>
-            <IconButton className="datepicker__nav" icon="chevron-right" label="Next month" size={16} onClick={() => stepMonth(1)} />
+            <IconButton className="datepicker__nav" icon="chevron-right" label={t('datepicker.next')} size={16} onClick={() => stepMonth(1)} />
           </header>
 
           <div className="datepicker__grid datepicker__grid--head">
-            {WEEKDAYS.map((d) => (
+            {t('datepicker.weekdays').split(',').map((d) => (
               <span key={d}>{d}</span>
             ))}
           </div>
@@ -119,7 +119,7 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
 
           <footer className="datepicker__foot">
             <button type="button" className="btn btn--small" onClick={goToday}>
-              Today
+              {t('common.today')}
             </button>
             <button
               type="button"
@@ -129,7 +129,7 @@ export default function DatePicker({ value, onChange, trigger }: Props) {
                 setOpen(false);
               }}
             >
-              Clear
+              {t('common.clear')}
             </button>
           </footer>
         </Popover>

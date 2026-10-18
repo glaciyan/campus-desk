@@ -1,3 +1,4 @@
+import { inText, t, type MessageKey } from '../../i18n';
 import type { Task } from '../../types';
 import {
   courseCandidates,
@@ -25,6 +26,21 @@ interface Slots {
   pills: Record<string, Pill>;
   /** The open slot, if any. */
   input: { index: number; param: Param; text: string } | null;
+}
+
+/**
+ * A parameter whose `placeholder` is read when shown, so it follows the UI
+ * language. `name` is its identity and never changes.
+ */
+export function makeParam(name: string, kind: Param['kind'], placeholder: MessageKey, optional = false): Param {
+  return {
+    name,
+    kind,
+    get placeholder() {
+      return t(placeholder);
+    },
+    optional,
+  };
 }
 
 /** The parameter a pill fills, among those not filled yet. */
@@ -77,9 +93,9 @@ function candidatesFor(param: Param, value: string, ctx: SearchContext, accept: 
     case 'date':
       return typed ? dateCandidates(typed) : datePicks();
     case 'when': {
-      const t = typed.replace(/^(?:to|on|until)\s+/i, '');
-      if (parseDuration(t) !== null) return [{ pill: textPill(param.name, t.replace(/^by\s+/i, 'by ')), completion: '' }];
-      return t ? dateCandidates(t.replace(/^by\s+/i, '')) : datePicks();
+      const rest = typed.replace(/^(?:to|on|until|auf|am|bis)\s+/i, '');
+      if (parseDuration(rest) !== null) return [{ pill: textPill(param.name, rest.replace(/^(by|um)\s+/i, '$1 ')), completion: '' }];
+      return rest ? dateCandidates(rest.replace(/^(?:by|um)\s+/i, '')) : datePicks();
     }
     case 'duration':
       return durationCandidates(param.name, typed);
@@ -140,7 +156,7 @@ export function runSlots(ctx: SearchContext, at: number, spec: SlotSpec): Comman
     (override?: Candidate): Values =>
     (name) =>
       slots.pills[name] ?? (open?.param.name === name && (override || typed) ? (override ?? candidates[0])?.pill ?? null : null);
-  const problem = open && typed && candidates.length === 0 ? `no ${open.param.placeholder.toLowerCase()} matches “${open.text.trim()}”` : '';
+  const problem = open && typed && candidates.length === 0 ? t('param.noMatch', { param: inText(open.param.placeholder), text: open.text.trim() }) : '';
   const ready = (get: Values) => !problem && params.every((p) => p.optional || get(p.name));
   const runnable = (get: Values) => {
     const item = spec.preview(get, problem);
@@ -156,10 +172,10 @@ export function runSlots(ctx: SearchContext, at: number, spec: SlotSpec): Comman
       // Tab on the preview commits what the open slot resolves to.
       run.fill = commit(tokens, params, slots, candidates[0].pill);
       run.ghost = ghostRest(open.text.trim(), candidates[0].completion);
-      run.tabLabel = 'next';
+      run.tabLabel = t('search.next');
     } else if (open && !typed && open.param.optional) {
       run.fill = skip(tokens, params, slots);
-      run.tabLabel = 'skip';
+      run.tabLabel = t('search.skip');
     }
     groups.push({ id: 'run', title: spec.title, items: [run] });
   }
@@ -172,14 +188,14 @@ export function runSlots(ctx: SearchContext, at: number, spec: SlotSpec): Comman
       return {
         key: `${c.pill.kind}-${c.pill.id}`,
         score: listed.length - i,
-        chip: onSelect ? run?.chip : 'choose',
+        chip: onSelect ? run?.chip : t('chip.choose'),
         ...look,
         onSelect,
         fill: commit(tokens, params, slots, c.pill),
         // Enter runs with this candidate, but a click picks it as a pill so the bar stays editable.
         clickFills: true,
         ghost: ghostRest(open.text.trim(), c.completion),
-        tabLabel: 'choose',
+        tabLabel: t('search.choose'),
       };
     });
     if (items.length) {
@@ -191,6 +207,6 @@ export function runSlots(ctx: SearchContext, at: number, spec: SlotSpec): Comman
   const filled = new Set(Object.keys(slots.pills));
   const hint: HintPart[] = params
     .filter((p) => !filled.has(p.name) && p !== open?.param)
-    .map((p) => ({ label: p.placeholder.toLowerCase(), optional: p.optional }));
+    .map((p) => ({ label: inText(p.placeholder), optional: p.optional }));
   return { groups, hint };
 }

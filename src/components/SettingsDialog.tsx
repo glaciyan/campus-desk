@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { t } from '../i18n';
 import Icon, { type IconName } from './Icons';
 import CoursePill from './CoursePill';
 import Modal, { CloseButton } from './Modal';
@@ -11,11 +12,8 @@ import type { SettingsProps } from './settings/props';
 /** Sidebar selection: 'general', 'global', 'tasks', or a semester id. */
 type Pane = string;
 
-const PANE_TITLES: Record<string, string> = {
-  general: 'General',
-  global: 'Global links',
-  tasks: 'Tasks: import / export',
-};
+const paneTitle = (pane: Pane) =>
+  pane === 'general' ? t('settings.general') : pane === 'global' ? t('settings.globalLinks') : t('settings.tasksPane');
 
 /** iOS-settings-style dialog: a sidebar of sections, grouped lists on the right. */
 export default function SettingsDialog(props: SettingsProps) {
@@ -51,13 +49,13 @@ export default function SettingsDialog(props: SettingsProps) {
   };
 
   return (
-    <Modal onClose={onClose} label="Settings" className="modal--wide linkman">
+    <Modal onClose={onClose} label={t('settings.title')} className="modal--wide linkman">
       <aside className="linkman__side">
-        <h2 className="linkman__title">Settings</h2>
-        <div className="linkman__group">{navItem('general', 'sliders', 'General')}</div>
-        <p className="linkman__group-title">Links</p>
-        <div className="linkman__group">{navItem('global', 'globe', 'Global links', globalCount)}</div>
-        <p className="linkman__group-title">Semesters</p>
+        <h2 className="linkman__title">{t('settings.title')}</h2>
+        <div className="linkman__group">{navItem('general', 'sliders', t('settings.general'))}</div>
+        <p className="linkman__group-title">{t('settings.links')}</p>
+        <div className="linkman__group">{navItem('global', 'globe', t('settings.globalLinks'), globalCount)}</div>
+        <p className="linkman__group-title">{t('settings.semesters')}</p>
         <div className="linkman__group">
           {semesters.map((s) =>
             navItem(s.id, 'book', s.name, undefined, s.id === activeSemesterId)
@@ -68,15 +66,15 @@ export default function SettingsDialog(props: SettingsProps) {
             className="linkman__input"
             value={newSemesterName}
             onChange={(e) => setNewSemesterName(e.target.value)}
-            placeholder="New semester"
-            aria-label="New semester name"
+            placeholder={t('settings.newSemester')}
+            aria-label={t('settings.newSemesterName')}
           />
           <button type="submit" className="btn btn--medium" disabled={!newSemesterName.trim()}>
-            Add
+            {t('settings.addSemester')}
           </button>
         </form>
-        <p className="linkman__group-title">Tools</p>
-        <div className="linkman__group">{navItem('tasks', 'plus', 'Tasks: import / export')}</div>
+        <p className="linkman__group-title">{t('settings.tools')}</p>
+        <div className="linkman__group">{navItem('tasks', 'plus', t('settings.tasksPane'))}</div>
       </aside>
 
       <section className="linkman__detail">
@@ -87,18 +85,18 @@ export default function SettingsDialog(props: SettingsProps) {
                 className="linkman__semester-title"
                 value={semester.name}
                 onChange={(e) => props.onRenameSemester(semester.id, e.target.value)}
-                aria-label="Semester name"
+                aria-label={t('settings.semesterName')}
               />
               {semester.id === activeSemesterId ? (
                 <ActivePill />
               ) : (
                 <button type="button" className="btn btn--medium" onClick={() => props.onActivateSemester(semester.id)}>
-                  Make active
+                  {t('settings.makeActive')}
                 </button>
               )}
             </div>
           ) : (
-            <h2>{PANE_TITLES[pane]}</h2>
+            <h2>{paneTitle(pane)}</h2>
           )}
           <CloseButton onClose={onClose} />
         </header>
@@ -109,10 +107,7 @@ export default function SettingsDialog(props: SettingsProps) {
           <TasksPane {...props} />
         ) : pane === 'global' ? (
           <>
-            <p className="linkman__hint">
-              Available in every semester, e.g. the canteen or the library. Type a name in the search bar to open
-              them.
-            </p>
+            <p className="linkman__hint">{t('settings.globalHint')}</p>
             <LinkList
               links={links.filter((l) => l.semesterId === '')}
               courses={[]}
@@ -133,7 +128,7 @@ export default function SettingsDialog(props: SettingsProps) {
 function ActivePill() {
   return (
     <CoursePill color="var(--green)" className="linkman__pill">
-      Active
+      {t('settings.active')}
     </CoursePill>
   );
 }

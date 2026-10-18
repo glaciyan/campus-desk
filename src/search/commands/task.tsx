@@ -1,10 +1,11 @@
 import { CardView } from '../../components/TaskCard';
 import Icon from '../../components/Icons';
+import { t } from '../../i18n';
 import { createTask } from '../../lib/tasks';
 import { STATUS_LABELS } from '../../types';
 import { dateLabel } from '../tokens';
 import type { Command, Param, SearchContext } from '../types';
-import { runSlots, type Values } from './slots';
+import { makeParam, runSlots, type Values } from './slots';
 import Dot from '../../components/Dot';
 
 /**
@@ -18,9 +19,9 @@ import Dot from '../../components/Dot';
  */
 
 const PARAMS: Param[] = [
-  { name: 'title', kind: 'text', placeholder: 'Title' },
-  { name: 'course', kind: 'course', placeholder: 'course', optional: true },
-  { name: 'date', kind: 'date', placeholder: 'date', optional: true },
+  makeParam('title', 'text', 'param.title'),
+  makeParam('course', 'course', 'param.course', true),
+  makeParam('date', 'date', 'param.date', true),
 ];
 
 function resolve(ctx: SearchContext, get: Values) {
@@ -34,37 +35,41 @@ function resolve(ctx: SearchContext, get: Values) {
 
 export const taskCommand: Command = {
   id: 'task',
-  aliases: ['task'],
-  title: 'Create a task',
-  usage: 'Title ⇥ course ⇥ date',
+  aliases: ['task', 'aufgabe'],
+  get title() {
+    return t('cmd.task.title');
+  },
+  get usage() {
+    return t('cmd.task.usage');
+  },
   icon: 'plus',
   params: PARAMS,
   run: (ctx, at) =>
     runSlots(ctx, at, {
       params: PARAMS,
-      title: 'Create',
+      title: t('cmd.task.group'),
       preview(get, problem) {
         const { title, course, deadline } = resolve(ctx, get);
         const status = ctx.newTaskStatus ?? 'todo';
-        const note = problem || (title ? '' : 'type a title') || (course ? '' : 'no course');
+        const note = problem || (title ? '' : t('cmd.task.typeTitle')) || (course ? '' : t('cmd.task.noCourse'));
         return {
           key: 'create',
           score: 1,
           icon: <Icon name="plus" size={15} />,
-          title: title ? `Create task “${title}”` : 'Create a task',
+          title: title ? t('cmd.task.create', { title }) : t('cmd.task.createEmpty'),
           preview: (
             <span className="finder__preview">
               <span className="finder__preview-label">
-                New task · {STATUS_LABELS[status]}
+                {t('cmd.task.newIn', { status: STATUS_LABELS[status] })}
                 {note && <> · {note}</>}
               </span>
               <CardView
                 course={course ?? undefined}
-                task={createTask({ id: 'preview', title: title || 'Title', deadline, courseId: course?.id ?? '', status })}
+                task={createTask({ id: 'preview', title: title || t('param.title'), deadline, courseId: course?.id ?? '', status })}
               />
             </span>
           ),
-          chip: 'create',
+          chip: t('chip.create'),
           onSelect: () => ctx.actions.createTask({ title, courseId: course?.id ?? '', deadline, status }),
         };
       },
@@ -77,7 +82,7 @@ export const taskCommand: Command = {
               <Dot size="lg" color={c.pill.color} />
             ),
           title: c.pill.label,
-          subtitle: c.pill.kind === 'date' ? `due ${dateLabel(c.pill.id)}` : 'course',
+          subtitle: c.pill.kind === 'date' ? t('deadline.due', { date: dateLabel(c.pill.id) }) : t('cmd.task.course'),
         };
       },
     }),

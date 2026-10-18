@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import Icon from '../components/Icons';
+import { t } from '../i18n';
 import { inDays } from '../lib/dateParse';
 import { deadlineState, relativeDeadline, type DeadlineState } from '../lib/dates';
 import { byDeadline } from '../lib/sort';
@@ -9,7 +10,6 @@ import { ISLAND } from './colors';
 import { startJob, useJobApp, type JobKind } from './store';
 import { IslandButton, IslandButtons } from './ui';
 import Dot from '../components/Dot';
-import { plural } from '../lib/text';
 
 /**
  * Once a day, after unlocking with tasks whose cards are red (overdue) or
@@ -31,8 +31,8 @@ const LISTED = 3;
 
 /** "1 overdue, 2 due soon" */
 function summary(overdue: number, soon: number): string {
-  const parts = [overdue && `${overdue} overdue`, soon && `${soon} due soon`].filter(Boolean);
-  return parts.length === 2 ? parts.join(', ') : overdue ? `${plural(overdue, 'task')} overdue` : `${plural(soon, 'task')} due soon`;
+  if (overdue && soon) return t('overdue.both', { late: overdue, soon });
+  return overdue ? t('overdue.onlyLate', { count: overdue }) : t('overdue.onlySoon', { count: soon });
 }
 
 export const overdueJob: JobKind<OverdueState> = {
@@ -45,7 +45,7 @@ export const overdueJob: JobKind<OverdueState> = {
           <Icon name="alert" size={13} />
         </span>
       ),
-      text: s.overdue.length ? `${s.overdue.length} late` : `${s.soon.length} soon`,
+      text: s.overdue.length ? t('overdue.late', { count: s.overdue.length }) : t('overdue.soon', { count: s.soon.length }),
       textColor: color,
       color,
       label: summary(s.overdue.length, s.soon.length),
@@ -54,11 +54,11 @@ export const overdueJob: JobKind<OverdueState> = {
   },
   Expanded: function OverdueExpanded({ state: s, job }) {
     const app = useJobApp();
-    const open = (ids: string[]) => ids.flatMap((id) => app.tasks.filter((t) => t.id === id && t.status !== 'done' && t.status !== 'old'));
+    const open = (ids: string[]) => ids.flatMap((id) => app.tasks.filter((task) => task.id === id && task.status !== 'done' && task.status !== 'old'));
     const overdue = open(s.overdue);
     const tasks = [...overdue, ...open(s.soon)];
     const more = tasks.length - LISTED;
-    const backlog = tasks.filter((t) => t.status === 'backlog');
+    const backlog = tasks.filter((task) => task.status === 'backlog');
     return (
       <div className="island__task">
         <span className="island__message-heading">{summary(overdue.length, tasks.length - overdue.length)}</span>
@@ -73,7 +73,7 @@ export const overdueJob: JobKind<OverdueState> = {
                     {course && <Dot size="sm" color={course.color} />}
                     <span className="island__focus-title truncate">
                       {task.title}
-                      {task.status === 'backlog' && <span className="island__focus-tag"> · backlog</span>}
+                      {task.status === 'backlog' && <span className="island__focus-tag">{t('overdue.backlogTag')}</span>}
                     </span>
                     <span className={`island__focus-course ${late ? 'island__focus-course--late' : 'island__focus-course--soon'}`}>
                       {relativeDeadline(task.deadline)}
@@ -82,15 +82,15 @@ export const overdueJob: JobKind<OverdueState> = {
                 </li>
               );
             })}
-            {more > 0 && <li className="island__list-more">and {more} more</li>}
+            {more > 0 && <li className="island__list-more">{t('overdue.more', { count: more })}</li>}
           </ul>
           <IslandButtons>
             {backlog.length > 0 && (
               <IslandButton
-                label={`Pull ${backlog.length === 1 ? 'the backlog task' : `the ${backlog.length} backlog tasks`} to To do`}
+                label={t('overdue.pull', { count: backlog.length })}
                 primary={overdue.length === 0}
                 onClick={() => {
-                  app.pullToTodo(backlog.map((t) => t.id));
+                  app.pullToTodo(backlog.map((task) => task.id));
                   job.end();
                 }}
               >
@@ -99,11 +99,11 @@ export const overdueJob: JobKind<OverdueState> = {
             )}
             {overdue.length > 0 && (
               <IslandButton
-                label={`Move the ${overdue.length === 1 ? 'overdue task' : `${overdue.length} overdue tasks`} to tomorrow`}
+                label={t('overdue.postpone', { count: overdue.length })}
                 primary
                 onClick={() => {
                   app.setDeadlines(
-                    overdue.map((t) => t.id),
+                    overdue.map((task) => task.id),
                     inDays(1)
                   );
                   job.end();
@@ -131,14 +131,14 @@ export function useDeadlineNudge(owner: string, tasks: Task[]) {
     // Without readable storage it would nudge on every unlock, so it stays quiet.
     if (!storageReadable() || storageGet(key) === today) return;
     const timer = setTimeout(() => {
-      const by = (state: DeadlineState) => tasks.filter((t) => deadlineState(t.deadline, t.status) === state).sort(byDeadline);
+      const by = (state: DeadlineState) => tasks.filter((task) => deadlineState(task.deadline, task.status) === state).sort(byDeadline);
       const late = by('overdue');
       const soon = by('soon');
       if (late.length === 0 && soon.length === 0) return;
       storageSet(key, today); // Without storage it may nudge again next time; harmless.
       startJob(
         overdueJob,
-        { overdue: late.map((t) => t.id), soon: soon.map((t) => t.id), expiresAt: Date.now() + NUDGE_MS },
+        { overdue: late.map((task) => task.id), soon: soon.map((task) => task.id), expiresAt: Date.now() + NUDGE_MS },
         { show: 'expanded', ephemeral: true }
       );
     }, NUDGE_DELAY_MS);

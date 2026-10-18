@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react';
+import { t } from '../i18n';
 import { normalize, signature, type Pill, type Token } from '../search/tokens';
 import type { HintPart } from '../search';
 
@@ -223,7 +224,7 @@ const RichInput = forwardRef<RichInputHandle, Props>(function RichInput(
         contentEditable
         suppressContentEditableWarning
         role="combobox"
-        aria-label="Search"
+        aria-label={t('search.aria')}
         aria-expanded={expanded}
         aria-multiline="false"
         data-placeholder={placeholder}

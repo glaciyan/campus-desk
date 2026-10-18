@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { t } from '../i18n';
 import { notify } from '../jobs';
 import { WrongPasswordError } from '../lib/crypto';
 import { OfflineError } from '../lib/remote';
@@ -14,8 +15,8 @@ interface Props {
 
 function errorText(err: unknown, wrong: string): string {
   if (err instanceof WrongPasswordError) return wrong;
-  if (err instanceof OfflineError) return 'You need to be online for this.';
-  return 'Something went wrong. Please try again.';
+  if (err instanceof OfflineError) return t('account.needOnline');
+  return t('account.generic');
 }
 
 export default function SecurityDialog({ account, onClose }: Props) {
@@ -31,11 +32,11 @@ export default function SecurityDialog({ account, onClose }: Props) {
     e.preventDefault();
     if (busy) return;
     if (next.length < 10) {
-      setError('Use at least 10 characters.');
+      setError(t('account.tooShort'));
       return;
     }
     if (next !== confirm) {
-      setError('New passwords do not match.');
+      setError(t('account.mismatch'));
       return;
     }
     setBusy(true);
@@ -46,13 +47,13 @@ export default function SecurityDialog({ account, onClose }: Props) {
       setNext('');
       setConfirm('');
       notify({
-        heading: 'Password changed',
-        message: account.synced ? 'Other devices have been signed out' : 'Saved on this device',
+        heading: t('account.passwordChanged'),
+        message: account.synced ? t('account.passwordChangedOthers') : t('account.passwordChangedLocal'),
         icon: 'lock',
-        short: 'Changed',
+        short: t('account.passwordChangedShort'),
       });
     } catch (err) {
-      setError(errorText(err, 'Current password is wrong.'));
+      setError(errorText(err, t('account.currentWrong')));
     } finally {
       setBusy(false);
     }
@@ -61,36 +62,33 @@ export default function SecurityDialog({ account, onClose }: Props) {
   const deleteAccount = async (e: FormEvent) => {
     e.preventDefault();
     if (busy || !deletePassword) return;
-    if (!window.confirm(`Permanently delete "${account.username}" and all of its tasks?`)) return;
+    if (!window.confirm(t('account.confirmDelete', { name: account.username }))) return;
     setBusy(true);
     setError(null);
     try {
       await account.onDeleteAccount(deletePassword);
     } catch (err) {
-      setError(errorText(err, 'Password is wrong.'));
+      setError(errorText(err, t('account.passwordWrong')));
       setBusy(false);
     }
   };
 
   return (
-    <Modal onClose={onClose} label="Account">
-      <ModalHead title="Account" onClose={onClose} />
+    <Modal onClose={onClose} label={t('account.title')}>
+      <ModalHead title={t('account.title')} onClose={onClose} />
 
       <div className="account__who">
         <Icon name="user" size={15} />
         <strong>{account.username}</strong>
-        <span>{account.synced ? 'synced, end-to-end encrypted' : 'this device only'}</span>
+        <span>{account.synced ? t('account.synced') : t('account.deviceOnly')}</span>
       </div>
 
-      <p className="account__info">
-        Tasks are encrypted with AES-256-GCM in this browser, and every change is signed, so the
-        server can neither read nor alter them. Your password never leaves this page.
-      </p>
+      <p className="account__info">{t('account.info')}</p>
 
       <form onSubmit={changePassword}>
-        <h3 className="account__section">Change password</h3>
+        <h3 className="account__section">{t('account.changePassword')}</h3>
         <Field
-          label="Current password"
+          label={t('account.current')}
           type="password"
           autoComplete="current-password"
           value={current}
@@ -98,14 +96,14 @@ export default function SecurityDialog({ account, onClose }: Props) {
         />
         <div className="field-row">
           <Field
-            label="New password"
+            label={t('account.new')}
             type="password"
             autoComplete="new-password"
             value={next}
             onChange={setNext}
           />
           <Field
-            label="Confirm new password"
+            label={t('account.confirmNew')}
             type="password"
             autoComplete="new-password"
             value={confirm}
@@ -118,30 +116,30 @@ export default function SecurityDialog({ account, onClose }: Props) {
             className="btn btn--primary"
             disabled={busy || !current || !next || !confirm}
           >
-            {busy && !deleting ? 'Working...' : 'Change password'}
+            {busy && !deleting ? t('account.working') : t('account.changePassword')}
           </button>
         </div>
       </form>
 
       {error && <p className="gate__error">{error}</p>}
 
-      <h3 className="account__section">This device</h3>
+      <h3 className="account__section">{t('account.thisDevice')}</h3>
       <div className="account__actions">
         <button type="button" className="btn" onClick={account.onLock}>
-          <Icon name="lock" size={14} /> Lock
+          <Icon name="lock" size={14} /> {t('account.lock')}
         </button>
         {account.synced && (
           <button type="button" className="btn" onClick={account.onSignOut}>
-            Sign out and remove local copy
+            {t('account.signOut')}
           </button>
         )}
       </div>
 
-      <h3 className="account__section">Danger zone</h3>
+      <h3 className="account__section">{t('account.danger')}</h3>
       {deleting ? (
         <form onSubmit={deleteAccount}>
           <Field
-            label="Password to confirm deletion"
+            label={t('account.deletePassword')}
             type="password"
             autoComplete="current-password"
             autoFocus
@@ -150,21 +148,21 @@ export default function SecurityDialog({ account, onClose }: Props) {
           />
           <div className="account__actions">
             <button type="button" className="btn" onClick={() => setDeleting(false)}>
-              Cancel
+              {t('account.cancel')}
             </button>
             <button
               type="submit"
               className="btn btn--danger"
               disabled={busy || !deletePassword}
             >
-              {busy ? 'Deleting...' : 'Delete account forever'}
+              {busy ? t('account.deleting') : t('account.deleteForever')}
             </button>
           </div>
         </form>
       ) : (
         <div className="account__actions">
           <button type="button" className="btn btn--danger" onClick={() => setDeleting(true)}>
-            <Icon name="trash" size={14} /> Delete account
+            <Icon name="trash" size={14} /> {t('account.delete')}
           </button>
         </div>
       )}

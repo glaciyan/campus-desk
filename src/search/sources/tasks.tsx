@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { STATUS_LABELS } from '../../types';
 import { scoreFields } from '../score';
 import { statusDot } from '../commands/shared';
@@ -7,8 +8,10 @@ import CoursePill from '../../components/CoursePill';
 
 export const tasksSource: SearchSource = {
   id: 'tasks',
-  chip: 'edit',
-  title: () => 'Tasks',
+  get chip() {
+    return t('chip.edit');
+  },
+  title: () => t('src.tasks'),
   search(ctx) {
     const { words, tasks, courseById, actions } = ctx;
     if (words.length === 0 || isCountQuery(ctx)) return [];
@@ -28,7 +31,7 @@ export const tasksSource: SearchSource = {
           score,
           icon: statusDot(task),
           title: task.title,
-          subtitle: `${STATUS_LABELS[task.status]}${task.deadline ? ` · due ${task.deadline}` : ''}`,
+          subtitle: task.deadline ? t('src.taskSub', { status: STATUS_LABELS[task.status], date: task.deadline }) : STATUS_LABELS[task.status],
           meta: course && (
             <CoursePill color={course.color} className="finder__course">
               {course.name}

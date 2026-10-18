@@ -4,16 +4,20 @@
  * Deadlines are dates and go through dateParse.ts instead.
  */
 
+import { getLang, locale } from '../i18n';
+
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const MAX_DURATION = 24 * HOUR;
 
-/** Unit words a duration can use, in the order completions offer them. */
-export const DURATION_UNITS: { word: string; ms: number }[] = [
+const secondsWord = () => (getLang() === 'de' ? 'sek' : 'sec');
+
+/** Unit words a duration can use (German seconds are `sek`), in the order completions offer them. */
+export const durationUnits = (): { word: string; ms: number }[] => [
   { word: 'min', ms: MINUTE },
   { word: 'h', ms: HOUR },
-  { word: 'sec', ms: SECOND },
+  { word: secondsWord(), ms: SECOND },
 ];
 
 function unitMs(word: string): number | null {
@@ -56,18 +60,18 @@ export function parseDurationMs(text: string): number | null {
   return ms >= SECOND && ms <= MAX_DURATION ? ms : null;
 }
 
-/** "25 min", "1 h 30 min", "45 sec" — what parseDurationMs reads back. */
+/** "25 min", "1 h 30 min", "45 sec" ("45 sek" in German) — what parseDurationMs reads back. */
 export function formatDuration(ms: number): string {
   const s = Math.round(ms / SECOND);
   const parts = [
     [Math.floor(s / 3600), 'h'],
     [Math.floor((s % 3600) / 60), 'min'],
-    [s % 60, 'sec'],
+    [s % 60, secondsWord()],
   ] as const;
   return parts
     .filter(([n]) => n > 0)
     .map(([n, unit]) => `${n} ${unit}`)
-    .join(' ') || '0 sec';
+    .join(' ') || `0 ${secondsWord()}`;
 }
 
 /** "24:59", "1:02:03": a countdown display, rounded up to whole seconds. */
@@ -80,4 +84,4 @@ export function formatClock(ms: number): string {
 }
 
 /** "14:25" */
-export const clockTime = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+export const clockTime = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });

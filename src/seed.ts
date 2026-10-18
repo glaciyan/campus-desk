@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { AppData, Course, Semester, Task } from './types';
 
 export const COURSE_COLORS = [
@@ -45,19 +46,19 @@ export function nextCourseColor(courses: Course[]): string {
 export function seed(): AppData {
   const winter: Semester = {
     id: 'sem_ws2526',
-    name: 'Winter 2025/26',
+    name: t('seed.winter'),
     courses: [
-      { id: 'c_anal', name: 'Analysis', color: COURSE_COLORS[0] },
-      { id: 'c_prog', name: 'Programming', color: COURSE_COLORS[1] },
-      { id: 'c_db', name: 'Databases', color: COURSE_COLORS[2] },
+      { id: 'c_anal', name: t('seed.analysis'), color: COURSE_COLORS[0] },
+      { id: 'c_prog', name: t('seed.programming'), color: COURSE_COLORS[1] },
+      { id: 'c_db', name: t('seed.databases'), color: COURSE_COLORS[2] },
     ],
   };
   const summer: Semester = {
     id: 'sem_ss25',
-    name: 'Summer 2025',
+    name: t('seed.summer'),
     courses: [
-      { id: 'c_tcs', name: 'Theoretical CS', color: COURSE_COLORS[3] },
-      { id: 'c_stat', name: 'Statistics', color: COURSE_COLORS[4] },
+      { id: 'c_tcs', name: t('seed.tcs'), color: COURSE_COLORS[3] },
+      { id: 'c_stat', name: t('seed.statistics'), color: COURSE_COLORS[4] },
     ],
   };
 
@@ -68,13 +69,13 @@ export function seed(): AppData {
   };
 
   const tasks: Task[] = [
-    { id: 't1', title: 'Problem set 4', description: 'Exercises 1-7, chapter 4', deadline: day(-2), status: 'todo', courseId: 'c_anal', createdAt: 1 },
-    { id: 't2', title: 'Implement B-tree', description: 'Insert and delete with rebalancing', deadline: day(1), status: 'in_progress', courseId: 'c_db', createdAt: 2 },
-    { id: 't3', title: 'Read chapter 5', description: 'OOP and design patterns', deadline: day(6), status: 'todo', courseId: 'c_prog', createdAt: 3 },
-    { id: 't4', title: 'Prepare tutorial', description: 'Slides for week 7', deadline: day(12), status: 'todo', courseId: 'c_prog', createdAt: 4 },
-    { id: 't5', title: 'ER model assignment', description: 'Library database schema', deadline: '', status: 'done', courseId: 'c_db', createdAt: 5 },
-    { id: 't7', title: 'Exam topic list', description: 'Collect what the exam covers', deadline: '', status: 'backlog', courseId: 'c_anal', createdAt: 7 },
-    { id: 't6', title: 'Set theory recap', description: 'Proof techniques', deadline: day(-6), status: 'done', courseId: 'c_tcs', createdAt: 6 },
+    { id: 't1', title: t('seed.t1.title'), description: t('seed.t1.desc'), deadline: day(-2), status: 'todo', courseId: 'c_anal', createdAt: 1 },
+    { id: 't2', title: t('seed.t2.title'), description: t('seed.t2.desc'), deadline: day(1), status: 'in_progress', courseId: 'c_db', createdAt: 2 },
+    { id: 't3', title: t('seed.t3.title'), description: t('seed.t3.desc'), deadline: day(6), status: 'todo', courseId: 'c_prog', createdAt: 3 },
+    { id: 't4', title: t('seed.t4.title'), description: t('seed.t4.desc'), deadline: day(12), status: 'todo', courseId: 'c_prog', createdAt: 4 },
+    { id: 't5', title: t('seed.t5.title'), description: t('seed.t5.desc'), deadline: '', status: 'done', courseId: 'c_db', createdAt: 5 },
+    { id: 't7', title: t('seed.t7.title'), description: t('seed.t7.desc'), deadline: '', status: 'backlog', courseId: 'c_anal', createdAt: 7 },
+    { id: 't6', title: t('seed.t6.title'), description: t('seed.t6.desc'), deadline: day(-6), status: 'done', courseId: 'c_tcs', createdAt: 6 },
   ];
 
   return { tasks, semesters: [winter, summer], activeSemesterId: winter.id };

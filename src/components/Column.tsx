@@ -1,5 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { t } from '../i18n';
 import { STATUS_LABELS, statusColor, type Course, type Status, type Task } from '../types';
 import TaskCard from './TaskCard';
 import { deadlineState } from '../lib/dates';
@@ -63,17 +64,17 @@ export default function Column({
           type="button"
           className="column__collapsed-head"
           onClick={onToggleCollapsed}
-          title={`Expand ${STATUS_LABELS[status]}`}
+          title={t('column.expand', { status: STATUS_LABELS[status] })}
         >
           <Dot color={statusColor(status)} />
           <span className="column__count">{tasks.length}</span>
           {late > 0 && (
-            <span className="column__urgent" data-deadline="overdue" title={`${late} overdue`}>
+            <span className="column__urgent" data-deadline="overdue" title={t('column.overdue', { count: late })}>
               {late}
             </span>
           )}
           {soon > 0 && (
-            <span className="column__urgent" data-deadline="soon" title={`${soon} due soon`}>
+            <span className="column__urgent" data-deadline="soon" title={t('column.dueSoon', { count: soon })}>
               {soon}
             </span>
           )}
@@ -111,9 +112,9 @@ export default function Column({
         ))}
         <IconButton
           icon="chevrons-left"
-          label={`Collapse ${STATUS_LABELS[status]}`}
+          label={t('column.collapse', { status: STATUS_LABELS[status] })}
           size={14}
-          title="Collapse column"
+          title={t('column.collapseTitle')}
           onClick={onToggleCollapsed}
         />
       </header>
@@ -129,10 +130,10 @@ export default function Column({
               onPull={onPull}
             />
           ))}
-          {tasks.length === 0 && <p className="column__empty">Drop tasks here</p>}
+          {tasks.length === 0 && <p className="column__empty">{t('column.drop')}</p>}
           <button type="button" className="column__add-card" onClick={() => onAddTask(status)}>
             <Icon name="plus" size={14} />
-            {compact ? 'Add to backlog' : 'Add task'}
+            {compact ? t('column.addBacklog') : t('column.addTask')}
           </button>
         </div>
       </SortableContext>

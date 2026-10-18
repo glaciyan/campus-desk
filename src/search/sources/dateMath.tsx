@@ -1,8 +1,8 @@
+import { t } from '../../i18n';
 import { inDays, parseDateText, shiftISO } from '../../lib/dateParse';
 import { daysUntil } from '../../lib/dates';
 import { dateLabel } from '../tokens';
 import { answerSource } from './answer';
-import { plural } from '../../lib/text';
 
 /**
  * Date quick answers, shown as a gray chip after the text:
@@ -11,39 +11,45 @@ import { plural } from '../../lib/text';
  *     days since 2026-01-01  -> 282 days ago
  *     in 3 weeks             -> Sat 31 Oct
  *     friday + 2 weeks       -> Fri 30 Oct
+ *
+ * German works the same (`tage bis 24.12.`, `in 3 wochen`, `freitag + 2 wochen`),
+ * whatever the UI language.
  */
 
-const UNIT_DAYS: Record<string, number> = { d: 1, day: 1, days: 1, w: 7, week: 7, weeks: 7, month: 30, months: 30 };
+const UNIT = String.raw`(?:d|days?|tage?n?|w|weeks?|wochen?|months?|monate?n?)`;
+
+/** Length in days of a unit word (a month is 30). */
+const unitDays = (word: string) => (/^(?:d|days?|tage?n?)$/.test(word) ? 1 : /^(?:w|weeks?|wochen?)$/.test(word) ? 7 : 30);
 
 function dateAnswer(query: string): string | null {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) return null;
 
-  const until = /^(?:how many )?days? (until|till|to|since|from) (.+)$|^(until|till|since) (.+)$/.exec(q);
+  const until = /^(?:(?:how many|wie viele) )?(?:days?|tage?) (until|till|to|since|from|bis|seit) (.+)$|^(until|till|since|bis|seit) (.+)$/.exec(q);
   if (until) {
     const word = until[1] ?? until[3];
     const iso = parseDateText(until[2] ?? until[4]);
     if (!iso) return null;
     const diff = daysUntil(iso);
-    if (word === 'since' || word === 'from') {
+    if (word === 'since' || word === 'from' || word === 'seit') {
       if (diff > 0) return null;
-      return diff === 0 ? 'today' : `${plural(-diff, 'day')} ago`;
+      return diff === 0 ? t('deadline.short.today') : t('count.daysAgo', { count: -diff });
     }
-    if (diff < 0) return `${plural(-diff, 'day')} ago`;
-    return diff === 0 ? 'today' : diff === 1 ? 'tomorrow' : plural(diff, 'day');
+    if (diff < 0) return t('count.daysAgo', { count: -diff });
+    return diff === 0 ? t('deadline.short.today') : diff === 1 ? t('deadline.short.tomorrow') : t('count.days', { count: diff });
   }
 
-  const inN = /^in (\d+) ?(day|days|week|weeks|month|months)$/.exec(q);
-  if (inN) return dateLabel(inDays(Number(inN[1]) * UNIT_DAYS[inN[2]]));
+  const inN = new RegExp(`^in (\\d+) ?(${UNIT})$`).exec(q);
+  if (inN && inN[2] !== 'd' && inN[2] !== 'w') return dateLabel(inDays(Number(inN[1]) * unitDays(inN[2])));
 
-  const shifted = /^(.+?) ?([+-]) ?(\d+) ?(d|days?|w|weeks?|months?)$/.exec(q);
+  const shifted = new RegExp(`^(.+?) ?([+-]) ?(\\d+) ?(${UNIT})$`).exec(q);
   if (shifted) {
     const base = parseDateText(shifted[1]);
     if (!base) return null;
-    const days = Number(shifted[3]) * UNIT_DAYS[shifted[4]] * (shifted[2] === '-' ? -1 : 1);
+    const days = Number(shifted[3]) * unitDays(shifted[4]) * (shifted[2] === '-' ? -1 : 1);
     return dateLabel(shiftISO(base, days));
   }
   return null;
 }
 
-export const dateMathSource = answerSource('date-math', 'Date', 'calendar', (ctx) => dateAnswer(ctx.query));
+export const dateMathSource = answerSource('date-math', () => t('src.date'), 'calendar', (ctx) => dateAnswer(ctx.query));

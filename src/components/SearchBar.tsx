@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { t } from '../i18n';
 import type { Course, Link, Semester, Status, Task } from '../types';
 import { linkHref } from '../lib/links';
 import { autoPill, backspaceAtEnd, useSearch, type ResultItem, type SearchActions, type SearchAppState } from '../search';
@@ -214,7 +215,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
         <RichInput
           ref={inputRef}
           tokens={tokens}
-          placeholder="Search · task, done, move · @course · ? for help"
+          placeholder={t('search.placeholder')}
           ghostRest={ghostRest}
           tabHint={!!row?.fill && !answer}
           hint={hint}
@@ -232,7 +233,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
           onKeyDown={onKeyDown}
         />
         {tokens.length ? (
-          <IconButton icon="x" label="Clear search" size={14} onClick={reset} />
+          <IconButton icon="x" label={t('search.clear')} size={14} onClick={reset} />
         ) : (
           <kbd className="finder__kbd">/</kbd>
         )}
@@ -244,24 +245,20 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
             {groups.map(renderGroup)}
             {flat.length === 0 && (
               <p className="finder__empty">
-                {query
-                  ? `Nothing matches “${query}”.`
-                  : hasLinks
-                    ? 'No links for this semester.'
-                    : 'No links yet. Add Moodle ids and other pages in Settings, or type ? for help.'}
+                {query ? t('search.nothing', { query }) : hasLinks ? t('search.noLinksSemester') : t('search.noLinks')}
               </p>
             )}
           </div>
           <div className="finder__foot">
             <span className="finder__hints">
               <kbd>↑</kbd>
-              <kbd>↓</kbd> navigate <kbd>↵</kbd> {row?.onSelect ? 'run' : 'choose'}{' '}
+              <kbd>↓</kbd> {t('search.navigate')} <kbd>↵</kbd> {row?.onSelect ? t('search.run') : t('search.choose')}{' '}
               {row?.fill && (
                 <>
-                  <kbd>tab</kbd> {row.tabLabel ?? 'complete'}{' '}
+                  <kbd>tab</kbd> {row.tabLabel ?? t('search.complete')}{' '}
                 </>
               )}
-              <kbd>esc</kbd> close
+              <kbd>esc</kbd> {t('search.close')}
             </span>
             <span className="finder__foot-actions">
               <button
@@ -273,7 +270,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
                 }}
               >
                 <Icon name="help" size={13} />
-                Help
+                {t('search.help')}
               </button>
               <button
                 type="button"
@@ -284,7 +281,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
                 }}
               >
                 <Icon name="sliders" size={13} />
-                Settings
+                {t('sidebar.settings')}
               </button>
             </span>
           </div>

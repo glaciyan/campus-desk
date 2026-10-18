@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { getLang, setLang, t } from '../i18n';
 import Logo from './Logo';
 import Field from './Field';
 import Switch from './Switch';
@@ -74,32 +75,38 @@ export default function VaultGate({
     <div className="gate">
       <IconButton
         look="box"
+        className="gate__lang"
+        icon="globe"
+        label={t('lang.label')}
+        title={`${t('lang.label')}: ${getLang() === 'de' ? 'English' : 'Deutsch'}`}
+        onClick={() => setLang(getLang() === 'de' ? 'en' : 'de')}
+      />
+      <IconButton
+        look="box"
         className="gate__theme"
         icon={theme === 'dark' ? 'sun' : 'moon'}
-        label="Toggle dark mode"
-        title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        label={t('gate.toggleTheme')}
+        title={theme === 'dark' ? t('gate.toLight') : t('gate.toDark')}
         onClick={onToggleTheme}
       />
 
       <form className="gate__card" onSubmit={submit}>
         <Logo size={44} className="gate__logo" />
-        <h1>{signup ? 'Create an account' : 'Campus Desk'}</h1>
+        <h1>{signup ? t('gate.createTitle') : 'Campus Desk'}</h1>
         <p className="gate__hint">
           {signup
             ? remoteEnabled
-              ? 'Your tasks are encrypted in this browser before they are synced. The server never sees them or your password.'
-              : 'Your tasks are encrypted and stored on this device only.'
-            : 'Sign in to decrypt your tasks.'}
+              ? t('gate.hintRemote')
+              : t('gate.hintLocal')
+            : t('gate.hintSignin')}
         </p>
         {notice && <p className="gate__notice">{notice}</p>}
         {signup && (
-          <p className="gate__warning">
-            There is no password recovery. If you forget it, your data cannot be decrypted.
-          </p>
+          <p className="gate__warning">{t('gate.noRecovery')}</p>
         )}
 
         <Field
-          label="Username"
+          label={t('gate.username')}
           autoFocus={!initialUsername || signup}
           autoComplete="username"
           autoCapitalize="none"
@@ -108,7 +115,7 @@ export default function VaultGate({
           onChange={setUsername}
         />
         <Field
-          label="Password"
+          label={t('gate.password')}
           type="password"
           autoFocus={Boolean(initialUsername) && !signup}
           autoComplete={signup ? 'new-password' : 'current-password'}
@@ -117,7 +124,7 @@ export default function VaultGate({
         />
         {signup && (
           <Field
-            label="Confirm password"
+            label={t('gate.confirm')}
             type="password"
             autoComplete="new-password"
             value={confirm}
@@ -126,7 +133,7 @@ export default function VaultGate({
         )}
         {signup && remoteEnabled && (
           <Field
-            label="Invite code"
+            label={t('gate.invite')}
             autoComplete="off"
             spellCheck={false}
             value={invite}
@@ -135,24 +142,22 @@ export default function VaultGate({
         )}
 
         <label className="gate__keep">
-          <Switch checked={keepSignedIn} onChange={setKeepSignedIn} label="Keep me signed in on this device" />
-          <span>Keep me signed in on this device</span>
+          <Switch checked={keepSignedIn} onChange={setKeepSignedIn} label={t('gate.keep')} />
+          <span>{t('gate.keep')}</span>
         </label>
         {keepSignedIn && (
-          <p className="gate__keep-hint">
-            Anyone using this browser can open your tasks. Don't use it on shared computers.
-          </p>
+          <p className="gate__keep-hint">{t('gate.keepHint')}</p>
         )}
 
-        {tooShort && <p className="gate__error">Use at least {MIN_PASSWORD} characters.</p>}
-        {mismatch && <p className="gate__error">Passwords do not match.</p>}
+        {tooShort && <p className="gate__error">{t('gate.tooShort', { min: MIN_PASSWORD })}</p>}
+        {mismatch && <p className="gate__error">{t('gate.mismatch')}</p>}
         {error && <p className="gate__error">{error}</p>}
 
         <button type="submit" className="btn btn--primary gate__submit" disabled={!canSubmit}>
-          {busy ? 'Working...' : signup ? 'Create account' : 'Sign in'}
+          {busy ? t('gate.working') : signup ? t('gate.create') : t('gate.signIn')}
         </button>
         <button type="button" className="gate__switch" onClick={switchMode} disabled={busy}>
-          {signup ? 'Already have an account? Sign in' : 'New here? Create an account'}
+          {signup ? t('gate.haveAccount') : t('gate.newHere')}
         </button>
       </form>
     </div>

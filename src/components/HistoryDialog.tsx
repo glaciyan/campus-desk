@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { locale, t } from '../i18n';
 import type { AppData } from '../types';
 import type { HistoryActions, HistoryRow } from './Workspace';
 import Modal, { ModalHead } from './Modal';
@@ -10,7 +11,7 @@ interface Props {
 }
 
 const formatTime = (ms: number) =>
-  new Date(ms).toLocaleString(undefined, {
+  new Date(ms).toLocaleString(locale(true), {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -38,7 +39,7 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
         setRows((prev) => (before === undefined ? page.rows : [...prev, ...page.rows]));
         setMore(page.more);
       } catch {
-        setError('Could not load the history. Are you online?');
+        setError(t('history.loadError'));
       } finally {
         setLoading(false);
       }
@@ -56,18 +57,15 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
     try {
       onRestore(await history.loadVersion(seq));
     } catch {
-      setError('That version could not be loaded or failed its integrity check.');
+      setError(t('history.versionError'));
       setRestoring(null);
     }
   };
 
   return (
-    <Modal onClose={onClose} label="Version history" className="modal--wide">
-      <ModalHead title="Version history" onClose={onClose} />
-      <p className="account__info">
-        Every saved change, newest first. Restoring a version saves it as a new change, so
-        nothing is lost. Older history is kept for at least 30 days.
-      </p>
+    <Modal onClose={onClose} label={t('history.title')} className="modal--wide">
+      <ModalHead title={t('history.title')} onClose={onClose} />
+      <p className="account__info">{t('history.info')}</p>
 
       <ol className="history">
         {rows.map((row, i) => (
@@ -75,25 +73,25 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
             <span className="history__time">{formatTime(row.createdAt)}</span>
             <span className="history__desc truncate">{row.description}</span>
             {i === 0 ? (
-              <span className="history__current">Current</span>
+              <span className="history__current">{t('history.current')}</span>
             ) : (
               <button
                 type="button"
                 className="btn btn--small"
                 disabled={!row.verified || restoring !== null}
                 onClick={() => void restore(row.seq)}
-                title="Go back to the state right after this change (the island offers Undo)"
+                title={t('history.restoreTitle')}
               >
-                {restoring === row.seq ? 'Restoring…' : 'Restore'}
+                {restoring === row.seq ? t('history.restoring') : t('history.restore')}
               </button>
             )}
           </li>
         ))}
       </ol>
 
-      {loading && <p className="history__status">Loading…</p>}
+      {loading && <p className="history__status">{t('history.loading')}</p>}
       {!loading && rows.length === 0 && !error && (
-        <p className="history__status">No history yet.</p>
+        <p className="history__status">{t('history.none')}</p>
       )}
       {error && <p className="gate__error">{error}</p>}
       {more && !loading && (
@@ -102,7 +100,7 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
           className="btn btn--small history__more"
           onClick={() => void load(rows.at(-1)?.seq)}
         >
-          Load older
+          {t('history.loadOlder')}
         </button>
       )}
     </Modal>

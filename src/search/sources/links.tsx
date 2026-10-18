@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { linkHref, linkTitle, moodleHref, openUrl } from '../../lib/links';
 import Icon from '../../components/Icons';
 import { scoreFields } from '../score';
@@ -10,8 +11,10 @@ import CoursePill from '../../components/CoursePill';
  */
 export const linksSource: SearchSource = {
   id: 'links',
-  chip: 'open',
-  title: ({ words }) => (words.length ? 'Links' : 'Quick links'),
+  get chip() {
+    return t('chip.open');
+  },
+  title: ({ words }) => (words.length ? t('src.links') : t('src.quickLinks')),
   search({ words, links, semesters, activeSemesterId, courseById }) {
     const semesterById = new Map(semesters.map((s) => [s.id, s]));
     const launcher = words.length === 0;
@@ -39,7 +42,7 @@ export const linksSource: SearchSource = {
           icon: <Icon name="book" size={15} />,
           iconClass: 'finder__icon--moodle',
           title: course.name,
-          subtitle: `Moodle · ${course.moodleId}`,
+          subtitle: t('src.moodle', { id: course.moodleId ?? '' }),
           meta: <span className="finder__tag">{semester.name}</span>,
           onSelect: () => openUrl(href),
         });
@@ -79,7 +82,7 @@ export const linksSource: SearchSource = {
               </CoursePill>
             )}
             {semester && <span className="finder__tag">{semester.name}</span>}
-            {!link.semesterId && <span className="finder__tag">Global</span>}
+            {!link.semesterId && <span className="finder__tag">{t('src.global')}</span>}
           </>
         ),
         onSelect: () => openUrl(href),

@@ -1,6 +1,7 @@
 import { ALARM_MS } from '../lib/chime';
 import { formatClock } from '../lib/duration';
 import Icon from '../components/Icons';
+import { t } from '../i18n';
 import { ISLAND } from './colors';
 import type { JobKind } from './store';
 import { IslandButton, IslandButtons, IslandClock } from './ui';
@@ -61,8 +62,8 @@ export function TimerGlyph({ fraction, paused, accent = TIMER_ACCENT }: { fracti
 
 /** "05:00", "14:52", "1:02:03" */
 export const timeText = (ms: number) => {
-  const t = formatClock(ms);
-  return t.length === 4 ? `0${t}` : t;
+  const clock = formatClock(ms);
+  return clock.length === 4 ? `0${clock}` : clock;
 };
 
 export const timerJob: JobKind<TimerState> = {
@@ -70,15 +71,15 @@ export const timerJob: JobKind<TimerState> = {
   view(s, now) {
     const rest = left(s, now);
     const paused = s.pausedLeft !== null;
-    const name = s.label ? `Timer “${s.label}”` : 'Timer';
+    const name = s.label ? t('timer.named', { label: s.label }) : t('timer.default');
     // Done: it opens and rings until dismissed (only its own buttons), or ALARM_MS after the end.
     if (!paused && rest <= 0) {
       return {
         glyph: <TimerGlyph fraction={0} paused={false} />,
-        text: 'Done',
+        text: t('timer.done'),
         textColor: TIMER_ACCENT,
         color: TIMER_ACCENT,
-        label: `${name}, done`,
+        label: t('timer.doneLabel', { name }),
         finished: true,
         expandOnFinish: true,
         holds: true,
@@ -91,7 +92,7 @@ export const timerJob: JobKind<TimerState> = {
       text: timeText(rest),
       textColor: paused ? pausedText(TIMER_ACCENT) : TIMER_ACCENT,
       color: TIMER_ACCENT,
-      label: `${name}, ${paused ? 'paused, ' : ''}${formatClock(rest)} left`,
+      label: t(paused ? 'timer.pausedLeftLabel' : 'timer.leftLabel', { name, clock: formatClock(rest) }),
       ticking: !paused,
       nextChime: paused ? undefined : { at: s.endsAt, sound: 'alarm' },
     };
@@ -105,27 +106,27 @@ export const timerJob: JobKind<TimerState> = {
       <>
         <IslandButtons>
           {done ? (
-            <IslandButton label="Restart timer" primary onClick={() => job.update({ ...s, endsAt: Date.now() + s.duration })}>
+            <IslandButton label={t('timer.restart')} primary onClick={() => job.update({ ...s, endsAt: Date.now() + s.duration })}>
               <Icon name="play" size={22} solid />
             </IslandButton>
           ) : paused ? (
             <IslandButton
-              label="Resume timer"
+              label={t('timer.resume')}
               primary
               onClick={() => job.update({ ...s, endsAt: Date.now() + (s.pausedLeft ?? 0), pausedLeft: null })}
             >
               <Icon name="play" size={22} solid />
             </IslandButton>
           ) : (
-            <IslandButton label="Pause timer" primary onClick={() => job.update({ ...s, pausedLeft: left(s, Date.now()) })}>
+            <IslandButton label={t('timer.pause')} primary onClick={() => job.update({ ...s, pausedLeft: left(s, Date.now()) })}>
               <Icon name="pause" size={22} solid />
             </IslandButton>
           )}
-          <IslandButton label={done ? 'Dismiss' : 'Stop timer'} onClick={job.end}>
+          <IslandButton label={done ? t('island.dismiss') : t('timer.stop')} onClick={job.end}>
             <Icon name="x" size={22} />
           </IslandButton>
         </IslandButtons>
-        <IslandClock heading={done ? 'Done' : paused ? 'Paused' : s.label || 'Timer'} value={done ? '00:00' : timeText(rest)} dim={paused} />
+        <IslandClock heading={done ? t('timer.done') : paused ? t('timer.paused') : s.label || t('timer.default')} value={done ? '00:00' : timeText(rest)} dim={paused} />
       </>
     );
   },

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { getLang, rich, t } from "../i18n";
 import { parseImport } from "../lib/importParse";
 import type { Course } from "../types";
 
@@ -7,14 +8,13 @@ interface Props {
   onImport: (tasks: ReturnType<typeof parseImport>["tasks"]) => void;
 }
 
-const EXAMPLE =
-  "Problem set 4 | course: Analysis | due: 2026-10-15\n# comment lines are ignored\nPrepare tutorial | course: Programming | due: tomorrow | status: doing | desc: Slides for week 7\nBuy lab notebook";
-
 /** Bulk task import form, embedded in the settings Import / Export pane. */
 export default function ImportDialog({ courses, onImport }: Props) {
   const [text, setText] = useState("");
 
-  const result = useMemo(() => parseImport(text), [text]);
+  // Error messages are in the UI language, so a language switch parses again.
+  const lang = getLang();
+  const result = useMemo(() => parseImport(text), [text, lang]);
 
   const newCourses = useMemo(() => {
     const existing = new Set(courses.map((c) => c.name.toLowerCase()));
@@ -35,17 +35,7 @@ export default function ImportDialog({ courses, onImport }: Props) {
 
   return (
     <>
-      <p className="import-format">
-        One task per line:{" "}
-        <code>
-          Title | semester: Semester | course: Course | due: YYYY-MM-DD |
-          status: todo | desc: Notes | sub: Step 1; [x] Step 2
-        </code>
-        . Dates may also be <code>today</code> or <code>tomorrow</code>; status
-        accepts <code>todo</code>, <code>doing</code>, <code>done</code> or{" "}
-        <code>old</code>. Semester and course are optional; unknown ones are
-        created automatically.
-      </p>
+      <p className="import-format">{rich("import.format")}</p>
 
       <textarea
         className="import-textarea"
@@ -53,19 +43,18 @@ export default function ImportDialog({ courses, onImport }: Props) {
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={EXAMPLE}
+        placeholder={t("import.example")}
         spellCheck={false}
       />
 
       {result.tasks.length > 0 && result.errors.length === 0 && (
         <p className="import-summary">
-          {result.tasks.length} task{result.tasks.length === 1 ? "" : "s"} ready
-          to import
+          {t("import.ready", { count: result.tasks.length })}
           {newCourses.length > 0 && (
             <>
               {" "}
-              &middot; new course{newCourses.length === 1 ? "" : "s"}:{" "}
-              {newCourses.join(", ")}
+              &middot;{" "}
+              {t("import.newCourses", { count: newCourses.length, names: newCourses.join(", ") })}
             </>
           )}
         </p>
@@ -75,7 +64,7 @@ export default function ImportDialog({ courses, onImport }: Props) {
         <ul className="import-errors">
           {result.errors.map((e) => (
             <li key={e.line}>
-              Line {e.line}: {e.reason}
+              {t("import.line", { line: e.line, reason: e.reason })}
             </li>
           ))}
         </ul>
@@ -89,7 +78,7 @@ export default function ImportDialog({ courses, onImport }: Props) {
           disabled={!canImport}
           onClick={() => onImport(result.tasks)}
         >
-          Import {result.tasks.length > 0 ? result.tasks.length : ""}
+          {result.tasks.length > 0 ? t("import.buttonCount", { count: result.tasks.length }) : t("import.button")}
         </button>
       </div>
     </>
