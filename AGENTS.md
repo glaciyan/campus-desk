@@ -330,9 +330,12 @@ so an undo after deleting in Settings is reachable.
   auth verifiers, session hashes and decoy salts — rotating it locks everyone
   out) and `wrangler secret put INVITE_CODES` (comma-separated; signup closed
   when unset).
-- Preview secrets: the same two with `--env preview`, set once after the
-  bootstrap deploy (`pnpm build && pnpm deploy:preview`). Values must differ
-  from production.
+- Preview secrets: the same two via `wrangler versions secret put ... --env
+  preview` (plain `secret put` fails once CI has uploaded an undeployed
+  version), then re-run the Preview workflow so the next upload carries them.
+  Values must differ from production. Clear preview sign-up limits with
+  `wrangler d1 execute study-kanban-preview --remote --env preview --command
+  "DELETE FROM rate_limits"`.
 - GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, D1:
   Edit, Account Settings: Read) and `CLOUDFLARE_ACCOUNT_ID`. Jobs run in the
   `production` / `preview` environments. pnpm is pinned in the workflows

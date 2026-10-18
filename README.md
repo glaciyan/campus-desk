@@ -279,9 +279,16 @@ pnpm exec wrangler d1 create study-kanban-preview
 # paste the printed database_id over REPLACE_WITH_PREVIEW_D1_ID in wrangler.toml
 pnpm db:migrate:preview
 pnpm build && pnpm deploy:preview   # creates the Worker (CI also does this if missing)
-pnpm exec wrangler secret put SERVER_SECRET --env preview  # NOT the production value
-pnpm exec wrangler secret put INVITE_CODES --env preview   # NOT the production codes
+openssl rand -base64 48 | pnpm exec wrangler versions secret put SERVER_SECRET --env preview  # NOT the production value
+pnpm exec wrangler versions secret put INVITE_CODES --env preview   # NOT the production codes
 ```
+
+Use `versions secret put`: CI uploads versions without deploying them, and a
+plain `secret put` refuses to edit a Worker whose latest version is not
+deployed. The next preview upload inherits the secrets, so re-run the Preview
+workflow afterwards. Too many sign-up attempts on a preview: clear the
+counters with `pnpm exec wrangler d1 execute study-kanban-preview --remote
+--env preview --command "DELETE FROM rate_limits"`.
 
 All previews share the preview database, and its migrations run on every
 preview push, so a branch migration lands there before it reaches `main`.
