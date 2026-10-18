@@ -10,7 +10,7 @@ import { IslandButton, IslandMessage } from './ui';
  * for one task) with an Undo button. Ephemeral: `undo` is a callback.
  */
 
-export interface UndoState {
+interface UndoState {
   icon: IconName;
   /** "Deleted task", "Deleted 4 archived tasks" */
   heading: string;

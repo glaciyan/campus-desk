@@ -20,7 +20,7 @@ import type { CommandResult, HintPart, Param, SearchContext, SearchGroup, Search
  * preview row shows.
  */
 
-export interface Slots {
+interface Slots {
   /** Committed values by parameter name (a scope pill fills the course parameter). */
   pills: Record<string, Pill>;
   /** The open slot, if any. */
@@ -67,7 +67,7 @@ export function nextParam(params: Param[], filled: Set<string>, from?: Param): P
 }
 
 /** What the open slot's text can mean, best first. */
-export function candidatesFor(param: Param, value: string, ctx: SearchContext, accept: (t: Task) => boolean = () => true): Candidate[] {
+function candidatesFor(param: Param, value: string, ctx: SearchContext, accept: (t: Task) => boolean = () => true): Candidate[] {
   const typed = value.trim();
   switch (param.kind) {
     case 'text':
@@ -107,7 +107,7 @@ function skip(tokens: Token[], params: Param[], slots: Slots): Token[] | undefin
 
 export type Values = (name: string) => Pill | null;
 
-export interface SlotSpec {
+interface SlotSpec {
   params: Param[];
   /** Group heading of the preview row. */
   title: string;

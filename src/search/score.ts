@@ -2,13 +2,13 @@
 
 import type { Course } from '../types';
 
-export interface Field {
+interface Field {
   text: string;
   weight: number;
 }
 
 /** 0 = no match. Exact > prefix > word start > substring > loose subsequence. */
-export function scoreText(text: string, token: string): number {
+function scoreText(text: string, token: string): number {
   if (!text) return 0;
   const t = text.toLowerCase();
   if (t === token) return 100;
@@ -43,7 +43,7 @@ export function scoreFields(tokens: string[], fields: Field[]): number | null {
  * prefix 80 > word start 70 > initials 65 > substring 50 > loose subsequence 30
  * ("db" -> "DataBases").
  */
-export function scoreCourseName(name: string, query: string): number {
+function scoreCourseName(name: string, query: string): number {
   const n = name.toLowerCase();
   const raw = query.toLowerCase().trim();
   const q = raw.replace(/\s+/g, '');

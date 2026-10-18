@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-export interface PopoverPosition {
+interface PopoverPosition {
   top: number;
   left: number;
 }

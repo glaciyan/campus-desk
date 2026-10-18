@@ -41,11 +41,11 @@ const SOURCES: SearchSource<any>[] = [
 
 export type ResultItem = SearchItem & { id: string };
 
-export interface ResultGroup extends SearchGroup {
+interface ResultGroup extends SearchGroup {
   items: ResultItem[];
 }
 
-export interface SearchResult {
+interface SearchResult {
   groups: ResultGroup[];
   /** Placeholders for the arguments still missing (command), or a plain hint. */
   hint: HintPart[];
@@ -70,7 +70,7 @@ function withTitleGhost(item: SearchItem, query: string, lead: Token[]): SearchI
   };
 }
 
-export type SearchInput = Omit<SearchContext, 'tokens' | 'query' | 'words' | 'scope' | 'lead' | 'courses'>;
+type SearchInput = Omit<SearchContext, 'tokens' | 'query' | 'words' | 'scope' | 'lead' | 'courses'>;
 
 /**
  * Runs the command in the query, or every source. `active` (panel open) lets

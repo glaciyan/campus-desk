@@ -162,7 +162,7 @@ export async function pushEntry(entry: SignedEntry, keepalive = false): Promise<
   return (await api<{ head: ChainHead }>('PUT', '/vault', entry, { keepalive })).head;
 }
 
-export interface HistoryItem {
+interface HistoryItem {
   seq: number;
   kind: 'delta' | 'snapshot';
   size: number;

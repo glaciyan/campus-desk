@@ -39,7 +39,7 @@ export interface JobHandle<S> {
   fold: () => void;
 }
 
-export interface ExpandedProps<S> {
+interface ExpandedProps<S> {
   state: S;
   /** The time this render is for (the island re-renders while `ticking`). */
   now: number;
@@ -143,7 +143,7 @@ let queue: readonly { id: string; ms: number | null }[] = [];
 let held: string | null = null;
 
 /** How long an announcement stays expanded before it folds into the background. */
-export const ANNOUNCE_MS = 4500;
+const ANNOUNCE_MS = 4500;
 let storageKey: string | null = null;
 const listeners = new Set<() => void>();
 
@@ -200,7 +200,7 @@ export function closeJobs() {
  */
 export type Show = 'folded' | 'expanded' | 'announce';
 
-export interface StartOptions {
+interface StartOptions {
   /** End the running jobs of the same kind first (one focus session at a time). */
   replace?: boolean;
   show?: Show;

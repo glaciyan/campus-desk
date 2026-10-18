@@ -17,14 +17,14 @@ import { scoreFields } from './score';
  * To add a new keyword, add a rule; nothing else needs to change.
  */
 
-export interface MensaHit {
+interface MensaHit {
   dish: MensaDish;
   date: string;
   key: string;
   score: number;
 }
 
-export interface MensaSearchResult {
+interface MensaSearchResult {
   hits: MensaHit[];
   /** True when the query picked a single day to list (more rows are shown). */
   listing: boolean;

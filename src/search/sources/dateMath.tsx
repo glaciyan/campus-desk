@@ -37,7 +37,7 @@ function addDays(iso: string, days: number): string {
   return toLocalISO(d);
 }
 
-export function dateAnswer(query: string): string | null {
+function dateAnswer(query: string): string | null {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) return null;
 

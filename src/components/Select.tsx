@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import Icon from './Icons';
 import { usePopoverAnchor } from '../lib/usePopover';
 
-export interface SelectOption {
+interface SelectOption {
   value: string;
   label: string;
   color?: string;

@@ -12,7 +12,7 @@ export interface TimerState {
   pausedLeft: number | null;
 }
 
-export const TIMER_ACCENT = '#ff9f0a';
+const TIMER_ACCENT = '#ff9f0a';
 const PAUSED_RING = '#6b6b6b';
 export const pausedText = (accent: string) => `color-mix(in srgb, ${accent} 70%, #0a0a0a)`;
 /** Circumference of the ring (r = 8). */

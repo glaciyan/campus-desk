@@ -49,7 +49,7 @@ interface Phase {
   index: number;
 }
 
-export function phaseOf(s: FocusState, now: number): Phase {
+function phaseOf(s: FocusState, now: number): Phase {
   const cycle = s.work + s.pause;
   const t = Math.max(0, s.pausedAt ?? now - s.origin);
   const index = Math.floor(t / cycle) * 2;

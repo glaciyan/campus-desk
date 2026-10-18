@@ -5,7 +5,7 @@ import type { Sealed } from '../../shared/protocol';
 // KEK derived from it are never written to any storage.
 const KEY_CACHE = 'study-kanban.keys';
 
-export interface CachedKeys {
+interface CachedKeys {
   userId: string;
   username: string;
   /** exportVaultKeys() output. */
@@ -49,7 +49,7 @@ const STORE = 'device';
 const RECORD = 'remembered';
 const KEEP_PREF = 'study-kanban.keep-signed-in';
 
-export interface RememberedDevice {
+interface RememberedDevice {
   userId: string;
   username: string;
   deviceKey: CryptoKey;

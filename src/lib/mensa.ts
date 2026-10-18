@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { MensaMenu } from '../../shared/mensa';
 import { fetchMensa } from './remote';
 
-export type MensaLoad = { state: 'idle' } | { state: 'loading' } | { state: 'error' } | { state: 'ready'; menu: MensaMenu };
+type MensaLoad = { state: 'idle' } | { state: 'loading' } | { state: 'error' } | { state: 'ready'; menu: MensaMenu };
 
 const BERLIN_DATE = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Berlin',

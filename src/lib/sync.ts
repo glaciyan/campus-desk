@@ -6,7 +6,7 @@ import type { AppData, Link, Semester, Task } from '../types';
  * whenever their edits touch different tasks/semesters.
  */
 
-export interface EntityChanges<T> {
+interface EntityChanges<T> {
   added?: T[];
   updated?: T[];
   removed?: string[];
@@ -125,7 +125,7 @@ export function applyDeltas(data: AppData, deltas: VaultDelta[]): AppData {
 }
 
 /** Entity ids and structural fields a delta touches, for overlap detection. */
-export function touchedKeys(delta: VaultDelta): Set<string> {
+function touchedKeys(delta: VaultDelta): Set<string> {
   const keys = new Set<string>();
   if (delta.snapshot) {
     keys.add('snapshot');

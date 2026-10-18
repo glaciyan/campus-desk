@@ -12,7 +12,7 @@ import { IslandButton } from './ui';
  * Ephemeral like every notice: it holds the task and a callback.
  */
 
-export interface TaskNoticeState {
+interface TaskNoticeState {
   task: Task;
   course: Course | null;
   open: (task: Task) => void;

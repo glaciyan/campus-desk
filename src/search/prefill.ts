@@ -6,7 +6,7 @@ import type { Token } from './tokens';
  * a calendar day's "Add task" starts `task` there). `status` is where the
  * `task` command puts the new task instead of To do.
  */
-export interface Prefill {
+interface Prefill {
   tokens: Token[];
   status?: Status;
 }

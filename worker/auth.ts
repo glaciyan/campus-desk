@@ -44,7 +44,7 @@ const USER_FAIL_LIMIT = { limit: 20, windowMs: 60 * MINUTE };
 const IP_PARAMS_LIMIT = { limit: 120, windowMs: 15 * MINUTE };
 const IP_SIGNUP_LIMIT = { limit: 5, windowMs: 60 * MINUTE };
 
-export interface AuthedUser {
+interface AuthedUser {
   id: string;
   username: string;
   signPublicKey: string;

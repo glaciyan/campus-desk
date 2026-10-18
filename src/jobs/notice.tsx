@@ -15,7 +15,7 @@ export interface NoticeAction {
   run: () => void;
 }
 
-export interface NoticeState {
+interface NoticeState {
   icon: IconName;
   /** Small coloured line in the expanded island ("Task created"). */
   heading: string;

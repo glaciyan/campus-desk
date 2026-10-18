@@ -208,7 +208,7 @@ const CARD_CHIMES = {
   drop: 130.8,
 };
 
-export type CardSound = keyof typeof CARD_CHIMES;
+type CardSound = keyof typeof CARD_CHIMES;
 
 /**
  * A card chime, unless card sounds are off. Quieter than every other sound

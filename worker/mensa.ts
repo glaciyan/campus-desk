@@ -165,7 +165,7 @@ function parseDish(xml: string): MensaDish | null {
 }
 
 /** Throws when the feed holds no usable dish at all (never cache that). */
-export function parseFeed(xml: string): MensaDay[] {
+function parseFeed(xml: string): MensaDay[] {
   if (!/<speiseplan[\s>]/.test(xml)) throw new Error('not a speiseplan document');
   const byDate = new Map<string, MensaDish[]>();
   for (const m of xml.matchAll(/<tag\s([^>]*)>([\s\S]*?)<\/tag>/g)) {

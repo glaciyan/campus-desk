@@ -13,7 +13,7 @@ import { IslandButton, IslandButtons } from './ui';
  * Ephemeral; only ids in the state.
  */
 
-export interface OverdueState {
+interface OverdueState {
   overdue: string[];
   /** Due soon: the cards the board shows orange. */
   soon: string[];

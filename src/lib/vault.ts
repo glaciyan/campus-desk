@@ -33,7 +33,7 @@ export interface LocalAccount {
  * `head`, `current` holds unsynced local edits on top of it (null when there
  * are none), so pending edits survive a reload and still get pushed.
  */
-export interface LocalState {
+interface LocalState {
   head: ChainHead;
   latestSnapshot: { seq: number; createdAt: number };
   base: Sealed | null;

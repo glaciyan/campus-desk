@@ -29,17 +29,17 @@ export interface ParsedTask {
   subtasks: { title: string; done: boolean }[];
 }
 
-export interface ParseError {
+interface ParseError {
   line: number;
   reason: string;
 }
 
-export interface ParseResult {
+interface ParseResult {
   tasks: ParsedTask[];
   errors: ParseError[];
 }
 
-export const STATUS_ALIASES: Record<string, Status> = {
+const STATUS_ALIASES: Record<string, Status> = {
   backlog: 'backlog',
   later: 'backlog',
   someday: 'backlog',
