@@ -1,5 +1,5 @@
 import type { ChainHead, Sealed, SignedEntry, VaultEntry } from '../../shared/protocol';
-import type { MensaMenu } from '../../shared/mensa';
+import type { MensaId, MensaMenu } from '../../shared/mensa';
 import type { LocalAccount } from './vault';
 import { syncDebug } from './debug';
 
@@ -181,7 +181,7 @@ export function fetchStateAt(seq: number) {
 
 // ---------- campus ----------
 
-/** The worker's cached copy of the HTWG Mensa menu. */
-export function fetchMensa() {
-  return api<MensaMenu>('GET', '/mensa');
+/** The worker's cached copy of one canteen's menu. */
+export function fetchMensa(mensa: MensaId) {
+  return api<MensaMenu>('GET', `/mensa?mensa=${mensa}`);
 }

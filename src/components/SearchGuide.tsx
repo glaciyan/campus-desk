@@ -118,6 +118,10 @@ const SECTIONS: Section[] = [
           <Ex code="mensa vegan">Diets: <code>veg</code>, <code>vegan</code>, <code>fish</code>, <code>meat</code>, <code>chicken</code>, <code>pork</code>, <code>beef</code>… (German works too).</Ex>
           <Ex code="mensa fri vegan curry">Rules and free text combine.</Ex>
         </div>
+        <p>
+          Mensa searches use the canteen chosen on the Mensa page. Type <code>htwg</code> or <code>giessberg</code> to
+          switch it.
+        </p>
         <Note>The menu loads the first time the panel opens, so the first Mensa search can be empty for a moment.</Note>
       </>
     ),

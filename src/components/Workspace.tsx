@@ -2,6 +2,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useState, type Dispatch, type
 import type { AppData, Course, CoursePatch, NewLink, Status, Task, View } from '../types';
 import * as ops from '../lib/dataOps';
 import { fireConfettiAtCard } from '../lib/confetti';
+import { setMensaChoice } from '../lib/mensa';
 import Board from './Board';
 import type { ColumnAction } from './Column';
 import Sidebar from './Sidebar';
@@ -210,7 +211,8 @@ export default function Workspace({
     toggleTheme: onToggleTheme,
     openGuide: () => setGuideOpen(true),
     lock: account.onLock,
-    openMensa: (date) => {
+    openMensa: (date, mensa) => {
+      if (mensa) setMensaChoice(mensa);
       setMensaDate(date);
       setView('mensa');
     },

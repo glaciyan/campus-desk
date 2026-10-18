@@ -73,7 +73,7 @@ src/
     hooks: useEscape useOutsideClick useTimeout useTheme usePopover
 shared/              protocol.ts (wire format for browser AND worker), mensa.ts
 worker/              index.ts (router, CSRF), http.ts, auth.ts, vault.ts,
-                     mensa.ts (24 h D1-cached feed), ratelimit.ts, migrations/
+                     mensa.ts (24 h D1-cached feed per canteen), ratelimit.ts, migrations/
 docs/                design notes (timetable.md is planned, backlog.md shipped)
 ```
 
@@ -238,7 +238,7 @@ notice and form errors stay inline there, as do a dialog's field errors.)
   --no-frozen-lockfile`.
 - Schema change: `worker/migrations/NNNN_*.sql`, migrate local and remote
   before deploying. Tables: `users`, `sessions`, `vault_entries` (PK
-  `user_id, seq`), `rate_limits`, `mensa_cache` (`vaults`/`vault_deltas`
+  `user_id, seq`), `rate_limits`, `mensa_feeds` (a row per canteen; `mensa_cache`, `vaults`/`vault_deltas`
   unused).
 - Wrong password = AES-GCM failure unwrapping the bundle
   (`WrongPasswordError`); a wrong auth key is 403 `invalid_credentials` (401

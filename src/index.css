@@ -3422,15 +3422,36 @@ button {
   gap: 10px 16px;
 }
 
-.mensa__title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+.mensa__seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.mensa__seg-btn {
+  height: 30px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.mensa__seg-btn--on {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
 }
 
 .mensa__sub {
-  margin: 4px 0 0;
+  margin: 8px 0 0;
   font-size: var(--fs-13);
   color: var(--muted);
 }

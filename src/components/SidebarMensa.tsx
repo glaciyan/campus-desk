@@ -1,3 +1,4 @@
+import { MENSAS } from '../../shared/mensa';
 import { berlinToday, useMensa } from '../lib/mensa';
 import { DIET_EMOJI } from './DietIcon';
 import Icon from './Icons';
@@ -5,12 +6,12 @@ import Icon from './Icons';
 const price = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
 
 /**
- * Today's Mensa menu (main dishes only) under the sidebar's Mensa link. Nothing
+ * Today's menu of the chosen canteen (main dishes only) under the sidebar's Mensa link. Nothing
  * at all on days without one (weekends, holidays), while loading or when the
  * feed fails. A dish opens the Mensa view on today.
  */
 export default function SidebarMensa({ onOpen }: { onOpen: (date: string) => void }) {
-  const { result } = useMensa();
+  const { result, mensa } = useMensa();
   const today = berlinToday();
   const day = result.state === 'ready' ? result.menu.days.find((d) => d.date === today) : undefined;
   const dishes = day?.dishes.filter((d) => !d.side) ?? [];
@@ -18,7 +19,7 @@ export default function SidebarMensa({ onOpen }: { onOpen: (date: string) => voi
 
   return (
     <div className="sidebar__label today">
-      <p className="sidebar__section-title today__menu-title">Menu</p>
+      <p className="sidebar__section-title today__menu-title">Menu · {MENSAS.find((m) => m.id === mensa)?.short}</p>
       {dishes.map((dish, i) => (
         <button
           type="button"

@@ -19,7 +19,7 @@
  *   GET  /api/vault/history?before=N&limit=50
  *   GET  /api/vault/at?seq=N
  * Campus:
- *   GET  /api/mensa          cached HTWG Mensa menu (worker/mensa.ts)
+ *   GET  /api/mensa          cached Mensa menu, ?mensa=htwg|giessberg (worker/mensa.ts)
  *
  * Every non-GET request must carry `X-Requested-With: study-kanban`. No CORS
  * headers are sent, so browsers only allow that from the app's own origin.

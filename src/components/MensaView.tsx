@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { DietKey, MensaDay, MensaDish, MensaMenu } from '../../shared/mensa';
+import { MENSAS, type DietKey, type MensaDay, type MensaDish, type MensaMenu } from '../../shared/mensa';
 import { ISLAND, notify } from '../jobs';
 import { cx } from '../lib/cx';
 import { DAY_MS } from '../lib/dates';
-import { berlinToday, useMensa } from '../lib/mensa';
+import { berlinToday, setMensaChoice, useMensa, useMensaChoice } from '../lib/mensa';
 import { MEAT, matchesDiet } from '../search/mensaQuery';
 import { DIET_LABELS, DIET_ORDER } from './DietIcon';
 import CoursePill from './CoursePill';
@@ -97,21 +97,45 @@ export default function MensaView({ selected, onSelect }: Props) {
   if (result.state === 'idle' || result.state === 'loading') return <MensaSkeleton />;
   if (result.state === 'error') {
     return (
-      <div className="mensa__note">
-        <p>The Mensa menu could not be loaded.</p>
-        <button type="button" className="btn btn--small" onClick={refresh}>
-          Try again
-        </button>
+      <div className="mensa">
+        <MensaSwitch />
+        <div className="mensa__note">
+          <p>The Mensa menu could not be loaded.</p>
+          <button type="button" className="btn btn--small" onClick={refresh}>
+            Try again
+          </button>
+        </div>
       </div>
     );
   }
   return <MensaMenuView menu={result.menu} selected={selected} onSelect={onSelect} />;
 }
 
+/** Picks the canteen; the whole app follows it (page, sidebar menu, search). */
+function MensaSwitch() {
+  const mensa = useMensaChoice();
+  return (
+    <div className="mensa__seg" role="group" aria-label="Canteen">
+      {MENSAS.map((m) => (
+        <button
+          type="button"
+          key={m.id}
+          className={cx('mensa__seg-btn', m.id === mensa && 'mensa__seg-btn--on')}
+          aria-pressed={m.id === mensa}
+          onClick={() => setMensaChoice(m.id)}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The final layout in gray, so nothing jumps when the menu arrives. */
 function MensaSkeleton() {
   return (
     <div className="mensa" role="status" aria-label="Loading the menu">
+      <MensaSwitch />
       <div className="mensa__days">
         {WEEKDAYS.map((d) => (
           <div key={d} className="mensa__tab mensa__skeleton" />
@@ -174,7 +198,7 @@ function MensaMenuView({
     <div className="mensa">
       <div className="mensa__head">
         <div>
-          <h2 className="mensa__title">HTWG Konstanz</h2>
+          <MensaSwitch />
           <p className="mensa__sub">
             Week {isoWeek(monday)} · {weekRange(monday)} · updated {updatedLabel(menu.fetchedAt)}
           </p>

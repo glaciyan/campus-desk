@@ -1,8 +1,8 @@
 import { DIET_EMOJI } from '../../components/DietIcon';
 import Icon from '../../components/Icons';
-import { useMensa } from '../../lib/mensa';
+import { getMensaChoice, useMensa } from '../../lib/mensa';
 import { isRemoteConfigured } from '../../lib/remote';
-import type { MensaDay } from '../../../shared/mensa';
+import { MENSAS, type MensaDay } from '../../../shared/mensa';
 import { searchMensa } from '../mensaQuery';
 import type { SearchSource } from '../types';
 
@@ -16,12 +16,12 @@ const dayLabel = (date: string) =>
     month: 'short',
   });
 
-/** Dishes from the cached Mensa menu; see mensaQuery.ts for the query syntax. */
+/** Dishes from the cached menu of the chosen canteen; see mensaQuery.ts for the query syntax. */
 export const mensaSource: SearchSource<MensaDay[] | undefined> = {
   id: 'mensa',
   chip: 'open',
   hideWhenScoped: true,
-  title: () => 'Mensa',
+  title: () => `Mensa · ${MENSAS.find((m) => m.id === getMensaChoice())?.short}`,
   // The menu loads the first time the panel opens, not on every page load.
   useData(active) {
     const { result } = useMensa(active && isRemoteConfigured());

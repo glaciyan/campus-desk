@@ -101,9 +101,9 @@ const TOPICS: Topic[] = [
   },
   {
     title: 'App commands',
-    text: 'Switch view with kanban, calendar or mensa. Also dark, light and lock.',
+    text: 'Switch view with kanban, calendar or mensa; giessberg or htwg switches the canteen. Also dark, light and lock.',
     example: 'calendar',
-    keywords: 'view theme dark light lock calendar kanban',
+    keywords: 'view theme dark light lock calendar kanban canteen giessberg htwg',
   },
   {
     title: 'Keys',

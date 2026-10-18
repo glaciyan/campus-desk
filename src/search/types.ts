@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { IconName } from '../components/Icons';
+import type { MensaId } from '../../shared/mensa';
 import type { Course, Link, Semester, Status, Task, View } from '../types';
 import type { Token } from './tokens';
 
@@ -49,7 +50,8 @@ export interface SearchItem {
 /** What the app lets a search result do. */
 export interface SearchActions {
   openTask: (task: Task) => void;
-  openMensa: (date: string) => void;
+  /** Opens the Mensa view on a day (null: today or the next menu), optionally switching canteen. */
+  openMensa: (date: string | null, mensa?: MensaId) => void;
   createTask: (task: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) => void;
   /** Patches one task (status, deadline, …); celebrates when it becomes done. */
   updateTask: (id: string, patch: Partial<Omit<Task, 'id'>>) => void;
