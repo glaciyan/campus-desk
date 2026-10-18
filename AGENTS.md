@@ -38,7 +38,7 @@ src/
     SubtaskList.tsx  the sheet's checklist (+ SubtaskBar)
     TopBar/Sidebar/SidebarMensa/TodayPanel/CalendarView/MensaView
     SettingsDialog   shell + settings/ (a pane per file: General, Tasks,
-                     Semester, LinkList); ImportDialog = embedded paste form
+                     Semester, LinkList, ImportForm = the paste form)
     SecurityDialog   password, lock, sign out, delete; HistoryDialog: versions
     SearchBar.tsx    renders src/search results; keyboard + chip state
     RichInput.tsx    the bar's contenteditable (tokens, ghost, slots)
@@ -54,7 +54,8 @@ src/
                      score.ts, mensaQuery.ts, commands/ (+ slots.ts, shared),
                      sources/ (one file per source)
   jobs/              store.ts, ui.tsx, index.ts (KINDS), colors.ts (ISLAND),
-                     entries.ts (order/squares), chimes.ts (ring/schedule);
+                     entries.ts (order/squares), chimes.ts (ring/schedule),
+                     lifecycle.ts (linger/expire/fold timers);
                      kinds: timer, focus, notice, taskNotice, undo, sync,
                      overdue, conflict
   lib/
@@ -143,7 +144,9 @@ docs/                design notes (timetable.md is planned, backlog.md shipped)
 The bar is the app's command line with a nicer face. Every user action has a
 primary way (a command in the bar) and a secondary way through the UI
 (buttons, menus, the task sheet, settings). Both call the same
-`SearchActions` / Workspace functions, never separate code paths. `SearchBar.tsx` only renders;
+`SearchActions` / Workspace functions, never separate code paths (a button
+without a command, or the reverse, is a bug: plain ones are rows in
+`sources/commands.tsx`, ones with arguments a file in `commands/`). `SearchBar.tsx` only renders;
 behavior is in `src/search`.
 
 - **Tokens.** Query is `Token[]` (`tokens.ts`): text, pills (`command`,

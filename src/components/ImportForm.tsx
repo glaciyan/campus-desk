@@ -11,7 +11,7 @@ const EXAMPLE =
   "Problem set 4 | course: Analysis | due: 2026-10-15\n# comment lines are ignored\nPrepare tutorial | course: Programming | due: tomorrow | status: doing | desc: Slides for week 7\nBuy lab notebook";
 
 /** Bulk task import form, embedded in the settings Import / Export pane. */
-export default function ImportDialog({ courses, onImport }: Props) {
+export default function ImportForm({ courses, onImport }: Props) {
   const [text, setText] = useState("");
 
   const result = useMemo(() => parseImport(text), [text]);

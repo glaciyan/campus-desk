@@ -243,7 +243,7 @@ export function useStatusJob<S>(kind: JobKind<S>, state: S | null, options: Star
       id.current = null;
     } else if (id.current && jobExists(id.current)) setJobState(id.current, state);
     else id.current = startJob(kind, state, options);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Keyed on the state's content: `state` may be a new object every render.
   }, [JSON.stringify(state)]);
 }
 

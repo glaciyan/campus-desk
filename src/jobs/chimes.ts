@@ -70,7 +70,7 @@ export function useJobChimes(entries: Entry[]) {
     if (unrung.some((e) => e.view.nextChime?.sound !== 'alarm')) playSound('done');
     const opener = fresh.find((e) => e.view.expandOnFinish);
     if (opener) bringToFront(opener.job.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Keyed on what finished (finishedKey), not on `entries`, which is new every render.
   }, [finishedKey]);
 
   // A running job can cue a chime too (pomodoro phase change); the first sight of a job is silent.
@@ -86,7 +86,7 @@ export function useJobChimes(entries: Entry[]) {
       cues.current.set(e.job.id, cue);
     }
     if (ring === 'work' || ring === 'break') playSound(ring);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Keyed on the cues (cueKey), not on `entries`.
   }, [cueKey]);
 
   // Scheduling. Runs after the fallbacks above, which still need the record of what rang.
@@ -142,7 +142,7 @@ export function useJobChimes(entries: Entry[]) {
         });
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Keyed on the wanted chimes (chimeKey) and the audio state.
   }, [chimeKey, audioState]);
   // After a sleep nothing above changes, but the clock tick re-renders: reschedule from here.
   useEffect(() => {

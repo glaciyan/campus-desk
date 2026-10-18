@@ -69,7 +69,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
   // The preset status lasts as long as the `task` pill does.
   useEffect(() => {
     if (!tokens.some((t) => t.type === 'pill' && t.pill.kind === 'command' && t.pill.id === 'task')) setNewTaskStatus(undefined);
-  }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sig]);
 
   useEffect(
     () =>
@@ -80,7 +80,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
         // After the new tokens render, so the caret lands in the open slot.
         requestAnimationFrame(() => inputRef.current?.focusEnd());
       }),
-    [] // eslint-disable-line react-hooks/exhaustive-deps
+    []
   );
 
   useEffect(() => {

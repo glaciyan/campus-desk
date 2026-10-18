@@ -137,6 +137,6 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
     ).filter((g) => g.items.length > 0);
     const hint: HintPart[] = scope && !query.trim() ? [{ label: `Search ${scope.name}, or type a command`, plain: true }] : [];
     return { groups, hint, answer, icon: null };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // `data` is spread: one entry per source hook.
   }, [tokens, links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus, ...data]);
 }
