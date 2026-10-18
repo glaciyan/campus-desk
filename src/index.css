@@ -903,6 +903,30 @@ button {
   color: var(--faint);
 }
 
+/* The task dialog in groups: details, subtasks, planning (hairlines between). */
+.task-group {
+  padding: 14px 0;
+}
+
+.task-group:first-of-type {
+  padding-top: 0;
+}
+
+.task-group + .task-group {
+  border-top: 1px solid var(--border);
+}
+
+.task-group > :last-child,
+.task-group > .field-row:last-child > .field {
+  margin-bottom: 0;
+}
+
+.task-group + .modal__foot {
+  margin-top: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 /* ---------- course manager ---------- */
 
 .manager {

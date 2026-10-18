@@ -86,65 +86,70 @@ export default function TaskDialog({
           </button>
         </header>
 
-        <label className="field field--title">
-          <span className="sr-only">Title</span>
-          <span
-            className="title-field"
-            style={{ '--stripe': courses.find((c) => c.id === courseId)?.color } as CSSProperties}
-          >
-            <span className="title-field__stripe" />
-            <input
-              className="input-title"
-              autoFocus
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Problem set 4"
+        <div className="task-group">
+          <label className="field field--title">
+            <span className="sr-only">Title</span>
+            <span
+              className="title-field"
+              style={{ '--stripe': courses.find((c) => c.id === courseId)?.color } as CSSProperties}
+            >
+              <span className="title-field__stripe" />
+              <input
+                className="input-title"
+                autoFocus
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Problem set 4"
+              />
+            </span>
+          </label>
+
+          <label className="field">
+            <span className="sr-only">Description</span>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Details (Markdown supported)"
             />
-          </span>
-        </label>
-
-        <label className="field">
-          <span className="sr-only">Description</span>
-          <textarea
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional details"
-          />
-          <span className="field__hint">Markdown supported</span>
-        </label>
-
-        <SubtaskList subtasks={subtasks} onChange={changeSubtasks} />
-
-        <div className="field-row">
-          <div className="field">
-            <span>Deadline</span>
-            <DatePicker value={deadline} onChange={setDeadline} />
-          </div>
-          <div className="field">
-            <span>Status</span>
-            <Select
-              value={status}
-              onChange={(v) => setStatus(v as Status)}
-              options={STATUSES.map((s) => ({
-                value: s,
-                label: STATUS_LABELS[s],
-                color: STATUS_COLORS[s],
-              }))}
-            />
-          </div>
+          </label>
         </div>
 
-        <div className="field">
-          <span>Course</span>
-          <Select
-            value={courseId}
-            onChange={setCourseId}
-            options={[
-              { value: '', label: 'No course' },
-              ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color })),
-            ]}
-          />
+        <div className="task-group">
+          <SubtaskList subtasks={subtasks} onChange={changeSubtasks} />
+        </div>
+
+        <div className="task-group">
+          <div className="field-row">
+            <div className="field">
+              <span>Deadline</span>
+              <DatePicker value={deadline} onChange={setDeadline} />
+            </div>
+            <div className="field">
+              <span>Status</span>
+              <Select
+                value={status}
+                onChange={(v) => setStatus(v as Status)}
+                options={STATUSES.map((s) => ({
+                  value: s,
+                  label: STATUS_LABELS[s],
+                  color: STATUS_COLORS[s],
+                }))}
+              />
+            </div>
+          </div>
+
+          <div className="field">
+            <span>Course</span>
+            <Select
+              value={courseId}
+              onChange={setCourseId}
+              options={[
+                { value: '', label: 'No course' },
+                ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color })),
+              ]}
+            />
+          </div>
         </div>
 
         <footer className="modal__foot">
