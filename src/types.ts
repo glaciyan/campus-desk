@@ -52,6 +52,9 @@ export type Link = {
   tags: string;
 };
 
+export type NewLink = Omit<Link, 'id'>;
+export type CoursePatch = Partial<Pick<Course, 'name' | 'color' | 'moodleId' | 'tags'>>;
+
 export type AppData = {
   tasks: Task[];
   semesters: Semester[];

@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import type { AppData, Course, Semester, Status, Task, View } from '../types';
-import { nextCourseColor, uid } from '../seed';
+import { lazy, Suspense, useLayoutEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import type { AppData, Course, CoursePatch, NewLink, Status, Task, View } from '../types';
+import * as ops from '../lib/dataOps';
 import { fireConfettiAtCard } from '../lib/confetti';
 import Board from './Board';
 import type { ColumnAction } from './Column';
@@ -18,16 +18,12 @@ const HistoryDialog = lazy(() => import('./HistoryDialog'));
 const SearchGuide = lazy(() => import('./SearchGuide'));
 import type { ChainHead } from '../../shared/protocol';
 import type { ParsedTask } from '../lib/importParse';
-import { exportTasks } from '../lib/exportTasks';
-import type { CoursePatch, NewLink } from './SettingsDialog';
+import { downloadTasks } from '../lib/exportTasks';
 import SearchBar from './SearchBar';
 import TaskSheet from './TaskSheet';
 import { createTask } from '../lib/tasks';
-import { newSubtask } from '../lib/subtasks';
 import { openSearchWith } from '../search/prefill';
 import { commandPill, datePill, pill } from '../search/tokens';
-import { byDeadline } from '../lib/sort';
-import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
 import {
   closeJobs,
@@ -40,12 +36,12 @@ import {
   notify,
   notifyTaskCreated,
   notifyUndo,
-  nudgeDeadlines,
   openJobs,
   startJob,
   syncJob,
   timerJob,
   timerState,
+  useDeadlineNudge,
   useStatusJob,
   type JobApp,
   type SyncState,
@@ -53,11 +49,7 @@ import {
 } from '../jobs';
 import { applyDelta, diffAppData } from '../lib/sync';
 import { inDays } from '../lib/dateParse';
-import { deadlineState } from '../lib/dates';
 import { wakeAudio } from '../lib/chime';
-
-/** Import maps `course: db` onto an existing course from word starts and initials, not looser guesses. */
-const FUZZY_COURSE_MIN_SCORE = 65;
 
 const VIEW_LABELS: Record<View, string> = { kanban: 'Kanban', calendar: 'Calendar', mensa: 'Mensa' };
 
@@ -71,9 +63,6 @@ function titles(tasks: Task[]): string {
   return rest > 0 ? `${named.join(', ')} and ${rest} more` : named.join(' and ');
 }
 
-/** Once a day per account, after unlocking, the island lists the red (overdue) and orange (due soon) cards. */
-const NUDGE_KEY = 'study-kanban.nudge.';
-const NUDGE_DELAY_MS = 1500;
 /** To do's "send to Backlog" takes undated tasks and ones due after this many days. */
 const BACKLOG_AFTER_DAYS = 14;
 
@@ -144,15 +133,6 @@ export default function Workspace({
 }: Props) {
   const update = (fn: (d: AppData) => AppData) => setData((d) => (d === null ? d : fn(d)));
 
-  /** A new task joins the bottom of its column, like dropping it there (moveTask). */
-  const appendTask = (d: AppData, task: Task): AppData => {
-    let at = d.tasks.length;
-    for (let i = 0; i < d.tasks.length; i++) if (d.tasks[i].status === task.status) at = i + 1;
-    const tasks = [...d.tasks];
-    tasks.splice(at, 0, task);
-    return { ...d, tasks };
-  };
-
   /**
    * A destructive change: applied at once (no "are you sure"), then the island
    * shows what was done with an Undo button. Undo applies the reverse delta
@@ -183,8 +163,7 @@ export default function Workspace({
     return closeJobs;
   }, [account.username]);
 
-  const activeSemester =
-    data.semesters.find((s) => s.id === data.activeSemesterId) ?? data.semesters[0];
+  const activeSemester = ops.activeSemesterOf(data);
   const activeSemesterCourses = activeSemester?.courses ?? [];
   // A deleted task closes its sheet.
   const sheetTask = data.tasks.find((t) => t.id === sheetTaskId);
@@ -201,13 +180,7 @@ export default function Workspace({
     return map;
   }, [data.tasks]);
 
-  const semesterTasks = useMemo(
-    () =>
-      data.tasks.filter(
-        (t) => t.courseId === '' || activeSemester.courses.some((c) => c.id === t.courseId)
-      ),
-    [data.tasks, activeSemester]
-  );
+  const semesterTasks = useMemo(() => data.tasks.filter((t) => ops.inSemester(activeSemester, t)), [data.tasks, activeSemester]);
 
   const links = useMemo(() => data.links ?? [], [data.links]);
 
@@ -223,7 +196,7 @@ export default function Workspace({
   /** From the search bar, where the new card may be off screen: the island says where it went. */
   const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) => {
     const task = createTask(fields);
-    update((d) => appendTask(d, task));
+    update((d) => ops.appendTask(d, task));
     notifyTaskCreated(task, courseById.get(task.courseId) ?? null, openTask);
   };
 
@@ -276,111 +249,19 @@ export default function Workspace({
   useStatusJob(syncJob, syncTrouble, { ephemeral: true, show: 'announce' });
   useStatusJob(conflictJob, conflict && { reason: conflict.reason, canLoadTheirs: conflict.theirs !== null }, { ephemeral: true, show: 'announce' });
 
-  // The daily deadline nudge (red cards, then orange ones), a moment after unlocking.
-  useEffect(() => {
-    const key = `${NUDGE_KEY}${account.username}`;
-    const today = inDays(0);
-    try {
-      if (localStorage.getItem(key) === today) return;
-    } catch {
-      return;
-    }
-    const timer = setTimeout(() => {
-      const by = (state: string) => semesterTasks.filter((t) => deadlineState(t.deadline, t.status) === state).sort(byDeadline);
-      const late = by('overdue');
-      const soon = by('soon');
-      if (late.length === 0 && soon.length === 0) return;
-      try {
-        localStorage.setItem(key, today);
-      } catch {
-        // Without storage it may nudge again next time; harmless.
-      }
-      nudgeDeadlines(
-        late.map((t) => t.id),
-        soon.map((t) => t.id)
-      );
-    }, NUDGE_DELAY_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account.username]);
+  useDeadlineNudge(account.username, semesterTasks);
 
   const importTasks = (tasks: ParsedTask[]) => {
-    update((d) => {
-      const semesters: Semester[] = d.semesters.map((s) => ({ ...s, courses: [...s.courses] }));
-      const ensureSemester = (name: string): Semester => {
-        const found = semesters.find((s) => s.name.toLowerCase() === name.toLowerCase());
-        if (found) return found;
-        const created: Semester = { id: uid('sem'), name, courses: [] };
-        semesters.push(created);
-        return created;
-      };
-      const active = semesters.find((s) => s.id === d.activeSemesterId) ?? semesters[0];
-      const ensureCourse = (semester: Semester, name: string): Course => {
-        const found =
-          semester.courses.find((c) => c.name.toLowerCase() === name.toLowerCase()) ??
-          bestCourse(semester.courses, name, FUZZY_COURSE_MIN_SCORE);
-        if (found) return found;
-        const created: Course = { id: uid('c'), name, color: nextCourseColor(semester.courses) };
-        semester.courses.push(created);
-        return created;
-      };
-      const created = Date.now();
-      const newTasks = tasks.map((t, i) => {
-        const semester = t.semester ? ensureSemester(t.semester) : active;
-        const courseId = t.course ? ensureCourse(semester, t.course).id : '';
-        return createTask({
-          title: t.title,
-          description: t.description,
-          deadline: t.deadline,
-          status: t.status,
-          courseId,
-          createdAt: created + i,
-          ...(t.subtasks.length > 0 && { subtasks: t.subtasks.map((st) => newSubtask(st.title, st.done)) }),
-        });
-      });
-      return {
-        ...d,
-        tasks: [...d.tasks, ...newTasks],
-        semesters,
-      };
-    });
+    update((d) => ops.importTasks(d, tasks));
     setSettingsOpen(false);
   };
 
-  // Exports every task (across all semesters) as import-compatible text.
-  const exportAll = () => {
-    const text = exportTasks(data);
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `campus-desk-${new Date().toISOString().slice(0, 10)}.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
   // Moves every Done task of the active semester into the Old column.
   const archiveDone = () => {
     const count = semesterTasks.filter((t) => t.status === 'done').length;
     if (count === 0) return;
-    undoable((d) => {
-      const semester = d.semesters.find((s) => s.id === d.activeSemesterId) ?? d.semesters[0];
-      const doneIds = new Set(
-        d.tasks
-          .filter(
-            (t) =>
-              t.status === 'done' &&
-              (t.courseId === '' || semester.courses.some((c) => c.id === t.courseId))
-          )
-          .map((t) => t.id)
-      );
-      if (doneIds.size === 0) return d;
-      return {
-        ...d,
-        tasks: d.tasks.map((t) =>
-          doneIds.has(t.id) ? { ...t, status: 'old' as const } : t
-        ),
-      };
-    }, { icon: 'archive', heading: `Archived ${plural(count, 'done task')}`, message: `${activeSemester?.name ?? 'This semester'} · moved to Old` });
+    const done = new Set(semesterTasks.filter((t) => t.status === 'done').map((t) => t.id));
+    undoable((d) => ops.patchTasks(d, done, { status: 'old' }), { icon: 'archive', heading: `Archived ${plural(count, 'done task')}`, message: `${activeSemester?.name ?? 'This semester'} · moved to Old` });
   };
 
   // Deletes every archived (Old) task of the active semester.
@@ -390,33 +271,18 @@ export default function Workspace({
     );
     if (oldIds.size === 0) return;
     const gone = semesterTasks.filter((t) => oldIds.has(t.id));
-    undoable((d) => ({ ...d, tasks: d.tasks.filter((t) => !oldIds.has(t.id)) }), {
+    undoable((d) => ops.removeTasks(d, oldIds), {
       heading: `Deleted ${plural(gone.length, 'archived task')}`,
       message: titles(gone),
       ...(gone.length === 1 && { task: gone[0], course: courseById.get(gone[0].courseId) ?? null }),
     });
   };
 
-  // Sorts one column by deadline (soonest first, none last) in place: the
-  // sorted tasks go back into the same array slots, so other columns and the
-  // global order around them stay untouched.
-  const sortColumnByDeadline = (status: Status) =>
-    update((d) => {
-      const at = d.tasks.map((t, i) => (t.status === status ? i : -1)).filter((i) => i >= 0);
-      const sorted = at.map((i) => d.tasks[i]).sort(byDeadline);
-      if (at.length === 0 || at.every((pos, k) => d.tasks[pos] === sorted[k])) return d;
-      const tasks = [...d.tasks];
-      at.forEach((pos, k) => {
-        tasks[pos] = sorted[k];
-      });
-      return { ...d, tasks };
-    });
-
   const sortByDeadlineAction = (status: Status): ColumnAction => ({
     id: 'sort-deadline',
     label: 'Sort by deadline',
     icon: 'sort',
-    onRun: () => sortColumnByDeadline(status),
+    onRun: () => update((d) => ops.sortColumnByDeadline(d, status)),
   });
 
   // Declutters To do: undated tasks and ones due more than two weeks out go
@@ -432,7 +298,7 @@ export default function Workspace({
       notify({ icon: 'to-backlog', heading: 'Nothing to move', message: 'Every To do task is due within 2 weeks' });
       return;
     }
-    undoable((d) => ({ ...d, tasks: d.tasks.map((t) => (ids.has(t.id) ? { ...t, status: 'backlog' as const } : t)) }), {
+    undoable((d) => ops.patchTasks(d, ids, { status: 'backlog' }), {
       icon: 'to-backlog',
       heading: `Moved ${plural(ids.size, 'task')} to Backlog`,
       message: titles(semesterTasks.filter((t) => ids.has(t.id))),
@@ -467,21 +333,16 @@ export default function Workspace({
 
   const saveTask = (task: Task) => {
     const prev = data.tasks.find((t) => t.id === task.id);
-    update((d) =>
-      prev
-        ? { ...d, tasks: d.tasks.map((t) => (t.id === task.id ? task : t)) }
-        : appendTask(d, task)
-    );
+    update((d) => ops.saveTask(d, task));
     // After the update commits, the card sits where it ends up (the done
     // column); the confetti fires there on the next paint.
     if (task.status === 'done' && prev?.status !== 'done') fireConfettiAtCard(task.id);
   };
 
-
   const deleteTask = (id: string) => {
     const task = data.tasks.find((t) => t.id === id);
     if (!task) return;
-    undoable((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== id) }), {
+    undoable((d) => ops.removeTasks(d, new Set([id])), {
       heading: 'Deleted task',
       task,
       course: courseById.get(task.courseId) ?? null,
@@ -492,156 +353,72 @@ export default function Workspace({
   const setDeadlines = (ids: string[], deadline: string) => {
     const set = new Set(ids);
     if (set.size === 0) return;
-    undoable((d) => ({ ...d, tasks: d.tasks.map((t) => (set.has(t.id) ? { ...t, deadline } : t)) }), {
+    undoable((d) => ops.patchTasks(d, set, { deadline }), {
       icon: 'arrow-right',
       heading: `Moved ${plural(set.size, 'task')} to tomorrow`,
       message: titles(data.tasks.filter((t) => set.has(t.id))),
     });
   };
 
-  const moveTask = (taskId: string, target: Status, overTaskId?: string, insertAfter = false) => {
-    update((d) => {
-      const tasks = [...d.tasks];
-      const from = tasks.findIndex((t) => t.id === taskId);
-      if (from < 0) return d;
-      const [moved] = tasks.splice(from, 1);
-      let at = tasks.length;
-      if (overTaskId) {
-        const i = tasks.findIndex((t) => t.id === overTaskId);
-        if (i >= 0) at = insertAfter ? i + 1 : i;
-      } else {
-        for (let i = 0; i < tasks.length; i++) {
-          if (tasks[i].status === target) at = i + 1;
-        }
-      }
-      tasks.splice(at, 0, { ...moved, status: target });
-      return { ...d, tasks };
-    });
-  };
+  const moveTask = (taskId: string, target: Status, overTaskId?: string, insertAfter = false) =>
+    update((d) => ops.moveTask(d, taskId, target, overTaskId, insertAfter));
 
   /** Backlog -> To do: one card goes to the end of To do; several (the nudge) with undo. */
   const pullTask = (task: Task) => moveTask(task.id, 'todo');
   const pullToTodo = (ids: string[]) => {
     const set = new Set(data.tasks.filter((t) => ids.includes(t.id) && t.status === 'backlog').map((t) => t.id));
     if (set.size === 0) return;
-    undoable((d) => ({ ...d, tasks: d.tasks.map((t) => (set.has(t.id) ? { ...t, status: 'todo' as const } : t)) }), {
+    undoable((d) => ops.patchTasks(d, set, { status: 'todo' }), {
       icon: 'arrow-right',
       heading: `Moved ${plural(set.size, 'task')} to To do`,
       message: titles(data.tasks.filter((t) => set.has(t.id))),
     });
   };
 
-  const moveDeadline = (taskId: string, deadline: string) =>
-    update((d) => ({
-      ...d,
-      tasks: d.tasks.map((t) => (t.id === taskId ? { ...t, deadline } : t)),
-    }));
+  const moveDeadline = (taskId: string, deadline: string) => update((d) => ops.patchTasks(d, new Set([taskId]), { deadline }));
 
-  const reorderTask = (taskId: string, overTaskId: string) => {
-    update((d) => {
-      const from = d.tasks.findIndex((t) => t.id === taskId);
-      const to = d.tasks.findIndex((t) => t.id === overTaskId);
-      if (from < 0 || to < 0) return d;
-      const tasks = [...d.tasks];
-      const [moved] = tasks.splice(from, 1);
-      tasks.splice(to, 0, moved);
-      return { ...d, tasks };
-    });
-  };
+  const reorderTask = (taskId: string, overTaskId: string) => update((d) => ops.reorderTask(d, taskId, overTaskId));
 
   // --- link operations ---
 
-  const addLink = (link: NewLink) =>
-    update((d) => ({ ...d, links: [...(d.links ?? []), { ...link, id: uid('l') }] }));
+  const addLink = (link: NewLink) => update((d) => ops.addLink(d, link));
 
-  const updateLink = (id: string, patch: Partial<NewLink>) =>
-    update((d) => ({
-      ...d,
-      links: (d.links ?? []).map((l) => (l.id === id ? { ...l, ...patch } : l)),
-    }));
+  const updateLink = (id: string, patch: Partial<NewLink>) => update((d) => ops.updateLink(d, id, patch));
 
   const removeLink = (id: string) => {
     const link = (data.links ?? []).find((l) => l.id === id);
-    undoable((d) => ({ ...d, links: (d.links ?? []).filter((l) => l.id !== id) }), {
-      heading: 'Deleted link',
-      message: link?.title || link?.url || '',
-    });
+    undoable((d) => ops.removeLink(d, id), { heading: 'Deleted link', message: link?.title || link?.url || '' });
   };
 
   // --- semester / course operations ---
 
-  const activateSemester = (id: string) => update((d) => ({ ...d, activeSemesterId: id }));
+  const activateSemester = (id: string) => update((d) => ops.activateSemester(d, id));
 
-  const addSemester = (name: string) =>
-    update((d) => ({
-      ...d,
-      semesters: [...d.semesters, { id: uid('sem'), name, courses: [] }],
-    }));
+  const addSemester = (name: string) => update((d) => ops.addSemester(d, name));
 
-  const renameSemester = (id: string, name: string) =>
-    update((d) => ({
-      ...d,
-      semesters: d.semesters.map((s) => (s.id === id ? { ...s, name } : s)),
-    }));
+  const renameSemester = (id: string, name: string) => update((d) => ops.renameSemester(d, id, name));
 
   const removeSemester = (id: string) => {
     const semester = data.semesters.find((s) => s.id === id);
     if (!semester || data.semesters.length <= 1 || id === data.activeSemesterId) return;
     const courseIds = new Set(semester.courses.map((c) => c.id));
     const affected = data.tasks.filter((t) => courseIds.has(t.courseId)).length;
-    undoable((d) => ({
-      tasks: d.tasks.filter((t) => !courseIds.has(t.courseId)),
-      semesters: d.semesters.filter((s) => s.id !== id),
-      ...(d.links && { links: d.links.filter((l) => l.semesterId !== id) }),
-      activeSemesterId: d.activeSemesterId,
-    }), {
+    undoable((d) => ops.removeSemester(d, id), {
       heading: `Deleted semester “${semester.name}”`,
       message: `${plural(semester.courses.length, 'course')}, ${plural(affected, 'task')}`,
     });
   };
 
-  const addCourse = (semesterId: string, name: string, moodleId: string) =>
-    update((d) => ({
-      ...d,
-      semesters: d.semesters.map((s) =>
-        s.id !== semesterId
-          ? s
-          : {
-              ...s,
-              courses: [
-                ...s.courses,
-                { id: uid('c'), name, color: nextCourseColor(s.courses), ...(moodleId && { moodleId }) },
-              ],
-            }
-      ),
-    }));
+  const addCourse = (semesterId: string, name: string, moodleId: string) => update((d) => ops.addCourse(d, semesterId, name, moodleId));
 
   const updateCourse = (semesterId: string, courseId: string, patch: CoursePatch) =>
-    update((d) => ({
-      ...d,
-      semesters: d.semesters.map((s) =>
-        s.id !== semesterId
-          ? s
-          : { ...s, courses: s.courses.map((c) => (c.id === courseId ? { ...c, ...patch } : c)) }
-      ),
-    }));
+    update((d) => ops.updateCourse(d, semesterId, courseId, patch));
 
   const removeCourse = (semesterId: string, courseId: string) => {
-    const semester = data.semesters.find((s) => s.id === semesterId);
-    const course = semester?.courses.find((c) => c.id === courseId);
+    const course = data.semesters.find((s) => s.id === semesterId)?.courses.find((c) => c.id === courseId);
     if (!course) return;
     const affected = data.tasks.filter((t) => t.courseId === courseId).length;
-    undoable((d) => ({
-      tasks: d.tasks.filter((t) => t.courseId !== courseId),
-      semesters: d.semesters.map((s) =>
-        s.id !== semesterId ? s : { ...s, courses: s.courses.filter((c) => c.id !== courseId) }
-      ),
-      // Links survive their course; they just lose the association.
-      ...(d.links && {
-        links: d.links.map((l) => (l.courseId === courseId ? { ...l, courseId: '' } : l)),
-      }),
-      activeSemesterId: d.activeSemesterId,
-    }), {
+    undoable((d) => ops.removeCourse(d, semesterId, courseId), {
       heading: `Deleted course “${course.name}”`,
       message: affected ? `and its ${plural(affected, 'task')}` : 'It had no tasks',
     });
@@ -741,7 +518,7 @@ export default function Workspace({
             onLock={account.onLock}
             courses={activeSemesterCourses}
             onImportTasks={importTasks}
-            onExport={exportAll}
+            onExport={() => downloadTasks(data)}
             onClose={() => setSettingsOpen(false)}
             onActivateSemester={activateSemester}
             onAddSemester={addSemester}

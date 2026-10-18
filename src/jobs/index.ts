@@ -14,7 +14,7 @@ export { conflictJob, type ConflictReason } from './conflict';
 export { notify, type Notice, type NoticeAction } from './notice';
 export { notifyTaskCreated } from './taskNotice';
 export { BREAK_COLOR, FOCUS_PURPLE, focusJob, focusState, type FocusState } from './focus';
-export { nudgeDeadlines } from './overdue';
+export { useDeadlineNudge } from './overdue';
 export { syncJob, type SyncState } from './sync';
 export { notifyUndo, type UndoNotice } from './undo';
 export { TimerGlyph, timerJob, timerState, type TimerState } from './timer';

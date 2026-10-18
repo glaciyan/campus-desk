@@ -47,3 +47,14 @@ export function exportTasks(data: AppData): string {
   }
   return lines.join('\n');
 }
+
+/** Saves every task (across all semesters) as an import-compatible text file. */
+export function downloadTasks(data: AppData) {
+  const blob = new Blob([exportTasks(data)], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `campus-desk-${new Date().toISOString().slice(0, 10)}.txt`;
+  link.click();
+  URL.revokeObjectURL(url);
+}

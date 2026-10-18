@@ -1,6 +1,9 @@
+import { useEffect } from 'react';
 import Icon from '../components/Icons';
 import { inDays } from '../lib/dateParse';
-import { relativeDeadline } from '../lib/dates';
+import { deadlineState, relativeDeadline, type DeadlineState } from '../lib/dates';
+import { byDeadline } from '../lib/sort';
+import type { Task } from '../types';
 import { ISLAND } from './colors';
 import { startJob, useJobApp, type JobKind } from './store';
 import { IslandButton, IslandButtons } from './ui';
@@ -116,6 +119,37 @@ export const overdueJob: JobKind<OverdueState> = {
   },
 };
 
-export function nudgeDeadlines(overdue: string[], soon: string[], ms = 12000) {
-  return startJob(overdueJob, { overdue, soon, expiresAt: Date.now() + ms }, { show: 'expanded', ephemeral: true });
+const NUDGE_KEY = 'study-kanban.nudge.';
+const NUDGE_DELAY_MS = 1500;
+const NUDGE_MS = 12000;
+
+/** Once a day per account (`owner`), a moment after unlocking, the island lists the red and orange cards of `tasks`. */
+export function useDeadlineNudge(owner: string, tasks: Task[]) {
+  useEffect(() => {
+    const key = `${NUDGE_KEY}${owner}`;
+    const today = inDays(0);
+    try {
+      if (localStorage.getItem(key) === today) return;
+    } catch {
+      return;
+    }
+    const timer = setTimeout(() => {
+      const by = (state: DeadlineState) => tasks.filter((t) => deadlineState(t.deadline, t.status) === state).sort(byDeadline);
+      const late = by('overdue');
+      const soon = by('soon');
+      if (late.length === 0 && soon.length === 0) return;
+      try {
+        localStorage.setItem(key, today);
+      } catch {
+        // Without storage it may nudge again next time; harmless.
+      }
+      startJob(
+        overdueJob,
+        { overdue: late.map((t) => t.id), soon: soon.map((t) => t.id), expiresAt: Date.now() + NUDGE_MS },
+        { show: 'expanded', ephemeral: true }
+      );
+    }, NUDGE_DELAY_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [owner]);
 }

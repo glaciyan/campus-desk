@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import type { Course, Link, Semester } from '../types';
+import type { Course, CoursePatch, Link, NewLink, Semester } from '../types';
 import { isMoodleId, linkHref, normalizeUrl } from '../lib/links';
 import ColorPicker from './ColorPicker';
 import ImportDialog from './ImportDialog';
@@ -13,8 +13,6 @@ import { cardSound, getCardSounds, setCardSounds } from '../lib/chime';
 import CoursePill, { courseStyle } from './CoursePill';
 import Modal, { CloseButton } from './Modal';
 
-export type NewLink = Omit<Link, 'id'>;
-export type CoursePatch = Partial<Pick<Course, 'name' | 'color' | 'moodleId' | 'tags'>>;
 
 interface Props {
   semesters: Semester[];
