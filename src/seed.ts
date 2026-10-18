@@ -73,6 +73,7 @@ export function seed(): AppData {
     { id: 't3', title: 'Read chapter 5', description: 'OOP and design patterns', deadline: day(6), status: 'todo', courseId: 'c_prog', createdAt: 3 },
     { id: 't4', title: 'Prepare tutorial', description: 'Slides for week 7', deadline: day(12), status: 'todo', courseId: 'c_prog', createdAt: 4 },
     { id: 't5', title: 'ER model assignment', description: 'Library database schema', deadline: '', status: 'done', courseId: 'c_db', createdAt: 5 },
+    { id: 't7', title: 'Exam topic list', description: 'Collect what the exam covers', deadline: '', status: 'backlog', courseId: 'c_anal', createdAt: 7 },
     { id: 't6', title: 'Set theory recap', description: 'Proof techniques', deadline: day(-6), status: 'done', courseId: 'c_tcs', createdAt: 6 },
   ];
 

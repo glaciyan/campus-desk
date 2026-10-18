@@ -20,6 +20,7 @@
   --amber: #a4530b;
   --amber-soft: rgba(164, 83, 11, 0.09);
   --green: #067647;
+  --status-backlog: #c3bbb0;
   --status-todo: #a29a90;
   --status-in_progress: #d97706;
   --status-done: #067647;
@@ -54,6 +55,7 @@
   --amber: #f7a23b;
   --amber-soft: rgba(247, 162, 59, 0.13);
   --green: #47b181;
+  --status-backlog: #5c554d;
   --status-todo: #8c837a;
   --status-in_progress: #fb923c;
   --status-done: #47b181;
@@ -1808,6 +1810,159 @@ button {
   background: var(--status-old);
 }
 
+/* ---------- Backlog: the side tray left of To do ---------- */
+
+/* Off the desk: narrower, recessed, dashed, a little lower. */
+.column--compact {
+  margin-top: 10px;
+  background: color-mix(in srgb, var(--panel) 40%, var(--bg));
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.column--compact:not(.column--collapsed) {
+  width: 262px;
+}
+
+.column--compact.column--over {
+  border-color: var(--focus-border);
+}
+
+.column[data-status='backlog'] .column__dot {
+  background: var(--status-backlog);
+}
+
+.column--compact .column__name {
+  color: var(--muted);
+}
+
+.column--compact .column__list {
+  gap: 5px;
+}
+
+/* Due-soon / overdue counts on the collapsed rail. */
+.column__urgent {
+  min-width: 18px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 5px;
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.column__urgent[data-deadline='overdue'] {
+  color: var(--red);
+  background: var(--red-soft);
+}
+
+/* One line: course dot, title, short date (or the To do button on hover). */
+.card--compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px 0 10px;
+  border-radius: 7px;
+}
+
+.card__dot {
+  --course-color: var(--border-strong);
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: none;
+  background: var(--course-color);
+}
+
+.card--compact .card__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card__date {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+  white-space: nowrap;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.card__date[data-deadline='soon'] {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+.card__date[data-deadline='overdue'] {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.card--compact[data-deadline='soon'] {
+  border-color: color-mix(in srgb, var(--amber) 35%, var(--border));
+}
+
+.card--compact[data-deadline='overdue'] {
+  border-color: color-mix(in srgb, var(--red) 40%, var(--border));
+}
+
+.card__pull {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  background: var(--hover);
+  border: none;
+  border-radius: 5px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 6px;
+}
+
+.card__pull:hover {
+  background: var(--border-strong);
+}
+
+.card--compact:hover .card__pull,
+.card-slot:focus-visible .card__pull,
+.card--compact:focus-within .card__pull {
+  display: inline-flex;
+}
+
+.card--compact:hover .card__date,
+.card-slot:focus-visible .card__date,
+.card--compact:focus-within .card__date {
+  display: none;
+}
+
+.card--compact.card--overlay .card__pull {
+  display: none;
+}
+
+.card--compact.card--overlay .card__date {
+  display: inline;
+}
+
+/* No hover on touch: the button is always there, next to the date. */
+@media (hover: none) {
+  .card--compact .card__pull {
+    display: inline-flex;
+  }
+
+  .card--compact .card__date {
+    display: inline;
+  }
+}
+
 /* ---------- calendar view ---------- */
 
 .calendar {
@@ -2029,6 +2184,10 @@ button {
 .calendar__chip[data-status='done'],
 .calendar__chip[data-status='old'] {
   color: var(--faint);
+}
+
+.calendar__chip[data-status='backlog'] {
+  opacity: 0.6;
 }
 
 .calendar__chip[data-status='done'] .calendar__chip-title,
@@ -3165,6 +3324,11 @@ button {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.island__focus-tag {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 11.5px;
 }
 
 .island__list-more {

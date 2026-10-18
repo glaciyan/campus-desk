@@ -10,13 +10,14 @@ export function byDeadline(a: Task, b: Task): number {
 
 /**
  * Table ordering: open tasks sorted by deadline ascending (tasks without a
- * deadline last), done tasks always at the bottom.
+ * deadline last), then the backlog, then done, then old.
  */
 export function sortForTable(tasks: Task[]): Task[] {
   const open = tasks
     .filter((t) => t.status === 'todo' || t.status === 'in_progress')
     .sort(byDeadline);
+  const backlog = tasks.filter((t) => t.status === 'backlog').sort(byDeadline);
   const done = tasks.filter((t) => t.status === 'done').sort(byDeadline);
   const old = tasks.filter((t) => t.status === 'old').sort(byDeadline);
-  return [...open, ...done, ...old];
+  return [...open, ...backlog, ...done, ...old];
 }

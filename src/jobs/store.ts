@@ -102,6 +102,8 @@ export interface JobApp {
   updateTask: (id: string, patch: Partial<Omit<Task, 'id'>>) => void;
   /** Gives several tasks one deadline, with an undo notice. */
   setDeadlines: (ids: string[], deadline: string) => void;
+  /** Moves Backlog tasks to To do, with an undo notice. */
+  pullToTodo: (ids: string[]) => void;
   /** Pushes unsynced edits now. */
   retrySync: () => void;
 }

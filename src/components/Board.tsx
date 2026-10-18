@@ -24,6 +24,8 @@ interface Props {
   onAddTask: (status: Status) => void;
   onMove: (taskId: string, target: Status, overTaskId?: string, insertAfter?: boolean) => void;
   onReorder: (taskId: string, overTaskId: string) => void;
+  /** A Backlog card's "To do" button. */
+  onPull: (task: Task) => void;
   columnActions: Partial<Record<Status, ColumnAction[]>>;
   onDraggingChange?: (dragging: boolean) => void;
 }
@@ -35,11 +37,16 @@ export default function Board({
   onAddTask,
   onMove,
   onReorder,
+  onPull,
   columnActions,
   onDraggingChange = () => {},
 }: Props) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overColumn, setOverColumn] = useState<Status | null>(null);
+  // The overlay keeps the size of the card it lifted (dnd-kit fixes its box),
+  // so a Backlog card stays compact while dragged; the placeholder in the
+  // target column already shows its new form.
+  const [dragCompact, setDragCompact] = useState(false);
   // The Old archive column starts collapsed; any column can be collapsed.
   const [collapsedColumns, setCollapsedColumns] = useState<Record<string, boolean>>({
     old: true,
@@ -70,17 +77,23 @@ export default function Board({
   const byStatus = useMemo(() => {
     const map = new Map<Status, Task[]>();
     for (const s of STATUSES) map.set(s, []);
-    for (const t of tasks) map.get(t.status)!.push(t);
+    // A status this build does not know (a newer client added one) shows in
+    // To do rather than crashing the board.
+    for (const t of tasks) (map.get(t.status) ?? map.get('todo')!).push(t);
     return map;
   }, [tasks]);
 
-  const findContainer = (id: string): Status | undefined =>
-    STATUSES.includes(id as Status) ? (id as Status) : byId.get(id)?.status;
+  const findContainer = (id: string): Status | undefined => {
+    if (STATUSES.includes(id as Status)) return id as Status;
+    const status = byId.get(id)?.status;
+    return status && !STATUSES.includes(status) ? 'todo' : status;
+  };
 
   const onDragStart = (event: DragStartEvent) => {
     onDraggingChange(true);
     cardSound('pick');
     startStatusRef.current = byId.get(String(event.active.id))?.status ?? null;
+    setDragCompact(startStatusRef.current === 'backlog');
     setActiveId(String(event.active.id));
   };
 
@@ -176,12 +189,19 @@ export default function Board({
             onEdit={onEdit}
             onAddTask={onAddTask}
             actions={columnActions[status]}
+            compact={status === 'backlog'}
+            onPull={status === 'backlog' ? onPull : undefined}
           />
         ))}
       </div>
       <DragOverlay>
         {activeTask ? (
-          <TaskCard task={activeTask} course={courseById.get(activeTask.courseId)} overlay />
+          <TaskCard
+            task={activeTask}
+            course={courseById.get(activeTask.courseId)}
+            overlay
+            compact={dragCompact}
+          />
         ) : null}
       </DragOverlay>
     </DndContext>

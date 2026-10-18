@@ -130,7 +130,7 @@ const SECTIONS: Section[] = [
       <>
         <p>
           Type a command word and a space (or a comma): <code>task</code>, <code>done</code>, <code>doing</code>,{' '}
-          <code>reopen</code>, <code>move</code>, <code>timer</code>, <code>focus</code>. The word becomes a <strong>command pill</strong> and its first argument
+          <code>reopen</code>, <code>backlog</code>, <code>move</code>, <code>timer</code>, <code>focus</code>. The word becomes a <strong>command pill</strong> and its first argument
           opens as a <strong>box</strong>: a tinted input with the cursor inside and a placeholder (<em>Title</em>,{' '}
           <em>course</em>, <em>task</em>) while empty. The bar then only shows that command: one preview row with what{' '}
           <kbd>Enter</kbd> will do, and suggestions for the open box. Dashed slots after it name the arguments still
@@ -254,7 +254,12 @@ const SECTIONS: Section[] = [
         <div className="guide__table">
           <Ex code="done tutorial">Also <code>finish</code>.</Ex>
           <Ex code="doing tutorial">Also <code>start</code>. Moves the task to <em>Doing Today</em>.</Ex>
-          <Ex code="reopen tutorial">Done and archived tasks only; moves them back to <em>To do</em>.</Ex>
+          <Ex code="reopen tutorial">
+            Also <code>pull</code>. Done, archived and Backlog tasks; moves them (back) to <em>To do</em>.
+          </Ex>
+          <Ex code="backlog tutorial">
+            Also <code>later</code>, <code>someday</code>. To do and Doing tasks; moves them to the <em>Backlog</em>.
+          </Ex>
         </div>
         <p>
           Type part of the name in the task box. The best match is previewed as a card; <kbd>Enter</kbd> applies it, and
@@ -310,13 +315,13 @@ const SECTIONS: Section[] = [
         <p>
           A focus session cycles between work and pause until you stop it. Work counts down in the course's colour, the
           pause in a calm green, and the island chimes at every switch. Opened, it shows the task under the clock (click
-          it to open the task), a button to mark it done, and pause/resume. Starting a session moves a To do task to Doing.
+          it to open the task), a button to mark it done, and pause/resume. Starting a session moves a To do or Backlog task to Doing.
         </p>
         <Note>
           Deleting something (a task, the archive, a course, a semester, a link) or restoring an older version no longer
           asks first: the island shows what was done with an Undo button for a few seconds. Sync trouble (offline, or the
           server not taking changes) shows in the island too, with a button to try again, and once a day it lists overdue
-          tasks and those due soon (the red and orange cards), with a button to move the overdue ones to tomorrow.
+          tasks and those due soon (the red and orange cards, Backlog ones included), with a button to move the overdue ones to tomorrow and one to pull the Backlog ones to To do.
         </Note>
       </>
     ),
@@ -392,7 +397,7 @@ const SECTIONS: Section[] = [
           <Ex code="overdue">Open tasks whose deadline has passed.</Ex>
           <Ex code="today">Open tasks due today.</Ex>
           <Ex code="this week">Open tasks due within the next 7 days.</Ex>
-          <Ex code="open · todo · doing · done · old">By status. <em>Open</em> is to do plus doing.</Ex>
+          <Ex code="open · todo · doing · backlog · done · old">By status. <em>Open</em> is to do, doing and backlog.</Ex>
         </div>
         <p>It counts the active semester, or only the pinned course when a course pill is set.</p>
       </>

@@ -1,7 +1,7 @@
 # Backlog: a side tray for "not now" tasks
 
-Status: proposed, waiting for a greenlight. Mockup: the "Backlog design"
-canvas (board + detail states).
+Status: implemented. Mockup: the "Backlog design" canvas (board + detail
+states).
 
 A long To do column is daunting. The backlog is where tasks go when they are
 real but not this week's problem: it sits to the **left** of To do, off the
@@ -37,9 +37,9 @@ the next status addition can't do the same.
 - **Compact card** (`TaskCard` with `compact`): 34 px, one row. Course colour
   dot (neutral when there is no course), title on one line with an ellipsis,
   short date (`21 Oct`) on the right. No description, no course name, no
-  deadline strip. Drag, click-to-edit and the drag overlay work like a normal card.
-  The overlay keeps the compact size while you drag inside the backlog and
-  grows to a full card over another column.
+  deadline strip. Drag and click-to-edit work like a normal card. The drag
+  overlay keeps the form of the card it lifted (dnd-kit fixes its box); the
+  placeholder in the target column shows the full card.
 - **Deadline state** stays visible but small: due soon makes the date amber
   with an amber edge, overdue makes it red. No full-card tint.
 - **Pull button.** On hover/focus the date gives way to a "To do →" button that
@@ -65,7 +65,7 @@ the next status addition can't do the same.
     To do").
   - `focus` accepts backlog tasks (moves them to Doing Today like todo ones);
     `move` (deadline) and `done` accept them too.
-  - `counts`: `backlog` word, "N in backlog".
+  - `counts`: `backlog` / `later` / `someday`; `open` now includes the backlog.
 - **Import/export:** aliases `backlog`, `later`, `someday` in
   `STATUS_ALIASES`; `STATUS_TOKEN.backlog = 'backlog'`. Update the README
   format section.
@@ -74,7 +74,7 @@ the next status addition can't do the same.
 
 - `deadlineState()` is unchanged (backlog is open, so it can be soon/overdue).
 - **Overdue nudge** (`jobs/overdue.tsx`) includes backlog tasks, marked
-  "· backlog", with a "Pull N to To do" button (undoable) next to the
+  "· backlog", with a pull-to-To-do button (undoable) next to the
   existing "move overdue to tomorrow". There is **no** automatic pull: two
   devices doing it on unlock would race into an overlap conflict, and silent
   moves are what this feature is meant to avoid.
