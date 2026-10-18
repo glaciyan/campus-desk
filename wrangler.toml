@@ -30,5 +30,5 @@ preview_urls = true
 binding = "DB"
 database_name = "study-kanban-preview"
 # One-time: `pnpm exec wrangler d1 create study-kanban-preview`, paste its id.
-database_id = "REPLACE_WITH_PREVIEW_D1_ID"
+database_id = "d6f95c5b-213b-41b9-8bc4-6f4c80275ecf"
 migrations_dir = "worker/migrations"
