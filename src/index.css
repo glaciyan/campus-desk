@@ -4720,6 +4720,11 @@ button {
   color: var(--text);
 }
 
+.sheet__icon--danger:hover {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
 .sheet__title,
 .sheet__desc {
   margin: 0 -6px;

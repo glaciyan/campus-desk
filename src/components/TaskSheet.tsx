@@ -137,7 +137,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
               ),
             }}
           />
-          <button type="button" className="sheet__icon" onClick={onDelete} aria-label="Delete task" title="Delete task">
+          <button type="button" className="sheet__icon sheet__icon--danger" onClick={onDelete} aria-label="Delete task" title="Delete task">
             <Icon name="trash" size={16} />
           </button>
           <button type="button" className="sheet__icon" onClick={close} aria-label="Close" title="Close">
