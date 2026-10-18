@@ -79,7 +79,7 @@ export type SearchInput = Omit<SearchContext, 'tokens' | 'query' | 'words' | 'sc
  */
 export function useSearch(input: SearchInput, tokens: Token[], active: boolean): SearchResult {
   const data = SOURCES.map((s) => s.useData?.(active));
-  const { links, semesters, activeSemesterId, tasks, courseById, actions, app } = input;
+  const { links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus } = input;
   return useMemo(() => {
     const { scope: scopePill, rest } = scopeOf(tokens);
     const scope = (scopePill && courseById.get(scopePill.id)) || null;
@@ -104,6 +104,7 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
       courseById,
       actions,
       app,
+      newTaskStatus,
     };
     const withIds = (group: SearchGroup, map: (item: SearchItem) => SearchItem = (i) => i): ResultGroup => ({
       ...group,
@@ -135,5 +136,5 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
     const hint: HintPart[] = scope && !query.trim() ? [{ label: `Search ${scope.name}, or type a command`, plain: true }] : [];
     return { groups, hint, answer, icon: null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tokens, links, semesters, activeSemesterId, tasks, courseById, actions, app, ...data]);
+  }, [tokens, links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus, ...data]);
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { IconName } from '../components/Icons';
-import type { Course, Link, Semester, Task, View } from '../types';
+import type { Course, Link, Semester, Status, Task, View } from '../types';
 import type { Token } from './tokens';
 
 /**
@@ -94,6 +94,8 @@ export interface SearchContext {
   courseById: Map<string, Course>;
   actions: SearchActions;
   app: SearchAppState;
+  /** Where `task` puts a new task (a column's "Add task" sets it), else To do. */
+  newTaskStatus?: Status;
 }
 
 export interface SearchSource<Data = undefined> {

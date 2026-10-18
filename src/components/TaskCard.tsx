@@ -3,6 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Course, Task } from '../types';
 import { deadlineState, formatDeadline, relativeDeadline } from '../lib/dates';
+import { subtaskProgress } from '../lib/subtasks';
 import Markdown from './Markdown';
 import Icon from './Icons';
 
@@ -47,6 +48,13 @@ function SortableCard({ task, course, onEdit, compact, onPull }: CardProps) {
 
 export function CardView({ task, course, onEdit, overlay, compact, onPull }: CardProps) {
   const state = deadlineState(task.deadline, task.status);
+  const progress = subtaskProgress(task);
+  const allDone = progress?.done === progress?.total;
+  const count = progress && (
+    <span className="card__sub-count" data-all={allDone} aria-label={`${progress.done} of ${progress.total} subtasks done`}>
+      {progress.done}/{progress.total}
+    </span>
+  );
 
   if (compact) {
     return (
@@ -62,6 +70,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
           style={course ? ({ '--course-color': course.color } as CSSProperties) : undefined}
         />
         <h3 className="card__title">{task.title}</h3>
+        {count}
         {task.deadline && (
           <span className="card__date" data-deadline={state}>
             {formatDeadline(task.deadline)}
@@ -105,6 +114,15 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
         <p className="card__desc">
           <Markdown text={task.description} />
         </p>
+      )}
+      {progress && (
+        <div className="card__subtasks">
+          <Icon name="checklist" size={14} />
+          <span className="subtask-bar" data-all={allDone}>
+            <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+          </span>
+          {count}
+        </div>
       )}
       {task.deadline && (
         <span className="card__deadline" data-deadline={state}>

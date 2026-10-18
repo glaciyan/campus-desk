@@ -12,7 +12,6 @@ import TopBar from './TopBar';
 // chunk because SearchBar uses them too.
 const CalendarView = lazy(() => import('./CalendarView'));
 const MensaView = lazy(() => import('./MensaView'));
-const TaskDialog = lazy(() => import('./TaskDialog'));
 const SettingsDialog = lazy(() => import('./SettingsDialog'));
 const SecurityDialog = lazy(() => import('./SecurityDialog'));
 const HistoryDialog = lazy(() => import('./HistoryDialog'));
@@ -22,7 +21,11 @@ import type { ParsedTask } from '../lib/importParse';
 import { exportTasks } from '../lib/exportTasks';
 import type { CoursePatch, NewLink } from './SettingsDialog';
 import SearchBar from './SearchBar';
+import TaskSheet from './TaskSheet';
 import { createTask } from '../lib/tasks';
+import { newSubtask } from '../lib/subtasks';
+import { openSearchWith } from '../search/prefill';
+import { commandPill, datePill, pill } from '../search/tokens';
 import { byDeadline } from '../lib/sort';
 import { bestCourse } from '../search/score';
 import type { SearchActions } from '../search';
@@ -174,9 +177,9 @@ export default function Workspace({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [view, setView] = useState<View>('kanban');
   const [mensaDate, setMensaDate] = useState<string | null>(null);
-  const [dialogTask, setDialogTask] = useState<Task | 'new' | null>(null);
-  const [newTaskStatus, setNewTaskStatus] = useState<Status>('todo');
-  const [newTaskDeadline, setNewTaskDeadline] = useState('');
+  // The task open in the sheet, by id, so the sheet always shows the live task.
+  const [sheetTaskId, setSheetTaskId] = useState<string | null>(null);
+  const openTask = (t: Task) => setSheetTaskId(t.id);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
@@ -191,6 +194,8 @@ export default function Workspace({
   const activeSemester =
     data.semesters.find((s) => s.id === data.activeSemesterId) ?? data.semesters[0];
   const activeSemesterCourses = activeSemester?.courses ?? [];
+  // A deleted task closes its sheet.
+  const sheetTask = data.tasks.find((t) => t.id === sheetTaskId);
 
   const courseById = useMemo(() => {
     const map = new Map<string, Course>();
@@ -216,21 +221,22 @@ export default function Workspace({
 
   // --- task operations ---
 
-  const openNewTask = (status: Status, deadline = '') => {
-    setNewTaskStatus(status);
-    setNewTaskDeadline(deadline);
-    setDialogTask('new');
-  };
+  /** "Add task" in a column or on a calendar day: the search bar's `task`, preset to that column or day. */
+  const openNewTask = (status: Status, deadline = '') =>
+    openSearchWith({
+      tokens: [pill(commandPill('task', 'task')), ...(deadline ? [pill(datePill(deadline))] : [])],
+      status: status === 'todo' ? undefined : status,
+    });
 
   /** From the search bar, where the new card may be off screen: the island says where it went. */
   const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) => {
     const task = createTask(fields);
     update((d) => appendTask(d, task));
-    notifyTaskCreated(task, courseById.get(task.courseId) ?? null, setDialogTask);
+    notifyTaskCreated(task, courseById.get(task.courseId) ?? null, openTask);
   };
 
   const searchActions: SearchActions = {
-    openTask: (t) => setDialogTask(t),
+    openTask,
     createTask: createQuickTask,
     updateTask: (id, patch) => {
       const task = data.tasks.find((t) => t.id === id);
@@ -265,7 +271,7 @@ export default function Workspace({
   const jobApp: JobApp = {
     tasks: data.tasks,
     courseById,
-    openTask: (t) => setDialogTask(t),
+    openTask,
     updateTask: searchActions.updateTask,
     setDeadlines: (ids, deadline) => setDeadlines(ids, deadline),
     pullToTodo: (ids) => pullToTodo(ids),
@@ -346,6 +352,7 @@ export default function Workspace({
           status: t.status,
           courseId,
           createdAt: created + i,
+          ...(t.subtasks.length > 0 && { subtasks: t.subtasks.map((st) => newSubtask(st.title, st.done)) }),
         });
       });
       return {
@@ -486,6 +493,7 @@ export default function Workspace({
     // column); the confetti fires there on the next paint.
     if (task.status === 'done' && prev?.status !== 'done') fireConfettiAtCard(task.id);
   };
+
 
   const deleteTask = (id: string) => {
     const task = data.tasks.find((t) => t.id === id);
@@ -666,7 +674,7 @@ export default function Workspace({
           onViewChange={setView}
           tasks={semesterTasks}
           courseById={courseById}
-          onOpenTask={(t) => setDialogTask(t)}
+          onOpenTask={openTask}
           onOpenMensa={searchActions.openMensa}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenSecurity={() => setSecurityOpen(true)}
@@ -708,7 +716,7 @@ export default function Workspace({
               <Board
                 tasks={semesterTasks}
                 courseById={courseById}
-                onEdit={(t) => setDialogTask(t)}
+                onEdit={openTask}
                 onAddTask={openNewTask}
                 onDraggingChange={onDraggingChange}
                 onMove={moveTask}
@@ -725,7 +733,7 @@ export default function Workspace({
                 <CalendarView
                   tasks={semesterTasks}
                   courseById={courseById}
-                  onEdit={(t) => setDialogTask(t)}
+                  onEdit={openTask}
                   onMoveDeadline={moveDeadline}
                   onAddTask={(deadline) => openNewTask('todo', deadline)}
                   onDraggingChange={onDraggingChange}
@@ -735,19 +743,15 @@ export default function Workspace({
           </main>
         </div>
 
-        {dialogTask && (
-          <Suspense fallback={null}>
-            <TaskDialog
-              key={dialogTask === 'new' ? `new-${newTaskStatus}-${newTaskDeadline}` : dialogTask.id}
-              task={dialogTask === 'new' ? null : dialogTask}
-              initialStatus={newTaskStatus}
-              initialDeadline={newTaskDeadline}
-              courses={activeSemesterCourses}
-              onDelete={deleteTask}
-              onClose={() => setDialogTask(null)}
-              onSave={saveTask}
-            />
-          </Suspense>
+        {sheetTask && (
+          <TaskSheet
+            key={sheetTask.id}
+            task={sheetTask}
+            courses={activeSemesterCourses}
+            onSave={saveTask}
+            onDelete={() => deleteTask(sheetTask.id)}
+            onClose={() => setSheetTaskId(null)}
+          />
         )}
 
         {guideOpen && (

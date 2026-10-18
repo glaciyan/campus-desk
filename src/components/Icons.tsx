@@ -39,7 +39,8 @@ export type IconName =
   | 'cloud-off'
   | 'refresh'
   | 'alert'
-  | 'volume';
+  | 'volume'
+  | 'checklist';
 
 interface Props {
   name: IconName;
@@ -198,6 +199,12 @@ const PATHS: Record<IconName, ReactNode> = {
       <path className="vol-w2" d="M17 7.5a6.5 6.5 0 0 1 0 9" />
       <path className="vol-w3" d="M19.5 5a10 10 0 0 1 0 14" />
       <path className="vol-x" opacity="0" d="m15.5 9.5 5 5m0-5-5 5" />
+    </>
+  ),
+  checklist: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+      <path d="m8 12.5 3 3 5-6" />
     </>
   ),
   sort: (

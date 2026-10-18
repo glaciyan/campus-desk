@@ -3,8 +3,8 @@ import type { AppData, Course, Semester, Status } from '../types';
 /**
  * Serializes all tasks into the import format so exports round-trip through
  * the Import dialog. Lossy by design: newlines become spaces and `|` becomes
- * `¦` (the import format is line and pipe based); course colors and task
- * order/ids are not preserved.
+ * `¦` (the import format is line and pipe based), `;` in subtask titles
+ * becomes `,`; course colors and task order/ids are not preserved.
  */
 
 const STATUS_TOKEN: Record<Status, string> = {
@@ -39,6 +39,10 @@ export function exportTasks(data: AppData): string {
     if (task.deadline) segments.push(`due: ${task.deadline}`);
     if (task.status !== 'todo') segments.push(`status: ${STATUS_TOKEN[task.status]}`);
     if (task.description) segments.push(`desc: ${clean(task.description)}`);
+    if (task.subtasks?.length) {
+      const items = task.subtasks.map((s) => `${s.done ? '[x] ' : ''}${clean(s.title).replace(/;/g, ',')}`);
+      segments.push(`sub: ${items.join('; ')}`);
+    }
     lines.push(segments.join(' | '));
   }
   return lines.join('\n');

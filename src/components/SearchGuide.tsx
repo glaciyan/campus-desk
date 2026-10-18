@@ -213,7 +213,8 @@ const SECTIONS: Section[] = [
         <p>
           <code>task</code> and a space open the title box. Type the title, <kbd>Tab</kbd>, then the course box opens,{' '}
           <kbd>Tab</kbd> again for the date box. Course and date are optional: Tab on an empty box skips it, Enter creates
-          the task at any point. New tasks always start as <em>To do</em>.
+          the task at any point. New tasks start as <em>To do</em>; a column's <em>Add task</em> button opens{' '}
+          <code>task</code> here for that column instead, and a calendar day's with its date already filled in.
         </p>
         <div className="guide__table">
           <Ex code="task Read chapter 5">A task with no course and no deadline (Enter right away).</Ex>

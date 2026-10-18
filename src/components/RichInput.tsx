@@ -11,6 +11,8 @@ import type { HintPart } from '../search';
 
 export interface RichInputHandle {
   focus: () => void;
+  /** Focus with the caret in the open slot (or at the end), wherever it was before. */
+  focusEnd: () => void;
   select: () => void;
   blur: () => void;
   /** True when the caret is collapsed at the very end of the text. */
@@ -175,6 +177,12 @@ const RichInput = forwardRef<RichInputHandle, Props>(function RichInput(
       if (!node) return;
       node.focus();
       if (caretOffset(node) === null) placeCaret(node);
+    },
+    focusEnd: () => {
+      const node = el.current;
+      if (!node) return;
+      node.focus();
+      placeCaret(node);
     },
     select: () => {
       const node = el.current;

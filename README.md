@@ -56,6 +56,12 @@ accounts are device profiles and nothing is sent anywhere.
   weeks there (with undo). Nothing moves back by itself: due-soon and overdue
   backlog cards turn amber/red, show on the collapsed rail and in the daily
   nudge, which can pull them to To do
+- Clicking a card grows it into a large editable version of itself: every
+  part edits in place and saves at once; delete has undo
+- Subtasks: a checklist inside a task; checking one slides it into a Done
+  section. Cards show progress (`2/5`); finishing all never moves the task
+- New tasks come from the search bar (`task`); a column's or calendar day's
+  "Add task" opens it preset to that column or day
 - Airtable-style layout: collapsible sidebar with an Agenda (overdue, due
   today and Doing Today tasks) and today's Mensa menu, dark/light theme
 - Finder-style search bar (top centre, `/` or Ctrl/Cmd+K) that finds links,
@@ -101,7 +107,7 @@ sheet, and open the full **Search guide** from there.
 | -------------------------------------- | ------------------------------------------------------------- |
 | any words                              | app commands, links, Moodle courses, courses, tasks (fuzzy, any order) |
 | `mensa [day] [diet] [text]`            | canteen dishes, e.g. `mensa fri vegan curry`                  |
-| `task Title ⇥ course ⇥ date`           | creates a To do task: `task Read ch 5` Tab `db` Tab `fri`     |
+| `task Title ⇥ course ⇥ date`           | creates a To do task: `task Read ch 5` Tab `db` Tab `fri` (a column's "Add task" opens it for that column, a calendar day's with its date) |
 | `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |
 | `backlog` / `later` + task, `pull` + task | moves a task to the Backlog, or from it back to To do      |
 | `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
@@ -179,6 +185,8 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
   `later` / `someday`), `done`, or `old`.
 - `desc:` description (aliases: `description:`, `notes:`). Supports inline
   markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs.
+- `sub:` subtasks separated by `;`, done ones prefixed with `[x]`
+  (`sub: Exercise 1; [x] Read chapter 3`).
 - Blank lines and lines starting with `#` are ignored.
 - The `|` delimiter cannot appear inside values.
 - Any line with an error blocks the import and is reported with its line
@@ -192,7 +200,8 @@ the agent's answer into the import box. The prompt is built by
 
 The **Export** row on the same page downloads every task (across all
 semesters) as a file in this format, so exports can be re-imported. Export is
-slightly lossy: newlines become spaces, `|` becomes `¦`, and course colors and
+slightly lossy: newlines become spaces, `|` becomes `¦`, `;` in subtask titles
+becomes `,`, and course colors and
 task ids/order are not preserved.
 
 Example:

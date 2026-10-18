@@ -835,74 +835,6 @@ button {
   white-space: nowrap;
 }
 
-/* Task dialog: the title reads as a heading, not a form control. */
-.field--title {
-  margin-bottom: 8px;
-}
-
-.title-field {
-  display: flex;
-  align-items: stretch;
-  gap: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 6px 14px 6px 10px;
-  cursor: text;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-}
-
-.title-field:hover {
-  border-color: var(--border-strong);
-}
-
-.title-field:focus-within {
-  background: var(--panel);
-  border-color: #ec8a3c;
-  box-shadow: 0 0 0 3px rgba(236, 138, 60, 0.22);
-}
-
-/* Course colour stripe: shows which course the task belongs to. */
-.title-field__stripe {
-  flex: none;
-  width: 4px;
-  border-radius: 2px;
-  background: var(--stripe, var(--border-strong));
-  transition: background-color 0.15s ease;
-}
-
-.field .title-field .input-title,
-.field .title-field .input-title:focus {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: none;
-  box-shadow: none;
-  outline: none;
-  border-radius: 0;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  padding: 6px 0;
-}
-
-.field .title-field .input-title::placeholder {
-  color: var(--faint);
-}
-
-.modal__head--task {
-  margin-bottom: 10px;
-}
-
-.modal__head--task h2 {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--faint);
-}
-
 /* ---------- course manager ---------- */
 
 .manager {
@@ -4574,4 +4506,289 @@ button {
   .volume * {
     transition: none !important;
   }
+}
+
+/* ---------- subtasks ---------- */
+
+.subtask-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--column-bg);
+  overflow: hidden;
+}
+
+.subtask-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+.subtask-bar[data-all='true'] > span {
+  background: var(--status-done);
+}
+
+.card__subtasks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--muted);
+}
+
+.card__sub-count {
+  font: 11px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+
+.card__sub-count[data-all='true'] {
+  color: var(--green);
+}
+
+.subtasks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subtasks__head,
+.subtasks__done-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.subtasks__done-head {
+  margin-top: 6px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+/* Rows and the add row share one left edge: checkbox and plus line up. */
+.subtask,
+.subtasks__add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card-bg);
+}
+
+.subtask--done {
+  border-color: transparent;
+  background: var(--card-foot);
+}
+
+.subtasks__add {
+  border-style: dashed;
+  color: var(--faint);
+}
+
+.subtasks__add > svg {
+  margin: 0 2px;
+}
+
+.subtask__check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+}
+
+.subtask__check:hover,
+.subtask--done .subtask__check {
+  border-color: var(--status-done);
+}
+
+.subtask--done .subtask__check {
+  background: var(--status-done);
+}
+
+.subtask__title,
+.subtasks__add input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.subtask--done .subtask__title {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+
+.subtask__remove {
+  display: grid;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--faint);
+  opacity: 0;
+}
+
+.subtask:hover .subtask__remove,
+.subtask__remove:focus-visible {
+  opacity: 1;
+}
+
+/* ---------- task sheet: the card, opened (grows out of it) ---------- */
+
+.sheet__backdrop {
+  animation: none;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 16px 20px 0;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+  transform-origin: 0 0;
+  outline: none;
+}
+
+.sheet__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.select--custom,
+.datepicker--custom,
+.datepicker--custom .datepicker__field {
+  display: contents;
+}
+
+.sheet__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: none;
+  border-radius: 8px;
+  background: var(--hover);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sheet__course {
+  color: color-mix(in srgb, oklch(from var(--course-color, var(--faint)) l calc(c * 1.5) h) 50%, var(--text));
+  background: color-mix(in srgb, var(--course-color, var(--faint)) 12%, transparent);
+  font-weight: 700;
+}
+
+/* Delete and close sit on the right (the pills are wrapped by their pickers). */
+.sheet__top > button:first-of-type {
+  margin-left: auto;
+}
+
+.sheet__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--faint);
+}
+
+.sheet__icon:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sheet__icon--danger:hover {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.sheet__title,
+.sheet__desc {
+  margin: 0 -6px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  resize: none;
+  overflow: hidden;
+}
+
+.sheet__title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sheet__desc {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.sheet__title:hover,
+.sheet__desc:hover {
+  background: var(--hover);
+}
+
+.sheet__title:focus,
+.sheet__desc:focus {
+  outline: none;
+  background: var(--panel);
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-ring);
+}
+
+/* The deadline footer, like the card's; stays in view when the sheet scrolls. */
+.sheet__deadline {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px -20px 0;
+  padding: 11px 20px;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: var(--card-foot);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sheet__deadline-rel {
+  margin-left: auto;
+  opacity: 0.8;
+}
+
+.sheet__deadline[data-deadline='overdue'] {
+  background: color-mix(in srgb, var(--red) 8%, var(--card-bg));
+  color: var(--red);
+}
+
+.sheet__deadline[data-deadline='soon'] {
+  background: color-mix(in srgb, var(--amber) 10%, var(--card-bg));
+  color: var(--amber);
 }

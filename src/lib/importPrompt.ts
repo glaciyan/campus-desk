@@ -33,6 +33,7 @@ Rules:
 - due: always write an absolute date as YYYY-MM-DD. Resolve relative dates ("next Friday", "in two weeks") from today's date above. Omit the field if the text gives no deadline.
 - status: todo (default, omit it), doing, done or old. Only set it if the text says so.
 - desc: optional short notes such as room, link or requirements. Inline markdown is allowed: **bold**, *italic*, \`code\`, [label](https://url).
+- sub: optional subtasks (steps of one task) separated by ";", done ones prefixed with [x], e.g. sub: Exercise 1; Exercise 2. Only use it when the text lists steps of one task.
 - Omit semester: the current semester is the default.
 - Never use the "|" character inside a value, and keep every task on a single line (no line breaks).
 - Lines starting with # are ignored; do not output anything else.
