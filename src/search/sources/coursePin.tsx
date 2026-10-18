@@ -1,6 +1,7 @@
 import { courseCandidates, ghostRest } from '../args';
 import { pill, text } from '../tokens';
 import type { SearchSource } from '../types';
+import Dot from '../../components/Dot';
 
 /**
  * `@databases` offers courses; choosing one puts it as a pill at the start of
@@ -17,7 +18,7 @@ export const coursePinSource: SearchSource = {
     return courseCandidates(courses, m[1], 6).map((c, i) => ({
       key: c.pill.id,
       score: 6 - i,
-      icon: <span className="finder__dot finder__dot--lg" style={{ background: c.pill.color }} />,
+      icon: <Dot size="lg" color={c.pill.color} />,
       title: c.pill.label,
       subtitle: 'Search and add tasks within this course',
       ghost: ghostRest(m[1], c.completion),

@@ -70,12 +70,6 @@ export const STATUS_LABELS: Record<Status, string> = {
   old: 'Old',
 };
 
-export const STATUS_COLORS: Record<Status, string> = {
-  backlog: '#c3bbb0',
-  todo: '#9a9aa5',
-  in_progress: '#d97706',
-  done: '#067647',
-  old: '#8b8b98',
-};
+export const statusColor = (status: Status) => `var(--status-${status})`;
 
 export type View = 'kanban' | 'calendar' | 'mensa';

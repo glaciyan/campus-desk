@@ -5,6 +5,7 @@ import { STATUS_LABELS } from '../../types';
 import { dateLabel } from '../tokens';
 import type { Command, Param, SearchContext } from '../types';
 import { runSlots, type Values } from './slots';
+import Dot from '../../components/Dot';
 
 /**
  * `[task] [Title] ⇥ [course] ⇥ [date]`
@@ -73,7 +74,7 @@ export const taskCommand: Command = {
             c.pill.kind === 'date' ? (
               <Icon name="calendar" size={15} />
             ) : (
-              <span className="finder__dot finder__dot--lg" style={{ background: c.pill.color }} />
+              <Dot size="lg" color={c.pill.color} />
             ),
           title: c.pill.label,
           subtitle: c.pill.kind === 'date' ? `due ${dateLabel(c.pill.id)}` : 'course',

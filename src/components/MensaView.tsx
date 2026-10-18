@@ -1,8 +1,9 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo } from 'react';
 import type { DietKey, MensaDay, MensaDish, MensaMenu } from '../../shared/mensa';
 import { berlinToday, useMensa } from '../lib/mensa';
 import DietIcon, { DIET_ORDER } from './DietIcon';
 import Icon from './Icons';
+import CoursePill from './CoursePill';
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 const DAY_MS = 86_400_000;
@@ -175,13 +176,9 @@ function MensaMenuView({
                 <span className="mensa__day-num">{Number(d.slice(8))}</span>
                 <span className="mensa__day-name">{label}</span>
                 {entry && hasKoeriwerk(entry.dishes) && (
-                  <span
-                    className="card__course mensa__koeri"
-                    style={{ '--course-color': '#ec8a3c' } as CSSProperties}
-                    title="[koeri]werk is on the menu"
-                  >
+                  <CoursePill color="var(--orange)" className="mensa__koeri" title="[koeri]werk is on the menu">
                     [koeri]
-                  </span>
+                  </CoursePill>
                 )}
               </span>
               <span className="mensa__day-diet">

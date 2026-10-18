@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -16,6 +16,7 @@ import { sortForTable } from '../lib/sort';
 import { CardView } from './TaskCard';
 import Icon from './Icons';
 import { cardSound, primeCardSounds } from '../lib/chime';
+import { courseStyle } from './CoursePill';
 
 interface Props {
   tasks: Task[];
@@ -359,7 +360,7 @@ function Chip({ task, course, overlay }: ChipProps) {
     <span
       className={`calendar__chip${overlay ? ' calendar__chip--overlay' : ''}`}
       data-status={task.status}
-      style={course ? ({ '--course-color': course.color } as CSSProperties) : undefined}
+      style={course ? courseStyle(course.color) : undefined}
     >
       <span className="calendar__chip-dot" />
       <span className="calendar__chip-title">{task.title}</span>

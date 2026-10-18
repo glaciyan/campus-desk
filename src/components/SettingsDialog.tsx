@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Course, Link, Semester } from '../types';
 import { isMoodleId, linkHref, normalizeUrl } from '../lib/links';
 import ColorPicker from './ColorPicker';
@@ -10,6 +10,7 @@ import Select from './Select';
 import VolumeSlider from './VolumeSlider';
 import Switch from './Switch';
 import { cardSound, getCardSounds, setCardSounds } from '../lib/chime';
+import CoursePill, { courseStyle } from './CoursePill';
 
 export type NewLink = Omit<Link, 'id'>;
 export type CoursePatch = Partial<Pick<Course, 'name' | 'color' | 'moodleId' | 'tags'>>;
@@ -176,9 +177,9 @@ export default function SettingsDialog(props: Props) {
 /** Same tinted pill as a task card's course tag, in the done-green. */
 function ActivePill() {
   return (
-    <span className="card__course linkman__pill" style={{ '--course-color': 'var(--green)' } as CSSProperties}>
+    <CoursePill color="var(--green)" className="linkman__pill">
       Active
-    </span>
+    </CoursePill>
   );
 }
 
@@ -200,7 +201,7 @@ function SemesterPane(props: Props & { semester: Semester }) {
                 />
                 <input
                   className="linkman__input linkman__input--course"
-                  style={{ '--course-color': c.color } as CSSProperties}
+                  style={courseStyle(c.color)}
                   value={c.name}
                   onChange={(e) => props.onUpdateCourse(semester.id, c.id, { name: e.target.value })}
                   aria-label="Course name"

@@ -1,8 +1,9 @@
-import type { CSSProperties } from 'react';
 import { STATUS_LABELS } from '../../types';
 import { scoreFields } from '../score';
+import { statusDot } from '../commands/shared';
 import { isCountQuery } from './counts';
 import type { SearchSource } from '../types';
+import CoursePill from '../../components/CoursePill';
 
 export const tasksSource: SearchSource = {
   id: 'tasks',
@@ -25,16 +26,13 @@ export const tasksSource: SearchSource = {
         return {
           key: task.id,
           score,
-          icon: <span className="finder__dot finder__dot--lg" style={{ background: `var(--status-${task.status})` }} />,
+          icon: statusDot(task),
           title: task.title,
           subtitle: `${STATUS_LABELS[task.status]}${task.deadline ? ` · due ${task.deadline}` : ''}`,
           meta: course && (
-            <span
-              className="card__course finder__course"
-              style={{ '--course-color': course.color } as CSSProperties}
-            >
+            <CoursePill color={course.color} className="finder__course">
               {course.name}
-            </span>
+            </CoursePill>
           ),
           onSelect: () => actions.openTask(task),
         };

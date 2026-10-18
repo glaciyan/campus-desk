@@ -275,11 +275,22 @@ button {
   font-weight: 600;
 }
 
-.nav-item__dot {
+.dot {
   width: 9px;
   height: 9px;
   border-radius: 999px;
   flex: none;
+  background: var(--border-strong);
+}
+
+.dot--sm {
+  width: 8px;
+  height: 8px;
+}
+
+.dot--lg {
+  width: 11px;
+  height: 11px;
 }
 
 .nav-item__count {
@@ -511,22 +522,6 @@ button {
   align-items: center;
   gap: 8px;
   padding: 10px 12px 8px;
-}
-
-.column__dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  background: var(--status-todo);
-  flex: none;
-}
-
-.column[data-status='in_progress'] .column__dot {
-  background: var(--status-in_progress);
-}
-
-.column[data-status='done'] .column__dot {
-  background: var(--status-done);
 }
 
 .column__name {
@@ -1053,17 +1048,6 @@ button {
   color: var(--faint);
   margin-left: auto;
   flex: none;
-}
-
-.select__dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 999px;
-  flex: none;
-}
-
-.select__dot--none {
-  background: var(--border-strong);
 }
 
 .select__label {
@@ -1608,10 +1592,6 @@ button {
   color: var(--red);
 }
 
-.column[data-status='old'] .column__dot {
-  background: var(--status-old);
-}
-
 /* ---------- Backlog: the side tray left of To do ---------- */
 
 /* Off the desk: narrower, recessed, dashed, a little lower. */
@@ -1628,10 +1608,6 @@ button {
 
 .column--compact.column--over {
   border-color: var(--focus-border);
-}
-
-.column[data-status='backlog'] .column__dot {
-  background: var(--status-backlog);
 }
 
 .column--compact .column__name {
@@ -1667,15 +1643,6 @@ button {
   height: 34px;
   padding: 0 6px 0 10px;
   border-radius: 7px;
-}
-
-.card__dot {
-  --course-color: var(--border-strong);
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  flex: none;
-  background: var(--course-color);
 }
 
 .card--compact .card__title {
@@ -2512,18 +2479,6 @@ button {
   text-overflow: ellipsis;
 }
 
-.finder__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-}
-
-.finder__dot--lg {
-  width: 11px;
-  height: 11px;
-}
-
 .finder__empty {
   margin: 0;
   padding: 22px 12px;
@@ -3075,13 +3030,6 @@ button {
 
 .island__focus-task:hover {
   background: rgba(255, 255, 255, 0.11);
-}
-
-.island__focus-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
 }
 
 .island__focus-title {

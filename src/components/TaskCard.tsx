@@ -6,6 +6,8 @@ import { deadlineState, formatDeadline, relativeDeadline } from '../lib/dates';
 import { subtaskProgress } from '../lib/subtasks';
 import Markdown from './Markdown';
 import Icon from './Icons';
+import Dot from './Dot';
+import CoursePill from './CoursePill';
 
 interface CardProps {
   task: Task;
@@ -65,10 +67,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
         title={task.title}
         onClick={onEdit ? () => onEdit(task) : undefined}
       >
-        <span
-          className="card__dot"
-          style={course ? ({ '--course-color': course.color } as CSSProperties) : undefined}
-        />
+        <Dot size="sm" color={course?.color} />
         <h3 className="card__title">{task.title}</h3>
         {count}
         {task.deadline && (
@@ -105,9 +104,7 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
       onClick={onEdit ? () => onEdit(task) : undefined}
     >
       {course && (
-        <span className="card__course" style={{ '--course-color': course.color } as CSSProperties}>
-          {course.name}
-        </span>
+        <CoursePill color={course.color}>{course.name}</CoursePill>
       )}
       <h3 className="card__title">{task.title}</h3>
       {task.description && (

@@ -4,6 +4,7 @@ import { relativeDeadline } from '../lib/dates';
 import { ISLAND } from './colors';
 import { startJob, useJobApp, type JobKind } from './store';
 import { IslandButton, IslandButtons } from './ui';
+import Dot from '../components/Dot';
 
 /**
  * Once a day, after unlocking with tasks whose cards are red (overdue) or
@@ -66,7 +67,7 @@ export const overdueJob: JobKind<OverdueState> = {
               return (
                 <li key={task.id}>
                   <button type="button" className="island__focus-task" onClick={() => app.openTask(task)}>
-                    {course && <span className="island__focus-dot" style={{ background: course.color }} />}
+                    {course && <Dot size="sm" color={course.color} />}
                     <span className="island__focus-title">
                       {task.title}
                       {task.status === 'backlog' && <span className="island__focus-tag"> · backlog</span>}

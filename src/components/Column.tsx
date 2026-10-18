@@ -1,9 +1,10 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { STATUS_LABELS, type Course, type Status, type Task } from '../types';
+import { STATUS_LABELS, statusColor, type Course, type Status, type Task } from '../types';
 import TaskCard from './TaskCard';
 import { deadlineState } from '../lib/dates';
 import Icon, { type IconName } from './Icons';
+import Dot from './Dot';
 
 // A column-level bulk action, rendered as an icon button in the column header.
 // Actions with showCollapsed also appear in the collapsed column rail.
@@ -63,7 +64,7 @@ export default function Column({
           onClick={onToggleCollapsed}
           title={`Expand ${STATUS_LABELS[status]}`}
         >
-          <span className="column__dot" />
+          <Dot color={statusColor(status)} />
           <span className="column__count">{tasks.length}</span>
           {late > 0 && (
             <span className="column__urgent" data-deadline="overdue" title={`${late} overdue`}>
@@ -104,7 +105,7 @@ export default function Column({
       data-status={status}
     >
       <header className="column__head">
-        <span className="column__dot" />
+        <Dot color={statusColor(status)} />
         <h2 className="column__name">{STATUS_LABELS[status]}</h2>
         <span className="column__count">{tasks.length}</span>
         {actions?.map((action) => (

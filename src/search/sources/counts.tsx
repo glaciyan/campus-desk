@@ -1,6 +1,7 @@
 import { deadlineState } from '../../lib/dates';
 import { toLocalISO, inDays } from '../../lib/dateParse';
 import { STATUS_LABELS, type Task } from '../../types';
+import { statusDot } from '../commands/shared';
 import type { SearchContext, SearchSource } from '../types';
 
 /**
@@ -67,7 +68,7 @@ export const countsSource: SearchSource = {
         return {
           key: task.id,
           score: 1,
-          icon: <span className="finder__dot finder__dot--lg" style={{ background: `var(--status-${task.status})` }} />,
+          icon: statusDot(task),
           title: task.title,
           subtitle: `${STATUS_LABELS[task.status]}${task.deadline ? ` · due ${task.deadline}` : ''}`,
           meta: course && <span className="finder__tag">{course.name}</span>,

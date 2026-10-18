@@ -4,6 +4,7 @@ import { ISLAND } from './colors';
 import { useJobApp, type JobKind } from './store';
 import { pausedText, TimerGlyph, timeText } from './timer';
 import { IslandButton, IslandButtons, IslandClock } from './ui';
+import Dot from '../components/Dot';
 
 /**
  * A pomodoro on one task (`focus` in the search bar): work time, then pause
@@ -117,7 +118,7 @@ export const focusJob: JobKind<FocusState> = {
         </div>
         {task && (
           <button type="button" className="island__focus-task" onClick={() => app.openTask(task)}>
-            {course && <span className="island__focus-dot" style={{ background: course.color }} />}
+            {course && <Dot size="sm" color={course.color} />}
             <span className="island__focus-title">{task.title}</span>
             {course && <span className="island__focus-course">{course.name}</span>}
           </button>

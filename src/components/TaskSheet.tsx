@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties } from 'react';
-import { STATUSES, STATUS_COLORS, STATUS_LABELS, type Course, type Status, type Task } from '../types';
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
+import { STATUSES, STATUS_LABELS, statusColor, type Course, type Status, type Task } from '../types';
 import { deadlineState, formatDeadlineLong, relativeDeadline } from '../lib/dates';
 import { withSubtasks } from '../lib/subtasks';
 import DatePicker from './DatePicker';
 import Icon from './Icons';
 import Select from './Select';
 import SubtaskList from './SubtaskList';
+import Dot from './Dot';
+import { courseStyle } from './CoursePill';
 
 interface Props {
   task: Task;
@@ -117,7 +119,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
             options={[{ value: '', label: 'No course' }, ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color }))]}
             trigger={{
               className: 'sheet__pill sheet__course',
-              style: { '--course-color': course?.color } as CSSProperties,
+              style: courseStyle(course?.color),
               'aria-label': 'Course',
               children: course?.name ?? '+ Course',
             }}
@@ -125,13 +127,13 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
           <Select
             value={task.status}
             onChange={(status) => patch({ status: status as Status })}
-            options={STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s], color: STATUS_COLORS[s] }))}
+            options={STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s], color: statusColor(s) }))}
             trigger={{
               className: 'sheet__pill',
               'aria-label': 'Status',
               children: (
                 <>
-                  <span className="select__dot" style={{ background: STATUS_COLORS[task.status] }} />
+                  <Dot color={statusColor(task.status)} />
                   {STATUS_LABELS[task.status] ?? task.status}
                 </>
               ),

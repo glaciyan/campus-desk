@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { Course, Task } from '../types';
 import { deadlineState, formatDeadline, type DeadlineState } from '../lib/dates';
+import Dot from './Dot';
 
 interface Props {
   /** Tasks of the active semester. */
@@ -46,7 +47,7 @@ export default function TodayPanel({ tasks, courseById, onOpenTask }: Props) {
       <p className="sidebar__section-title">Agenda</p>
       {today.map(({ task, state }) => (
         <button type="button" key={task.id} className="nav-item today__item" onClick={() => onOpenTask(task)}>
-          <span className="nav-item__dot" style={{ background: courseById.get(task.courseId)?.color ?? 'var(--faint)' }} />
+          <Dot color={courseById.get(task.courseId)?.color ?? 'var(--faint)'} />
           <span className="today__text">{task.title}</span>
           {task.deadline && (
             <span className="today__tag" data-deadline={state}>

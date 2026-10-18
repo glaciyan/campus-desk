@@ -1,19 +1,21 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { CardView } from '../../components/TaskCard';
-import type { Task } from '../../types';
+import { statusColor, type Task } from '../../types';
 import type { SearchContext } from '../types';
+import Dot from '../../components/Dot';
+import CoursePill from '../../components/CoursePill';
 
 export const statusDot = (task: Task) => (
-  <span className="finder__dot finder__dot--lg" style={{ background: `var(--status-${task.status})` }} />
+  <Dot size="lg" color={statusColor(task.status)} />
 );
 
 export function courseTag(ctx: SearchContext, task: Task): ReactNode {
   const course = ctx.courseById.get(task.courseId);
   return (
     course && (
-      <span className="card__course finder__course" style={{ '--course-color': course.color } as CSSProperties}>
+      <CoursePill color={course.color} className="finder__course">
         {course.name}
-      </span>
+      </CoursePill>
     )
   );
 }

@@ -2,6 +2,7 @@ import { useCallback, useState, type ButtonHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icons';
 import { usePopoverAnchor } from '../lib/usePopover';
+import Dot from './Dot';
 
 interface SelectOption {
   value: string;
@@ -37,7 +38,7 @@ export default function Select({ value, options, onChange, compact = false, trig
       >
         {trigger?.children ?? (
           <>
-            {selected?.color !== undefined && <span className="select__dot" style={{ background: selected.color }} />}
+            {selected?.color !== undefined && <Dot color={selected.color} />}
             <span className="select__label">{selected ? selected.label : 'Select'}</span>
             <Icon name="chevron-down" size={15} />
           </>
@@ -61,11 +62,7 @@ export default function Select({ value, options, onChange, compact = false, trig
                   close();
                 }}
               >
-                {o.color !== undefined ? (
-                  <span className="select__dot" style={{ background: o.color }} />
-                ) : (
-                  <span className="select__dot select__dot--none" />
-                )}
+                <Dot color={o.color} />
                 <span className="select__label">{o.label}</span>
                 {o.value === value && <Icon name="check" size={15} />}
               </button>
