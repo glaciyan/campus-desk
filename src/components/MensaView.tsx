@@ -256,16 +256,16 @@ function MensaMenuView({
               <span className="mensa__tab-top">
                 <span className="mensa__tab-num">{Number(d.slice(8))}</span>
                 <span className="mensa__tab-name">{label}</span>
-                {entry && hasKoeriwerk(entry.dishes) && (
-                  <CoursePill color="var(--orange)" className="mensa__koeri" title="[koeri]werk is on the menu">
-                    [koeri]
-                  </CoursePill>
-                )}
               </span>
               <span className="mensa__tab-dots">
                 {!entry && <span className="mensa__tab-note">No menu</span>}
                 {entry && noMatch && <span className="mensa__tab-note">No match</span>}
                 {entry && !noMatch && dietOf(entryMains.filter((x) => passes(x, filter))).map((k) => <Dot key={k} color={dietColor(k)} size="sm" />)}
+                {entry && hasKoeriwerk(entry.dishes) && (
+                  <CoursePill color="var(--orange)" className="mensa__koeri" title="[koeri]werk is on the menu">
+                    [koeri]
+                  </CoursePill>
+                )}
               </span>
             </button>
           );

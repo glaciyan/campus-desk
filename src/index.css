@@ -3531,7 +3531,7 @@ button {
 }
 
 .mensa__tab {
-  min-height: 84px;
+  min-height: 76px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3565,14 +3565,14 @@ button {
 
 .mensa__tab-top {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 8px;
 }
 
 .mensa__tab-num {
-  min-width: 30px;
   height: 30px;
+  /* The circle (today) bleeds into the tab's padding so the digits line up with the dots below. */
+  margin-left: -6px;
   padding: 0 6px;
   display: inline-flex;
   align-items: center;
@@ -3605,15 +3605,16 @@ button {
 }
 
 .mensa__koeri {
-  margin: 0 0 0 auto;
+  margin: 0;
 }
 
+/* Every tab's dots start at the same height; the [koeri] pill wraps below them in a narrow tab. */
 .mensa__tab-dots {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
-  min-height: 10px;
-  margin-top: auto;
+  min-height: 22px;
 }
 
 .mensa__tab-note {
