@@ -76,7 +76,7 @@ src/
 shared/              protocol.ts (wire format for browser AND worker), mensa.ts
 worker/              index.ts (router, CSRF), http.ts, auth.ts, vault.ts,
                      mensa.ts (24 h D1-cached feed per canteen), ratelimit.ts, migrations/
-docs/                design notes (timetable.md is planned, backlog.md shipped)
+docs/                design notes (timetable.md, dragdrop.md planned; backlog.md shipped)
 ```
 
 ## Architecture rules
