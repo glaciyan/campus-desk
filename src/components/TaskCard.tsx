@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { t } from '../i18n';
@@ -10,6 +10,7 @@ import Icon from './Icons';
 import Dot from './Dot';
 import CoursePill from './CoursePill';
 import { SubtaskBar } from './SubtaskList';
+import { openOnEnter } from '../lib/dnd';
 
 interface CardProps {
   task: Task;
@@ -30,6 +31,7 @@ export default function TaskCard(props: CardProps) {
 function SortableCard({ task, course, onEdit, compact, onPull }: CardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
+    attributes: { roleDescription: t('dnd.roleTask') },
   });
 
   const style: CSSProperties = {
@@ -41,16 +43,20 @@ function SortableCard({ task, course, onEdit, compact, onPull }: CardProps) {
     <div
       ref={setNodeRef}
       style={style}
+      // While held, the slot is the outline of where the card lands.
       className={`card-slot${isDragging ? ' card-slot--dragging' : ''}`}
+      aria-label={task.title}
       {...attributes}
       {...listeners}
+      onKeyDown={openOnEnter(listeners?.onKeyDown, onEdit && (() => onEdit(task)), isDragging)}
     >
       <CardView task={task} course={course} onEdit={onEdit} compact={compact} onPull={onPull} />
     </div>
   );
 }
 
-export function CardView({ task, course, onEdit, overlay, compact, onPull }: CardProps) {
+/** The card itself. Memoised: a drag re-renders the slots around it, not its content. */
+export const CardView = memo(function CardView({ task, course, onEdit, overlay, compact, onPull }: CardProps) {
   const state = deadlineState(task.deadline, task.status);
   const progress = subtaskProgress(task);
   const allDone = progress?.done === progress?.total;
@@ -129,4 +135,4 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
       )}
     </article>
   );
-}
+});

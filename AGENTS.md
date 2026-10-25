@@ -34,6 +34,7 @@ src/
   components/
     Workspace.tsx    the app once unlocked; applies ALL data mutations, searchActions
     Board/Column/TaskCard   dnd-kit board, collapsible + compact columns
+                     (drag preview local to Board; one placeTask on drop)
     TaskSheet.tsx    the open task (grows out of its card, edits save at once)
     SubtaskList.tsx  the sheet's checklist (+ SubtaskBar)
     TopBar/Sidebar/SidebarMensa/TodayPanel/CalendarView/MensaView
@@ -54,7 +55,8 @@ src/
                      score.ts, mensaQuery.ts, commands/ (+ slots.ts, shared),
                      sources/ (one file per source)
   i18n/              index.ts (t, rich, locale, setLang/useLang), define.ts,
-                     catalog.ts, messages/<area>.ts (en + de per file)
+                     catalog.ts, messages/<area>.ts (en + de per file;
+                     dnd.ts = drag announcements)
   jobs/              store.ts, ui.tsx, index.ts (KINDS), colors.ts (ISLAND),
                      entries.ts (order/squares), chimes.ts (ring/schedule);
                      kinds: timer, focus, notice, taskNotice, undo, sync,
@@ -70,13 +72,15 @@ src/
     tasks.ts subtasks.ts   createTask() defaults; subtask helpers
     dateParse.ts dates.ts duration.ts sort.ts
     importParse.ts exportTasks.ts importPrompt.ts
+    dnd.ts           drag shared by Board + CalendarView: sensors, hit test,
+                     keyboard steps, drop animation, dwell, openOnEnter
     links.ts mensa.ts chime.ts confetti.ts debug.ts text.ts cx.ts storage.ts
                      (storage*: blocked-safe local/sessionStorage; use it, not raw)
     hooks: useEscape useOutsideClick useTimeout useTheme usePopover
 shared/              protocol.ts (wire format for browser AND worker), mensa.ts
 worker/              index.ts (router, CSRF), http.ts, auth.ts, vault.ts,
                      mensa.ts (24 h D1-cached feed per canteen), ratelimit.ts, migrations/
-docs/                design notes (timetable.md, dragdrop.md planned; backlog.md shipped)
+docs/                design notes (timetable.md planned; backlog.md, dragdrop.md shipped)
 ```
 
 ## Architecture rules
@@ -111,6 +115,16 @@ docs/                design notes (timetable.md, dragdrop.md planned; backlog.md
   the oldest retained snapshot.
 - **Sessions.** HttpOnly SameSite=Strict cookie (`__Host-` on https). Any 401
   locks with a notice (`expireSession`), keeping local edits.
+- **Drag and drop** (`lib/dnd.ts`). A drag is a preview: the Board keeps its
+  own `lists` while a card is held and calls `onPlace` once on the drop
+  (`ops.placeTask`, a no-op returns the same `AppData`); Esc or no target
+  changes nothing. Mouse, touch (press and hold) and keyboard sensors via
+  `useDragSensors`; the hit test is the point (pointer, or the held card's
+  middle for keys), never card corners. Read the dragged task from the
+  draggable's id, not `data` (a source that unmounts mid-drag loses it).
+  Announcements and instructions are `messages/dnd.ts`. A drop out of sight
+  (collapsed column, hidden calendar chip, no deadline) goes through
+  `undoable()` so the island says where it went.
 - **Tasks.** Build with `createTask()`. Edit in `TaskSheet` (every edit saves
   through `saveTask`, no Save/Cancel; delete via `undoable`). No create
   dialog: new tasks come from the search `task` command; "Add task" buttons

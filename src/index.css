@@ -568,8 +568,15 @@ button {
   display: flex;
   gap: 14px;
   padding: 14px 20px 28px;
-  align-items: flex-start;
   min-height: 100%;
+}
+
+/* A column's drop target: the board's full height, so the space under a short
+   column still drops at its end. The column box inside keeps its own height. */
+.board__lane {
+  display: flex;
+  flex-direction: column;
+  flex: none;
 }
 
 .column {
@@ -652,10 +659,34 @@ button {
 
 .card-slot {
   animation: card-in 0.22s ease;
+  border-radius: var(--radius);
+  /* Press-and-hold lifts a card on touch: no text selection or callout on the way. */
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
+.card-slot:focus-visible {
+  outline: none;
+}
+
+.card-slot:focus-visible > .card {
+  border-color: var(--focus-border);
+  box-shadow: var(--focus-ring);
+}
+
+/* Where the held card lands: its outline, in the target column's form. */
 .card-slot--dragging {
-  opacity: 0.4;
+  outline: 1.5px dashed var(--focus-border);
+  outline-offset: -1.5px;
+  background: color-mix(in srgb, var(--focus-border) 9%, transparent);
+}
+
+.card-slot--dragging > .card {
+  visibility: hidden;
+}
+
+.column--compact .card-slot {
+  border-radius: 7px;
 }
 
 .card {
@@ -1783,11 +1814,25 @@ button {
   flex: none;
   min-width: 0;
   cursor: grab;
-  touch-action: none;
+  border-radius: 7px;
+  /* Lifted by press-and-hold on touch (a swipe still scrolls): no selection or callout. */
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
+.calendar__chip-slot:focus-visible {
+  outline: 2px solid var(--focus-border);
+  outline-offset: 1px;
+}
+
+/* Where the chip was: an outline, like the board's landing slot. */
 .calendar__chip-slot--dragging {
-  opacity: 0.4;
+  outline: 1.5px dashed var(--focus-border);
+  outline-offset: -1.5px;
+}
+
+.calendar__chip-slot--dragging > .calendar__chip {
+  visibility: hidden;
 }
 
 .calendar__chip {
@@ -1876,8 +1921,37 @@ button {
   color: var(--muted);
 }
 
-.calendar__panel .card-slot {
-  touch-action: none;
+.calendar__month-drop {
+  display: flex;
+  border-radius: var(--radius);
+}
+
+/* A held task resting here turns the month. */
+.calendar__month-drop--over {
+  box-shadow: var(--focus-ring);
+}
+
+.calendar__no-deadline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--fs-125);
+  animation: card-in 0.18s ease;
+}
+
+.calendar__no-deadline b {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.calendar__no-deadline--over {
+  border-color: var(--focus-border);
+  background: color-mix(in srgb, var(--focus-border) 9%, transparent);
 }
 
 .calendar__empty {

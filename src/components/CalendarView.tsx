@@ -1,38 +1,77 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
-  pointerWithin,
+  MeasuringStrategy,
   useDraggable,
   useDroppable,
-  useSensor,
-  useSensors,
+  type Announcements,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
+  type UniqueIdentifier,
 } from '@dnd-kit/core';
 import { locale, t } from '../i18n';
 import type { Course, Task } from '../types';
 import { sortForTable } from '../lib/sort';
 import { CardView } from './TaskCard';
 import Icon from './Icons';
-import { cardSound, primeCardSounds } from '../lib/chime';
+import { primeCardSounds } from '../lib/chime';
 import { courseStyle } from './CoursePill';
-import { fromISO, toLocalISO } from '../lib/dateParse';
+import { fromISO, shiftISO, toLocalISO } from '../lib/dateParse';
 import { daysUntil, startOfToday } from '../lib/dates';
+import {
+  ARROW_STEPS,
+  DWELL_MS,
+  centerOf,
+  centeredOn,
+  dragFeedback,
+  dragPoint,
+  dropAnimation,
+  openOnEnter,
+  screenReaderInstructions,
+  targetsAt,
+  useDragSensors,
+  useDwell,
+} from '../lib/dnd';
 import IconButton from './IconButton';
 
 interface Props {
   tasks: Task[];
   courseById: Map<string, Course>;
   onEdit: (task: Task) => void;
-  onMoveDeadline: (taskId: string, deadline: string) => void;
+  /** A drop: the new deadline ('' removes it); `hidden` when the task lands out of sight. */
+  onMoveDeadline: (taskId: string, deadline: string, hidden: boolean) => void;
   onAddTask: (deadline: string) => void;
   onDraggingChange?: (dragging: boolean) => void;
 }
 
 type DragKind = 'chip' | 'card';
 type DragData = { taskId: string; kind: DragKind };
+
+/**
+ * The task a draggable id (`chip:<id>` / `card:<id>`) carries. Read from the id,
+ * not dnd-kit's `data`: turning the month unmounts the chip mid-drag, and its
+ * data goes with it.
+ */
+const dragOf = (id: UniqueIdentifier): DragData => {
+  const [kind, ...rest] = String(id).split(':');
+  return { kind: kind as DragKind, taskId: rest.join(':') };
+};
+
+/** Drop targets besides the day cells (whose ids are their yyyy-mm-dd keys). */
+const NO_DEADLINE = 'no-deadline';
+const PREV_MONTH = 'month:-1';
+const NEXT_MONTH = 'month:1';
+const isDayKey = (id: string) => /^\d{4}-\d{2}-\d{2}$/.test(id);
+
+/** While a drag rests on a month arrow, the months keep turning at this pace. */
+const FLIP_REPEAT_MS = 900;
+
+const longDate = (key: string) =>
+  fromISO(key).toLocaleDateString(locale(true), { weekday: 'long', month: 'long', day: 'numeric' });
 
 const GRID_GAP = 7;
 // Day cell geometry (px), kept in sync with .calendar__day in index.css.
@@ -85,10 +124,6 @@ export default function CalendarView({
   const [rows, setRows] = useState(3);
   const gridRef = useRef<HTMLDivElement>(null);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
-  );
-
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
@@ -135,28 +170,115 @@ export default function CalendarView({
     if (d.getMonth() !== month.m) setMonth({ y: d.getFullYear(), m: d.getMonth() });
   };
 
+  // --- dragging: a chip or a panel card onto a day, a month arrow or "No deadline" ---
+
+  const [overId, setOverId] = useState<string | null>(null);
+  const feedback = dragFeedback(onDraggingChange);
+  // The tasks for dnd-kit's callbacks, which run between renders.
+  const byIdRef = useRef(byId);
+  byIdRef.current = byId;
+  const droppedRef = useRef<string | null>(null);
+
+  // Resting on a month arrow turns the month (and keeps turning).
+  useDwell(
+    active && (overId === PREV_MONTH || overId === NEXT_MONTH) ? overId : null,
+    (id) => shiftMonth(id === PREV_MONTH ? -1 : 1),
+    DWELL_MS,
+    FLIP_REPEAT_MS
+  );
+
+  // Whatever holds the point: the pointer, or for the keyboard the lifted chip's middle.
+  const collisionDetection = useCallback<CollisionDetection>((args) => targetsAt(args, dragPoint(args), () => true).slice(0, 1), []);
+
+  /**
+   * Keys while a task is held: arrows by a day or a week, Page Up/Down by a
+   * month (the held task stays on its spot in the grid), Delete onto "No deadline".
+   */
+  const keyboardCoordinates = useCallback<KeyboardCoordinateGetter>((event, { context }) => {
+    const { active, over, collisionRect, droppableRects } = context;
+    if (!active || !collisionRect) return undefined;
+    const target = (key: string) => {
+      const rect = droppableRects.get(key);
+      return rect ? centeredOn(centerOf(rect), collisionRect) : undefined;
+    };
+    if (event.code === 'PageUp' || event.code === 'PageDown') {
+      event.preventDefault();
+      shiftMonth(event.code === 'PageUp' ? -1 : 1);
+      return undefined;
+    }
+    if (event.code === 'Delete' || event.code === 'Backspace') {
+      event.preventDefault();
+      return target(NO_DEADLINE);
+    }
+    const step = ARROW_STEPS[event.code];
+    if (!step) return undefined;
+    event.preventDefault();
+    const from = over && isDayKey(String(over.id)) ? String(over.id) : byIdRef.current.get(dragOf(active.id).taskId)?.deadline ?? '';
+    return from ? target(shiftISO(from, step.x + 7 * step.y)) : undefined;
+  }, []);
+
+  const sensors = useDragSensors(keyboardCoordinates);
+
   const onDragStart = (event: DragStartEvent) => {
-    onDraggingChange(true);
-    cardSound('pick');
-    setActive(event.active.data.current as DragData);
+    feedback.start();
+    droppedRef.current = null;
+    setActive(dragOf(event.active.id));
+  };
+
+  const onDragOver = ({ over }: DragOverEvent) => setOverId(over ? String(over.id) : null);
+
+  const finish = () => {
+    feedback.stop();
+    setActive(null);
+    setOverId(null);
+  };
+
+  /** Whether `task`, due `day`, gets a chip of its own there or hides behind "+N more". */
+  const hiddenOn = (task: Task, day: string) => {
+    const list = sortForTable([...(tasksByDay.get(day) ?? []).filter((t) => t.id !== task.id), { ...task, deadline: day }]);
+    const shown = list.length <= rows ? list.length : rows - 1;
+    return list.findIndex((t) => t.id === task.id) >= shown;
   };
 
   const onDragEnd = (event: DragEndEvent) => {
-    onDraggingChange(false);
-    cardSound('drop');
-    setActive(null);
+    finish();
     const { over } = event;
-    const data = event.active.data.current as DragData | undefined;
-    if (!over || !data) return;
-    const task = byId.get(data.taskId);
+    const task = byId.get(dragOf(event.active.id).taskId);
+    if (!over || !task) return;
     const target = String(over.id);
-    if (task && task.deadline !== target) onMoveDeadline(task.id, target);
+    // A month arrow only turns the page: dropping on it changes nothing.
+    const deadline = target === NO_DEADLINE ? '' : isDayKey(target) ? target : null;
+    if (deadline === null || deadline === task.deadline) return;
+    droppedRef.current = target;
+    // Gone from the calendar, or into a cell too full to show it: the island says where it went.
+    onMoveDeadline(task.id, deadline, deadline === '' || hiddenOn(task, deadline));
   };
 
-  const onDragCancel = () => {
-    onDraggingChange(false);
-    cardSound('drop');
-    setActive(null);
+  const titleOf = (id: UniqueIdentifier) => byId.get(dragOf(id).taskId)?.title ?? '';
+
+  /** The screen reader's words for the target `id`. */
+  const describeOver = (title: string, id: string) => {
+    if (id === NO_DEADLINE) return t('dnd.overNoDeadline', { title });
+    if (id === PREV_MONTH || id === NEXT_MONTH) {
+      const d = new Date(month.y, month.m + (id === PREV_MONTH ? -1 : 1), 1);
+      return t('dnd.overMonth', { title, month: d.toLocaleDateString(locale(true), { month: 'long', year: 'numeric' }) });
+    }
+    return t('dnd.overDay', { title, date: longDate(id) });
+  };
+
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => t('dnd.picked', { title: titleOf(active.id) }),
+    onDragOver: ({ active, over }) => {
+      const title = titleOf(active.id);
+      return over ? describeOver(title, String(over.id)) : t('dnd.overNone', { title });
+    },
+    onDragEnd: ({ active }) => {
+      const title = titleOf(active.id);
+      const drop = droppedRef.current;
+      if (!drop) return t('dnd.cancelled', { title });
+      return drop === NO_DEADLINE ? t('dnd.droppedNoDeadline', { title }) : t('dnd.droppedDay', { title, date: longDate(drop) });
+    },
+    onDragCancel: ({ active }) => t('dnd.cancelled', { title: titleOf(active.id) }),
   };
 
   const selectedDate = fromISO(selected);
@@ -166,10 +288,14 @@ export default function CalendarView({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
+      collisionDetection={collisionDetection}
+      // Turning the month swaps every day cell mid-drag.
+      measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+      accessibility={{ announcements, screenReaderInstructions: screenReaderInstructions('dnd.instructionsCalendar') }}
       onDragStart={onDragStart}
+      onDragOver={onDragOver}
       onDragEnd={onDragEnd}
-      onDragCancel={onDragCancel}
+      onDragCancel={finish}
     >
       <div className="calendar" onPointerDownCapture={primeCardSounds}>
         <section className="calendar__main">
@@ -181,8 +307,12 @@ export default function CalendarView({
               <button type="button" className="btn" onClick={goToday}>
                 {t('common.today')}
               </button>
-              <IconButton look="box" icon="chevron-left" label={t('calendar.prev')} onClick={() => shiftMonth(-1)} />
-              <IconButton look="box" icon="chevron-right" label={t('calendar.next')} onClick={() => shiftMonth(1)} />
+              <MonthDrop id={PREV_MONTH}>
+                <IconButton look="box" icon="chevron-left" label={t('calendar.prev')} onClick={() => shiftMonth(-1)} />
+              </MonthDrop>
+              <MonthDrop id={NEXT_MONTH}>
+                <IconButton look="box" icon="chevron-right" label={t('calendar.next')} onClick={() => shiftMonth(1)} />
+              </MonthDrop>
             </div>
           </div>
 
@@ -229,6 +359,7 @@ export default function CalendarView({
             </h2>
             <p>{daySummary(selectedTasks.length, selectedDate)}</p>
           </div>
+          {active && <NoDeadlineDrop />}
           {selectedTasks.map((t) => (
             <DraggableCard
               key={t.id}
@@ -243,7 +374,7 @@ export default function CalendarView({
         </aside>
       </div>
 
-      <DragOverlay>
+      <DragOverlay dropAnimation={dropAnimation}>
         {activeTask && active?.kind === 'chip' ? (
           <Chip task={activeTask} course={courseById.get(activeTask.courseId)} overlay />
         ) : activeTask ? (
@@ -338,16 +469,20 @@ function Chip({ task, course, overlay }: ChipProps) {
 }
 
 function DraggableChip({ task, course, onPick }: ChipProps & { onPick: () => void }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({
+  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: `chip:${task.id}`,
-    data: { taskId: task.id, kind: 'chip' } satisfies DragData,
+    attributes: { roleDescription: t('dnd.roleTask') },
   });
   return (
     <span
       ref={setNodeRef}
       className={`calendar__chip-slot${isDragging ? ' calendar__chip-slot--dragging' : ''}`}
+      aria-label={task.title}
       onClick={onPick}
+      {...attributes}
       {...listeners}
+      // Enter shows the day in the panel, like a click.
+      onKeyDown={openOnEnter(listeners?.onKeyDown, onPick, isDragging)}
     >
       <Chip task={task} course={course} />
     </span>
@@ -363,17 +498,44 @@ function DraggableCard({
   course?: Course;
   onEdit: (task: Task) => void;
 }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({
+  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({
     id: `card:${task.id}`,
-    data: { taskId: task.id, kind: 'card' } satisfies DragData,
+    attributes: { roleDescription: t('dnd.roleTask') },
   });
   return (
     <div
       ref={setNodeRef}
       className={`card-slot${isDragging ? ' card-slot--dragging' : ''}`}
+      aria-label={task.title}
+      {...attributes}
       {...listeners}
+      onKeyDown={openOnEnter(listeners?.onKeyDown, () => onEdit(task), isDragging)}
     >
       <CardView task={task} course={course} onEdit={onEdit} />
+    </div>
+  );
+}
+
+/** A month arrow that, with a task held over it, turns the month (see useDwell above). */
+function MonthDrop({ id, children }: { id: string; children: ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <span ref={setNodeRef} className={`calendar__month-drop${isOver ? ' calendar__month-drop--over' : ''}`}>
+      {children}
+    </span>
+  );
+}
+
+/** Shown while a task is held: drop it here to clear its deadline. */
+function NoDeadlineDrop() {
+  const { setNodeRef, isOver } = useDroppable({ id: NO_DEADLINE });
+  return (
+    <div ref={setNodeRef} className={`calendar__no-deadline${isOver ? ' calendar__no-deadline--over' : ''}`}>
+      <Icon name="calendar" size={15} />
+      <span>
+        <b>{t('dnd.noDeadline')}</b>
+        {t('dnd.noDeadlineHint')}
+      </span>
     </div>
   );
 }

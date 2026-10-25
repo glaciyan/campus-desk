@@ -49,7 +49,12 @@ accounts are device profiles and nothing is sent anywhere.
 
 ## Features
 
-- Kanban view with drag & drop and animated card movement
+- Kanban view with drag & drop and animated card movement. A held card shows
+  where it will land and is saved once, on the drop; Esc or a drop outside the
+  board puts it back. Mouse, touch (press and hold; a swipe still scrolls) and
+  keyboard (Tab to a card, Enter opens it, Space lifts it, arrows move it
+  within and across columns, Space drops). Resting on a collapsed column opens
+  it; a drop that lands out of sight says so in the island, with undo
 - Backlog: a side tray left of To do for tasks that are real but not now.
   Its cards are one line (course dot, title, date); hover shows a "To do"
   button. To do's header action sends undated tasks and ones due in over 2
@@ -70,7 +75,9 @@ accounts are device profiles and nothing is sent anywhere.
   semesters, links and Moodle ids are managed in one settings-style dialog: a
   course just gets a Moodle id (the title is the course name), plain links are
   global or per semester, tags act as aliases. All of it lives in the encrypted vault
-- Calendar view (tasks by deadline) and Mensa view (HTWG and Giessberg canteen
+- Calendar view (tasks by deadline; drag a task to another day, rest on a
+  month arrow to turn the month, or drop it on "No deadline"; keyboard: arrows
+  by day/week, Page Up/Down by month) and Mensa view (HTWG and Giessberg canteen
   menus from a cached feed proxy, the choice is remembered per device: week strip with diet dots, diet filter that also dims days
   without a match, student prices, allergen codes on demand)
 - Task fields: title, description, deadline, status, course (optional); descriptions

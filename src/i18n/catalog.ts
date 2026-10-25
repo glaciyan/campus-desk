@@ -1,6 +1,7 @@
 import type { Lang } from './index';
 import type { Msg } from './define';
 import common from './messages/common';
+import dnd from './messages/dnd';
 import gate from './messages/gate';
 import help from './messages/help';
 import jobs from './messages/jobs';
@@ -15,8 +16,8 @@ import shell from './messages/shell';
 import type guide from './messages/guide';
 
 /** Every area's messages, merged. A new `messages/<area>.ts` is added to both objects. */
-const EN = { ...common.en, ...gate.en, ...help.en, ...jobs.en, ...mensa.en, ...prompt.en, ...search.en, ...seed.en, ...settings.en, ...sheet.en, ...shell.en };
-const DE = { ...common.de, ...gate.de, ...help.de, ...jobs.de, ...mensa.de, ...prompt.de, ...search.de, ...seed.de, ...settings.de, ...sheet.de, ...shell.de };
+const EN = { ...common.en, ...dnd.en, ...gate.en, ...help.en, ...jobs.en, ...mensa.en, ...prompt.en, ...search.en, ...seed.en, ...settings.en, ...sheet.en, ...shell.en };
+const DE = { ...common.de, ...dnd.de, ...gate.de, ...help.de, ...jobs.de, ...mensa.de, ...prompt.de, ...search.de, ...seed.de, ...settings.de, ...sheet.de, ...shell.de };
 
 export type MessageKey = keyof typeof EN | keyof typeof guide.en;
 

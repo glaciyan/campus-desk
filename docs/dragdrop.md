@@ -1,8 +1,46 @@
 # Drag and drop: analysis and rewrite plan
 
-Status: planned. Covers the Kanban board (`Board`, `Column`, `TaskCard`) and the
+Status: shipped. Covers the Kanban board (`Board`, `Column`, `TaskCard`) and the
 calendar (`CalendarView`). Library stays `@dnd-kit/core` 6.3 + `@dnd-kit/sortable`
-10 (see "Library" at the end).
+10 (see "Library" at the end). The analysis and plan below are kept as
+written; "Shipped" says how each problem was fixed and where the code differs
+from the plan.
+
+## Shipped
+
+| # | Problem | Fix |
+|---|---------|-----|
+| 1 | Esc / drop outside kept a cross-column move | `Board` previews in local `lists`; AppData changes only in `onDragEnd` → `onPlace` → `ops.placeTask`. Cancel or no `over` clears the preview. |
+| 2 | Two placement models, `justMovedRef` | One hit test that returns the slot (below), one data op. The column is chosen by the point inside fixed lanes, so a move can't flip the target back: `justMovedRef` is gone. |
+| 3 | Confetti missed / aimed at the overlay | Fired by `Workspace.placeTask` whenever the status becomes Done, after `DROP_MS`, aimed at `[data-task-id]:not(.card--overlay)`. |
+| 4 | Touch | `MouseSensor` + `TouchSensor` (200 ms hold, 6 px tolerance); no `touch-action: none` anywhere in the board or calendar, so swipes scroll. |
+| 5 | No keyboard path | `KeyboardSensor`: Space lifts, arrows move (board: slot / column; calendar: day / week, Page Up/Down month, Delete → No deadline), Space or Enter drops, Esc cancels. Enter on a resting card opens it (`openOnEnter`). |
+| 6 | English, wrong screen-reader text | `messages/dnd.ts` (en + de): instructions per view, pick-up / over / drop / cancel announcements with column and position or date, translated `aria-roledescription`. |
+| 7 | Small, uneven targets | Columns sit in full-height `.board__lane`s (the visible box keeps its height), widened by half the column gap; the slot is "how many other cards have their middle above the point". |
+| 8 | Collapsed columns swallowed cards | Resting `DWELL_MS` opens a collapsed column until the drop (no layout shift under the pointer); a card dropped there keeps it open. A quick drop onto a rail goes through `undoable()`: "Moved to Old" + Undo. |
+| 9 | Faded duplicate placeholder | `.card-slot--dragging`: a dashed outline in the target column's form; the overlay switches compact ↔ full with the column. |
+| 10 | Calendar dead ends | Month arrows are drop targets that turn the month while held over (repeating); a "No deadline" target appears in the day panel during a drag; drops out of sight (behind "+N more", or no deadline) raise the undo island. |
+| 11 | Every crossing re-rendered the app | Preview state is local to `Board`; `Column` and `CardView` are memoised. |
+
+Differences from the plan:
+
+- **Hit test.** Not `closestCenter` but slot counting, reported the way the
+  sortable reads `over` (its own column: the card whose place it takes; another
+  column: the card it goes before, or the column for the end). `closestCenter`
+  and a before/after rule disagreed with the sortable's "take its place" right
+  after a crossing, which put a card dropped below a neighbour above it.
+- **Overlay width** stays the lifted card's (dnd-kit fixes it); only its form and
+  height follow the target column.
+- **"+N more" opening on hover** was dropped: the day panel already lists every
+  task of a day and its cards drag, and a drop into a full cell now announces
+  itself with Undo.
+- **Calendar ids.** The dragged task is read from the draggable's id
+  (`chip:<id>`), not dnd-kit's `data`: turning the month unmounts the source
+  chip mid-drag and its `data` goes with it.
+
+Verified in Chromium against `VITE_LOCAL_ONLY=true pnpm dev` with mouse, CDP
+touch events and the keyboard (en and de); the same checks on the old code
+reproduced problems 1, 2, 4 and 7.
 
 ## How it works today
 

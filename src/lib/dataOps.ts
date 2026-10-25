@@ -23,7 +23,7 @@ export const inSemester = (semester: Semester | undefined, t: Task) =>
 
 // ---------- tasks ----------
 
-/** A new task joins the bottom of its column, like dropping it there (moveTask). */
+/** A new task joins the bottom of its column, like dropping it there (placeTask). */
 export function appendTask(d: AppData, task: Task): AppData {
   let at = d.tasks.length;
   for (let i = 0; i < d.tasks.length; i++) if (d.tasks[i].status === task.status) at = i + 1;
@@ -44,33 +44,26 @@ export const patchTasks = (d: AppData, ids: ReadonlySet<string>, patch: Partial<
 
 export const removeTasks = (d: AppData, ids: ReadonlySet<string>): AppData => ({ ...d, tasks: d.tasks.filter((t) => !ids.has(t.id)) });
 
-/** The task into column `target`: before/after `overTaskId`, else the bottom of the column. */
-export function moveTask(d: AppData, taskId: string, target: Status, overTaskId?: string, insertAfter = false): AppData {
-  const tasks = [...d.tasks];
-  const from = tasks.findIndex((t) => t.id === taskId);
-  if (from < 0) return d;
-  const [moved] = tasks.splice(from, 1);
-  let at = tasks.length;
-  if (overTaskId) {
-    const i = tasks.findIndex((t) => t.id === overTaskId);
-    if (i >= 0) at = insertAfter ? i + 1 : i;
-  } else {
-    for (let i = 0; i < tasks.length; i++) {
-      if (tasks[i].status === target) at = i + 1;
-    }
-  }
-  tasks.splice(at, 0, { ...moved, status: target });
-  return { ...d, tasks };
-}
-
-/** `taskId` takes the place of `overTaskId` (a reorder inside one column). */
-export function reorderTask(d: AppData, taskId: string, overTaskId: string): AppData {
+/**
+ * The task into column `status`, directly before `beforeId`, or after the column's last task when
+ * `beforeId` is null (every drop on the board, and Backlog's "To do"). Only the task's own slot
+ * changes: other columns and other semesters' tasks keep their order around it. Returns `d` itself
+ * when nothing moves, so a drop back where it started saves nothing.
+ */
+export function placeTask(d: AppData, taskId: string, status: Status, beforeId: string | null = null): AppData {
   const from = d.tasks.findIndex((t) => t.id === taskId);
-  const to = d.tasks.findIndex((t) => t.id === overTaskId);
-  if (from < 0 || to < 0) return d;
+  if (from < 0 || beforeId === taskId) return d;
   const tasks = [...d.tasks];
   const [moved] = tasks.splice(from, 1);
-  tasks.splice(to, 0, moved);
+  let at = beforeId ? tasks.findIndex((t) => t.id === beforeId) : -1;
+  if (at < 0) {
+    at = tasks.length;
+    for (let i = 0; i < tasks.length; i++) if (tasks[i].status === status) at = i + 1;
+    if (moved.status === status && !tasks.slice(from).some((t) => t.status === status)) return d;
+  } else if (moved.status === status && at === from) {
+    return d;
+  }
+  tasks.splice(at, 0, moved.status === status ? moved : { ...moved, status });
   return { ...d, tasks };
 }
 

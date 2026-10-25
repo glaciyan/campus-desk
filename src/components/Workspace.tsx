@@ -1,7 +1,8 @@
 import { lazy, Suspense, useLayoutEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import type { AppData, Course, CoursePatch, NewLink, Status, Task, View } from '../types';
+import { STATUS_LABELS, type AppData, type Course, type CoursePatch, type NewLink, type Status, type Task, type View } from '../types';
 import * as ops from '../lib/dataOps';
 import { fireConfettiAtCard } from '../lib/confetti';
+import { DROP_MS } from '../lib/dnd';
 import { setMensaChoice } from '../lib/mensa';
 import Board from './Board';
 import type { ColumnAction } from './Column';
@@ -50,6 +51,7 @@ import {
 } from '../jobs';
 import { applyDelta, diffAppData } from '../lib/sync';
 import { inDays } from '../lib/dateParse';
+import { formatDeadline } from '../lib/dates';
 import { wakeAudio } from '../lib/chime';
 import { locale, t } from '../i18n';
 
@@ -366,11 +368,30 @@ export default function Workspace({
     });
   };
 
-  const moveTask = (taskId: string, target: Status, overTaskId?: string, insertAfter = false) =>
-    update((d) => ops.moveTask(d, taskId, target, overTaskId, insertAfter));
+  /**
+   * A drop on the board (and Backlog's "To do"): one update, however far the card
+   * travelled. Out of sight (a collapsed column) the island says where it went, with
+   * Undo; landing in Done celebrates once the card has settled.
+   */
+  const placeTask = (taskId: string, status: Status, beforeId: string | null = null, hidden = false) => {
+    const task = data.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const place = (d: AppData) => ops.placeTask(d, taskId, status, beforeId);
+    if (hidden && task.status !== status) {
+      undoable(place, {
+        icon: status === 'old' ? 'archive' : 'arrow-right',
+        heading: t('dnd.movedTo', { status: STATUS_LABELS[status] }),
+        task,
+        course: courseById.get(task.courseId) ?? null,
+      });
+    } else {
+      update(place);
+    }
+    if (status === 'done' && task.status !== 'done') fireConfettiAtCard(taskId, DROP_MS);
+  };
 
   /** Backlog -> To do: one card goes to the end of To do; several (the nudge) with undo. */
-  const pullTask = (task: Task) => moveTask(task.id, 'todo');
+  const pullTask = (task: Task) => placeTask(task.id, 'todo');
   const pullToTodo = (ids: string[]) => {
     const set = new Set(data.tasks.filter((t) => ids.includes(t.id) && t.status === 'backlog').map((t) => t.id));
     if (set.size === 0) return;
@@ -381,9 +402,19 @@ export default function Workspace({
     });
   };
 
-  const moveDeadline = (taskId: string, deadline: string) => update((d) => ops.patchTasks(d, new Set([taskId]), { deadline }));
-
-  const reorderTask = (taskId: string, overTaskId: string) => update((d) => ops.reorderTask(d, taskId, overTaskId));
+  /** A calendar drop ('' clears the deadline). Out of sight, the island says where it went, with Undo. */
+  const moveDeadline = (taskId: string, deadline: string, hidden = false) => {
+    const task = data.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const move = (d: AppData) => ops.patchTasks(d, new Set([taskId]), { deadline });
+    if (!hidden) return update(move);
+    undoable(move, {
+      icon: 'calendar',
+      heading: deadline ? t('dnd.dueOn', { date: formatDeadline(deadline) }) : t('dnd.deadlineRemoved'),
+      task,
+      course: courseById.get(task.courseId) ?? null,
+    });
+  };
 
   // --- link operations ---
 
@@ -471,8 +502,7 @@ export default function Workspace({
                 onEdit={openTask}
                 onAddTask={openNewTask}
                 onDraggingChange={onDraggingChange}
-                onMove={moveTask}
-                onReorder={reorderTask}
+                onPlace={placeTask}
                 onPull={pullTask}
                 columnActions={columnActions}
               />
