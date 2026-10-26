@@ -42,7 +42,6 @@ import {
   syncJob,
   timerJob,
   timerState,
-  useDeadlineNudge,
   useStatusJob,
   type JobApp,
   type SyncState,
@@ -244,8 +243,6 @@ export default function Workspace({
     courseById,
     openTask,
     updateTask: searchActions.updateTask,
-    setDeadlines: (ids, deadline) => setDeadlines(ids, deadline),
-    pullToTodo: (ids) => pullToTodo(ids),
     retrySync: onRetrySync,
     resolveConflict: (keep) => (keep === 'mine' ? onConflictKeepMine() : onConflictTakeTheirs()),
   };
@@ -254,8 +251,6 @@ export default function Workspace({
   // noticed: it announces itself, then waits behind timers.
   useStatusJob(syncJob, syncTrouble, { ephemeral: true, show: 'announce' });
   useStatusJob(conflictJob, conflict && { reason: conflict.reason, canLoadTheirs: conflict.theirs !== null }, { ephemeral: true, show: 'expanded' });
-
-  useDeadlineNudge(account.username, semesterTasks);
 
   const importTasks = (tasks: ParsedTask[]) => {
     update((d) => ops.importTasks(d, tasks));
@@ -355,31 +350,11 @@ export default function Workspace({
     });
   };
 
-  /** Several tasks get one deadline (the overdue nudge's "postpone all"). */
-  const setDeadlines = (ids: string[], deadline: string) => {
-    const set = new Set(ids);
-    if (set.size === 0) return;
-    undoable((d) => ops.patchTasks(d, set, { deadline }), {
-      icon: 'arrow-right',
-      heading: t('workspace.movedToTomorrow', { count: set.size }),
-      message: titles(data.tasks.filter((t) => set.has(t.id))),
-    });
-  };
-
   const moveTask = (taskId: string, target: Status, overTaskId?: string, insertAfter = false) =>
     update((d) => ops.moveTask(d, taskId, target, overTaskId, insertAfter));
 
-  /** Backlog -> To do: one card goes to the end of To do; several (the nudge) with undo. */
+  /** Backlog -> To do: the card goes to the end of To do. */
   const pullTask = (task: Task) => moveTask(task.id, 'todo');
-  const pullToTodo = (ids: string[]) => {
-    const set = new Set(data.tasks.filter((t) => ids.includes(t.id) && t.status === 'backlog').map((t) => t.id));
-    if (set.size === 0) return;
-    undoable((d) => ops.patchTasks(d, set, { status: 'todo' }), {
-      icon: 'arrow-right',
-      heading: t('workspace.movedToTodo', { count: set.size }),
-      message: titles(data.tasks.filter((t) => set.has(t.id))),
-    });
-  };
 
   const moveDeadline = (taskId: string, deadline: string) => update((d) => ops.patchTasks(d, new Set([taskId]), { deadline }));
 

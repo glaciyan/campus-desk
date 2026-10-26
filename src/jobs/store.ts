@@ -101,10 +101,6 @@ export interface JobApp {
   openTask: (task: Task) => void;
   /** Like any task edit (marking done celebrates). */
   updateTask: (id: string, patch: Partial<Omit<Task, 'id'>>) => void;
-  /** Gives several tasks one deadline, with an undo notice. */
-  setDeadlines: (ids: string[], deadline: string) => void;
-  /** Moves Backlog tasks to To do, with an undo notice. */
-  pullToTodo: (ids: string[]) => void;
   /** Pushes unsynced edits now. */
   retrySync: () => void;
   /** Settles a sync conflict: keep this device's copy or load the server's. */

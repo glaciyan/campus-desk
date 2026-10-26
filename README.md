@@ -54,8 +54,7 @@ accounts are device profiles and nothing is sent anywhere.
   Its cards are one line (course dot, title, date); hover shows a "To do"
   button. To do's header action sends undated tasks and ones due in over 2
   weeks there (with undo). Nothing moves back by itself: due-soon and overdue
-  backlog cards turn amber/red, show on the collapsed rail and in the daily
-  nudge, which can pull them to To do
+  backlog cards turn amber/red, show on the collapsed rail
 - Clicking a card grows it into a large editable version of itself: every
   part edits in place and saves at once; delete has undo
 - Subtasks: a checklist inside a task; checking one slides it into a Done
@@ -177,9 +176,8 @@ can pop it open themselves: a task
 created from the search bar drops it down further and shows the new card,
 which opens the task on click. Destructive actions (deleting a task, the
 archive, a course, a semester, a link; restoring a version) no longer ask
-first: the island shows what was done with Undo. Once a day it lists overdue
-tasks and those due soon (the red and orange cards), and when edits are not reaching the server it opens for a few seconds
-to say so, then stays in the background (behind a running timer). Several jobs can
+first: the island shows what was done with Undo. When edits are not reaching
+the server it opens for a few seconds to say so, then stays in the background (behind a running timer). Several jobs can
 run: the one in front is in the island, the others float beside the bar as
 small squares (click one to bring it forward). Jobs
 live in sessionStorage for the tab and account (notices not at all), never in
