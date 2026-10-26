@@ -10,7 +10,7 @@ note keeps the decisions the code doesn't explain.
   map), so a stale tab can't crash on a status a newer client added.
 - **No automatic pull by deadline.** Two devices doing it on unlock would race
   into an overlap conflict, and silent moves are what the backlog avoids. The
-  user pulls: card button, `pull` command, the overdue nudge (undoable).
+  user pulls: card button, `pull` command.
 - **Deadlines stay visible but small** on compact cards (amber/red date and
   edge, no card tint); the collapsed rail counts due-soon/overdue cards so a
   shut tray can't hide a deadline.

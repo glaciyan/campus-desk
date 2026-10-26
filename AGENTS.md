@@ -58,7 +58,7 @@ src/
   jobs/              store.ts, ui.tsx, index.ts (KINDS), colors.ts (ISLAND),
                      entries.ts (order/squares), chimes.ts (ring/schedule);
                      kinds: timer, focus, notice, taskNotice, undo, sync,
-                     overdue, conflict
+                     conflict
   lib/
     useVaultSync.ts sync core: session, local cache, autosave, pull, conflicts
     dataOps.ts       pure AppData -> AppData steps (Workspace applies them)
@@ -227,7 +227,7 @@ notice and form errors stay inline there, as do a dialog's field errors.)
   (`state`, `now`, `job.update/end/fold`; shell ≥ 70 px). Build expanded
   content from `jobs/ui.tsx` (`IslandButton(s)`, `IslandClock`,
   `IslandMessage`). App data via `useJobApp()` (tasks, courses, openTask,
-  updateTask, setDeadlines, retrySync, resolveConflict); persisted jobs store
+  updateTask, retrySync, resolveConflict); persisted jobs store
   ids only. Colors come from `ISLAND` (CSS tokens). New job: a kind in
   `src/jobs`, added to `KINDS`, started from an action, or kept alive by app
   state with `useStatusJob` (sync trouble, conflict).

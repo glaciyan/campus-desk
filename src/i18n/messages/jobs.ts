@@ -40,15 +40,6 @@ export default defineMessages(
     'undo.undo': 'Undo',
     'undo.short': 'Undo',
 
-    'overdue.late': '{count} late',
-    'overdue.soon': '{count} soon',
-    'overdue.both': '{late} overdue, {soon} due soon',
-    'overdue.onlyLate': { one: '{count} task overdue', other: '{count} tasks overdue' },
-    'overdue.onlySoon': { one: '{count} task due soon', other: '{count} tasks due soon' },
-    'overdue.backlogTag': ' · backlog',
-    'overdue.more': 'and {count} more',
-    'overdue.pull': { one: 'Pull the backlog task to To do', other: 'Pull the {count} backlog tasks to To do' },
-    'overdue.postpone': { one: 'Move the overdue task to tomorrow', other: 'Move the {count} overdue tasks to tomorrow' },
 
     'sync.offline': 'Offline',
     'sync.unsaved': 'Unsaved',
@@ -112,15 +103,6 @@ export default defineMessages(
     'undo.undo': 'Rückgängig',
     'undo.short': 'Zurück',
 
-    'overdue.late': '{count} spät',
-    'overdue.soon': '{count} bald',
-    'overdue.both': '{late} überfällig, {soon} bald fällig',
-    'overdue.onlyLate': { one: '{count} Aufgabe überfällig', other: '{count} Aufgaben überfällig' },
-    'overdue.onlySoon': { one: '{count} Aufgabe bald fällig', other: '{count} Aufgaben bald fällig' },
-    'overdue.backlogTag': ' · Backlog',
-    'overdue.more': 'und {count} weitere',
-    'overdue.pull': { one: 'Backlog-Aufgabe nach To-do holen', other: 'Die {count} Backlog-Aufgaben nach To-do holen' },
-    'overdue.postpone': { one: 'Überfällige Aufgabe auf morgen verschieben', other: 'Die {count} überfälligen Aufgaben auf morgen verschieben' },
 
     'sync.offline': 'Offline',
     'sync.unsaved': 'Lokal',

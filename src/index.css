@@ -2874,7 +2874,7 @@ button {
   gap: 16px;
 }
 
-/* A task as a line on the island (focus, overdue): dot, title, quiet detail. */
+/* A task as a line on the island (focus): dot, title, quiet detail. */
 .island__focus-task {
   width: 100%;
   min-width: 0;
@@ -2898,36 +2898,6 @@ button {
 
 .island__focus-course {
   flex: none;
-  font-size: var(--fs-12);
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.island__focus-course--late {
-  color: var(--island-red);
-}
-
-.island__focus-course--soon {
-  color: var(--island-amber);
-}
-
-.island__list {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.island__focus-tag {
-  color: rgba(255, 255, 255, 0.5);
-  font-size: var(--fs-115);
-}
-
-.island__list-more {
-  padding: 0 8px;
   font-size: var(--fs-12);
   color: rgba(255, 255, 255, 0.5);
 }
