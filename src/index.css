@@ -570,6 +570,9 @@ button {
   padding: 14px 20px 28px;
   align-items: flex-start;
   min-height: 100%;
+  /* Grow with the columns so the right padding scrolls into view. */
+  width: max-content;
+  min-width: 100%;
 }
 
 .column {
