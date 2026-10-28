@@ -17,7 +17,6 @@ import {
 import { t } from '../i18n';
 import { useJobChimes } from '../jobs/chimes';
 import { arrange, entriesOf, MAX_SQUARES, pick, ranked, type Entry } from '../jobs/entries';
-import { useEscape } from '../lib/useEscape';
 import { useTimeout } from '../lib/useTimeout';
 import { useOutsideClick } from '../lib/useOutsideClick';
 
@@ -244,8 +243,25 @@ export default function Island() {
     return () => holdIsland(null);
   }, [holding]);
 
-  useOutsideClick([rootRef], foldIsland, expanded);
-  useEscape(foldIsland, expanded);
+  // The expanded island floats over dialogs, so it is the topmost layer: Esc and a click on a
+  // dialog's backdrop only fold it, and the next one reaches the dialog. (Esc listens in the
+  // capture phase, ahead of the dialog's own; a ringing timer holds the island and lets them pass.)
+  useOutsideClick(
+    [rootRef],
+    (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (foldIsland() && target?.matches('.modal__backdrop')) e.stopPropagation();
+    },
+    expanded,
+  );
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && foldIsland()) e.stopPropagation();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [expanded]);
 
   const open = !!primary && !handoff;
   const press = {

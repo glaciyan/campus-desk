@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes
 import { t } from '../i18n';
 import { STATUSES, STATUS_LABELS, statusColor, type Course, type Status, type Task } from '../types';
 import { deadlineState, formatDeadlineLong, relativeDeadline } from '../lib/dates';
+import { useDialogLayer } from '../lib/layers';
 import { withSubtasks } from '../lib/subtasks';
 import DatePicker from './DatePicker';
 import Icon from './Icons';
@@ -60,6 +61,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
   const closing = useRef(false);
+  const isTop = useDialogLayer();
 
   const course = courses.find((c) => c.id === task.courseId);
   const patch = (fields: Partial<Task>) => onSave({ ...task, ...fields });
@@ -90,7 +92,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
   // Esc while editing a field only leaves it, so the card can be looked at; the next Esc closes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || !isTop()) return;
       const active = document.activeElement;
       if (active instanceof HTMLElement && active.matches('.sheet input, .sheet textarea')) {
         active.blur();

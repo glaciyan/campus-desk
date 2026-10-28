@@ -123,7 +123,7 @@ translated.
 
 ## Search bar
 
-Press `/` or Ctrl/Cmd+K. With nothing typed it lists the quick links of the
+Press `/` or Ctrl/Cmd+K (not while a dialog is open: the bar sleeps behind it). With nothing typed it lists the quick links of the
 active semester. Type `?` (or press **Help** in the panel) for a clickable cheat
 sheet, and open the full **Search guide** from there.
 

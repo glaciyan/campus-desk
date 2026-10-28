@@ -157,6 +157,7 @@ behavior is in `src/search`.
   command pill; `withSlots` keeps one open slot). Backspace at the end =
   `backspaceAtEnd`. A course pill at index 0 scopes `tasks`/`links`/`semesters`
   in `useSearch`.
+- **Layers.** Bottom to top: bar, dialogs (`Modal`, `TaskSheet`; `lib/layers.ts`), popovers, expanded island. A dialog puts the bar to sleep (results close, `inert`, `/` and Ctrl/Cmd+K ignored); Esc and backdrop clicks go to the topmost layer only (the island folds first, a ringing timer lets them through). New dialogs call `useDialogLayer()`.
 - **Modes.** With a command pill, the `Command` owns the result (preview row,
   slot candidates, `hint`s). Without, each `SearchSource` in `SOURCES` (order
   = group order) returns rows; `verbs` offers commands.

@@ -2749,8 +2749,9 @@ button {
 }
 
 /* While expanded, the island floats over everything, modals included (an undo
-   notice after deleting in Settings must be reachable). */
-.topbar:has(.island--expanded) {
+   notice after deleting in Settings must be reachable); it stays up while it folds away,
+   so the shrinking isn't dimmed halfway. */
+.topbar:has(.island--expanded, .island--folding, .island--handoff-expanded) {
   z-index: 70;
 }
 

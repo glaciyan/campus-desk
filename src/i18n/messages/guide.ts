@@ -21,7 +21,7 @@ export default defineMessages(
       'The search bar at the top is the quickest way around the app. It finds links, courses, tasks and Mensa dishes, and it can also <em>do</em> things: add and update tasks, switch views, calculate, count and lock the app.',
     'guide.overview.openingH': 'Opening it',
     'guide.overview.opening':
-      'Press <kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> from anywhere, or click the bar. With nothing typed it shows your quick links for the active semester.',
+      'Press <kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> from anywhere on the board, or click the bar (not while a dialog is open). With nothing typed it shows your quick links for the active semester.',
     'guide.overview.whatH': 'What you see while typing',
     'guide.overview.li1':
       '<b>Result groups.</b> Quick answers and commands come first, then app commands, links, courses, tasks and the Mensa. Move with <kbd>↑</kbd> <kbd>↓</kbd>, run with <kbd>Enter</kbd>.',
@@ -238,7 +238,7 @@ export default defineMessages(
       'Die Suchleiste oben ist der schnellste Weg durch die App. Sie findet Links, Kurse, Aufgaben und Mensa-Gerichte und kann auch etwas <em>tun</em>: Aufgaben hinzufügen und ändern, die Ansicht wechseln, rechnen, zählen und die App sperren.',
     'guide.overview.openingH': 'Öffnen',
     'guide.overview.opening':
-      'Drücke <kbd>/</kbd> oder <kbd>Strg</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> von überall aus oder klicke auf die Leiste. Ohne Eingabe zeigt sie deine Schnellzugriffe für das aktive Semester.',
+      'Drücke <kbd>/</kbd> oder <kbd>Strg</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> von überall auf dem Board aus oder klicke auf die Leiste (nicht bei geöffnetem Dialog). Ohne Eingabe zeigt sie deine Schnellzugriffe für das aktive Semester.',
     'guide.overview.whatH': 'Was du beim Tippen siehst',
     'guide.overview.li1':
       '<b>Ergebnisgruppen.</b> Schnelle Antworten und Befehle kommen zuerst, dann App-Befehle, Links, Kurse, Aufgaben und die Mensa. Bewege dich mit <kbd>↑</kbd> <kbd>↓</kbd>, führe mit <kbd>Enter</kbd> aus.',
