@@ -9,6 +9,7 @@ import Icon from './Icons';
 import Island from './Island';
 import { foldIsland, useExpandedJob } from '../jobs';
 import RichInput, { type RichInputHandle } from './RichInput';
+import { dialogOpen, useDialogOpen } from '../lib/layers';
 import { useOutsideClick } from '../lib/useOutsideClick';
 import IconButton from './IconButton';
 
@@ -65,6 +66,15 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
     inputRef.current?.blur();
   }, [islandExpanded]);
 
+  // A dialog covers the bar (its backdrop is above the top bar): the results close and the bar
+  // sleeps until the dialog does.
+  const dialog = useDialogOpen();
+  useEffect(() => {
+    if (!dialog) return;
+    setOpen(false);
+    inputRef.current?.blur();
+  }, [dialog]);
+
   const sig = signature(tokens);
   useEffect(() => setCursor(0), [sig]);
 
@@ -88,6 +98,8 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const shortcut = (e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey);
+      // Asleep behind a dialog; and leave keys an IME or another handler (a popover) already took.
+      if (dialogOpen() || e.isComposing || e.defaultPrevented) return;
       if (shortcut || (e.key === '/' && !isTyping(e.target) && !e.metaKey && !e.ctrlKey)) {
         e.preventDefault();
         inputRef.current?.focus();
@@ -207,7 +219,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
     <div className="finder" ref={rootRef}>
       {/* Behind the bar; grows out of its ends while a background job runs. */}
       <Island />
-      <div className={`finder__bar${open ? ' finder__bar--open' : ''}`} onClick={() => inputRef.current?.focus()}>
+      <div className={`finder__bar${open ? ' finder__bar--open' : ''}`} inert={dialog} onClick={() => inputRef.current?.focus()}>
         {/* Keyed so the swap animates: the bar shows what the command does, not "search". */}
         <span key={icon ?? 'search'} className={`finder__lead${icon ? ' finder__lead--command' : ''}`}>
           <Icon name={icon ?? 'search'} size={icon ? 13 : 17} />
