@@ -23,9 +23,7 @@ export { autoPill, backspaceAtEnd } from './commands';
 const erased = <D>(source: SearchSource<D>) => source as SearchSource<unknown>;
 
 /**
- * Groups appear in this order: help, quick answers, scope and command
- * suggestions first, then app commands, links, courses, tasks and the Mensa.
- * A command pill replaces all of them with the command's rows.
+ * Groups appear in this order.
  */
 const SOURCES: SearchSource<unknown>[] = [
   erased(helpSource),
@@ -35,8 +33,8 @@ const SOURCES: SearchSource<unknown>[] = [
   erased(verbsSource),
   erased(countsSource),
   erased(coursePinSource),
-  erased(commandsSource),
   erased(linksSource),
+  erased(commandsSource),
   erased(coursesSource),
   erased(tasksSource),
   erased(mensaSource),
