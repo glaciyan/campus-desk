@@ -26,6 +26,7 @@ const erased = <D>(source: SearchSource<D>) => source as SearchSource<unknown>;
  * Groups appear in this order.
  */
 const SOURCES: SearchSource<unknown>[] = [
+  erased(linksSource),
   erased(helpSource),
   erased(calculatorSource),
   erased(dateMathSource),
@@ -33,7 +34,6 @@ const SOURCES: SearchSource<unknown>[] = [
   erased(verbsSource),
   erased(countsSource),
   erased(coursePinSource),
-  erased(linksSource),
   erased(commandsSource),
   erased(coursesSource),
   erased(tasksSource),
