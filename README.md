@@ -74,7 +74,8 @@ accounts are device profiles and nothing is sent anywhere.
   menus from a cached feed proxy, the choice is remembered per device: week strip with diet dots, diet filter that also dims days
   without a match, student prices, allergen codes on demand)
 - Task fields: title, description, deadline, status, course (optional); descriptions
-  render inline markdown (bold, italic, code, clickable links)
+  render inline markdown (bold, italic, code, clickable links) on the card and in
+  the opened task, where clicking the text edits it
 - Deadline highlighting: overdue in red, due within 3 days in amber
 - Semesters with editable course lists and per-course colors
 - English and German: **Settings → General → Language** (also a button on the

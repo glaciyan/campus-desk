@@ -2,17 +2,26 @@ import type { ReactNode } from 'react';
 
 /**
  * Minimal inline markdown renderer for task descriptions: **bold**,
- * *italic*, `code`, [label](https://url) and bare https:// URLs. Text is
- * rendered as React nodes only, so no HTML injection is possible. Link clicks
- * are stopped from bubbling so they don't open the task sheet.
+ * *italic*, `code`, [label](https://url) and bare https:// URLs (shortened for
+ * display; the full address is the tooltip). URLs may hold balanced parentheses.
+ * Text is rendered as React nodes only, so no HTML injection is possible. Link
+ * clicks are stopped from bubbling so they don't open or edit the task.
  */
 
 const TOKEN_RE =
-  /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s()<>]+)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
+  /\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)|(https?:\/\/(?:[^\s()<>]|\([^\s()<>]*\))+)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
 
-function Link({ href, children }: { href: string; children: ReactNode }) {
+const SHORT_URL_LENGTH = 40;
+
+/** A bare URL as shown: no scheme or www, cut after SHORT_URL_LENGTH characters. */
+export function shortUrl(href: string): string {
+  const url = href.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+  return url.length > SHORT_URL_LENGTH ? `${url.slice(0, SHORT_URL_LENGTH)}…` : url;
+}
+
+function Link({ href, title, children }: { href: string; title?: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+    <a href={href} title={title} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
       {children}
     </a>
   );
@@ -36,11 +45,11 @@ function renderInline(line: string, keyPrefix: string): ReactNode[] {
       );
     } else if (match[3] !== undefined) {
       // Keep trailing sentence punctuation out of the URL.
-      const trailing = match[3].match(/[.,;:!?)]+$/)?.[0] ?? '';
+      const trailing = match[3].match(/[.,;:!?]+$/)?.[0] ?? '';
       const href = match[3].slice(0, match[3].length - trailing.length);
       nodes.push(
-        <Link key={key} href={href}>
-          {href}
+        <Link key={key} href={href} title={href}>
+          {shortUrl(href)}
         </Link>
       );
       if (trailing) nodes.push(trailing);
