@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { shortUrl } from '../lib/links';
 
 /**
  * Minimal inline markdown renderer for task descriptions: **bold**,
@@ -10,14 +11,6 @@ import type { ReactNode } from 'react';
 
 const TOKEN_RE =
   /\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)|(https?:\/\/(?:[^\s()<>]|\([^\s()<>]*\))+)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
-
-const SHORT_URL_LENGTH = 40;
-
-/** A bare URL as shown: no scheme or www, cut after SHORT_URL_LENGTH characters. */
-export function shortUrl(href: string): string {
-  const url = href.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
-  return url.length > SHORT_URL_LENGTH ? `${url.slice(0, SHORT_URL_LENGTH)}…` : url;
-}
 
 function Link({ href, title, children }: { href: string; title?: string; children: ReactNode }) {
   return (

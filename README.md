@@ -221,7 +221,8 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
   (`offen`, `läuft`, `später`, `erledigt` / `fertig`, `archiv`). The keys
   (`course:`, `due:`, …) are the same in both languages.
 - `desc:` description (aliases: `description:`, `notes:`). Supports inline
-  markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs.
+  markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs
+  (shown shortened to the host and the end of the path; the tooltip has the full address).
 - `sub:` subtasks separated by `;`, done ones prefixed with `[x]`
   (`sub: Exercise 1; [x] Read chapter 3`).
 - Blank lines and lines starting with `#` are ignored.
