@@ -11,6 +11,7 @@ import SubtaskList from './SubtaskList';
 import Dot from './Dot';
 import { courseStyle } from './CoursePill';
 import IconButton from './IconButton';
+import Markdown from './Markdown';
 
 interface Props {
   task: Task;
@@ -46,16 +47,18 @@ const OPEN: Keyframe = { transform: 'none', clipPath: 'inset(0 0 0 0 round 12px)
 function autosize(el: HTMLTextAreaElement | null) {
   if (!el) return;
   el.style.height = 'auto';
-  el.style.height = `${el.scrollHeight}px`;
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
 }
 
 /**
  * The task, opened: a large version of its card that grows out of it. Every
  * part is the control for that part (course and status pills, title,
  * description, subtasks, the deadline footer), and every edit saves at once.
+ * The description shows as rendered Markdown until it is clicked.
  */
 export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: Props) {
   const [title, setTitle] = useState(task.title);
+  const [editingDesc, setEditingDesc] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
@@ -104,7 +107,15 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
   }, []);
 
   useLayoutEffect(() => autosize(titleRef.current), [title]);
-  useLayoutEffect(() => autosize(descRef.current), [task.description]);
+  useLayoutEffect(() => autosize(descRef.current), [task.description, editingDesc]);
+
+  // Clicking the rendered description swaps in the field, ready to type at the end.
+  useLayoutEffect(() => {
+    const el = descRef.current;
+    if (!editingDesc || !el || document.activeElement === el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [editingDesc]);
 
   return (
     <div ref={backdropRef} className="modal__backdrop sheet__backdrop" onMouseDown={close}>
@@ -169,16 +180,41 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
           onBlur={() => setTitle(task.title)}
         />
 
-        <textarea
-          ref={descRef}
-          className="sheet__desc"
-          rows={1}
-          value={task.description}
-          aria-label={t('sheet.description')}
-          placeholder={t('sheet.descriptionHint')}
-          onChange={(e) => patch({ description: e.target.value })}
-          onBlur={() => task.description !== task.description.trim() && patch({ description: task.description.trim() })}
-        />
+        {editingDesc || !task.description.trim() ? (
+          <textarea
+            ref={descRef}
+            className="sheet__desc"
+            rows={1}
+            value={task.description}
+            aria-label={t('sheet.description')}
+            placeholder={t('sheet.descriptionHint')}
+            onChange={(e) => patch({ description: e.target.value })}
+            onFocus={() => setEditingDesc(true)}
+            onBlur={() => {
+              setEditingDesc(false);
+              if (task.description !== task.description.trim()) patch({ description: task.description.trim() });
+            }}
+          />
+        ) : (
+          <div
+            className="sheet__desc sheet__desc--view markdown"
+            role="group"
+            tabIndex={0}
+            aria-label={t('sheet.editDescription')}
+            onClick={() => {
+              // Selecting text to copy it is not a click to edit.
+              if (window.getSelection()?.isCollapsed !== false) setEditingDesc(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.target === e.currentTarget) {
+                e.preventDefault();
+                setEditingDesc(true);
+              }
+            }}
+          >
+            <Markdown text={task.description} />
+          </div>
+        )}
 
         <SubtaskList subtasks={task.subtasks ?? []} onChange={(list) => onSave(withSubtasks(task, list))} />
 

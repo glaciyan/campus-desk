@@ -110,8 +110,8 @@ export function CardView({ task, course, onEdit, overlay, compact, onPull }: Car
       )}
       <h3 className="card__title">{task.title}</h3>
       {task.description && (
-        <p className="card__desc">
-          <Markdown text={task.description} />
+        <p className="card__desc markdown">
+          <Markdown text={task.description} compact />
         </p>
       )}
       {progress && (

@@ -11,6 +11,7 @@ export default defineMessages(
     'sheet.title': 'Title',
     'sheet.description': 'Description',
     'sheet.descriptionHint': 'Add details (Markdown supported)',
+    'sheet.editDescription': 'Description, click or press Enter to edit',
     'sheet.deadline': 'Deadline',
     'sheet.addDeadline': 'Add a deadline',
 
@@ -55,6 +56,7 @@ export default defineMessages(
     'sheet.title': 'Titel',
     'sheet.description': 'Beschreibung',
     'sheet.descriptionHint': 'Details hinzufügen (Markdown wird unterstützt)',
+    'sheet.editDescription': 'Beschreibung, zum Bearbeiten klicken oder Enter drücken',
     'sheet.deadline': 'Frist',
     'sheet.addDeadline': 'Frist hinzufügen',
 

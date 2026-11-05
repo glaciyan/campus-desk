@@ -1,18 +1,33 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
+import { shortUrl } from '../lib/links';
 
 /**
  * Minimal inline markdown renderer for task descriptions: **bold**,
- * *italic*, `code`, [label](https://url) and bare https:// URLs. Text is
- * rendered as React nodes only, so no HTML injection is possible. Link clicks
- * are stopped from bubbling so they don't open the task sheet.
+ * *italic*, `code`, [label](https://url) and bare https:// URLs (shortened for
+ * display; the full address is the tooltip). URLs may hold balanced parentheses.
+ * Text is rendered as React nodes only, so no HTML injection is possible. Link
+ * clicks are stopped from bubbling so they don't open or edit the task.
  */
 
 const TOKEN_RE =
-  /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s()<>]+)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
+  /\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)|(https?:\/\/(?:[^\s()<>]|\([^\s()<>]*\))+)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
 
-function Link({ href, children }: { href: string; children: ReactNode }) {
+/**
+ * A URL that wraps where it runs out of room: browsers otherwise treat most of
+ * it as one word and move it whole to the next line, away from the text before it.
+ */
+function wrappable(url: string): ReactNode[] {
+  return url.split(/(?<=[/_.?&=#-])/).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
+}
+
+function Link({ href, title, children }: { href: string; title?: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+    <a href={href} title={title} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
       {children}
     </a>
   );
@@ -36,11 +51,11 @@ function renderInline(line: string, keyPrefix: string): ReactNode[] {
       );
     } else if (match[3] !== undefined) {
       // Keep trailing sentence punctuation out of the URL.
-      const trailing = match[3].match(/[.,;:!?)]+$/)?.[0] ?? '';
+      const trailing = match[3].match(/[.,;:!?]+$/)?.[0] ?? '';
       const href = match[3].slice(0, match[3].length - trailing.length);
       nodes.push(
-        <Link key={key} href={href}>
-          {href}
+        <Link key={key} href={href} title={href}>
+          {wrappable(shortUrl(href))}
         </Link>
       );
       if (trailing) nodes.push(trailing);
@@ -58,8 +73,10 @@ function renderInline(line: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
-export default function Markdown({ text }: { text: string }) {
-  const lines = text.split(/\r?\n/);
+/** `compact` drops blank lines: a clamped card would otherwise spend (and end) a line on nothing. */
+export default function Markdown({ text, compact }: { text: string; compact?: boolean }) {
+  const all = text.split(/\r?\n/);
+  const lines = compact ? all.filter((line) => line.trim()) : all;
   return (
     <>
       {lines.map((line, index) => (

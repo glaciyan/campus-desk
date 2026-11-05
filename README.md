@@ -73,7 +73,8 @@ accounts are device profiles and nothing is sent anywhere.
   menus from a cached feed proxy, the choice is remembered per device: week strip with diet dots, diet filter that also dims days
   without a match, student prices, allergen codes on demand)
 - Task fields: title, description, deadline, status, course (optional); descriptions
-  render inline markdown (bold, italic, code, clickable links)
+  render inline markdown (bold, italic, code, clickable links) on the card and in
+  the opened task, where clicking the text edits it
 - Deadline highlighting: overdue in red, due within 3 days in amber
 - Semesters with editable course lists and per-course colors
 - English and German: **Settings → General → Language** (also a button on the
@@ -218,7 +219,8 @@ Title | semester: SemesterName | course: CourseName | due: 2026-10-20 | status: 
   (`offen`, `läuft`, `später`, `erledigt` / `fertig`, `archiv`). The keys
   (`course:`, `due:`, …) are the same in both languages.
 - `desc:` description (aliases: `description:`, `notes:`). Supports inline
-  markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs.
+  markdown: `**bold**`, `*italic*`, ``code``, `[label](https://url)` and bare URLs
+  (shown shortened to the host and the end of the path; the tooltip has the full address).
 - `sub:` subtasks separated by `;`, done ones prefixed with `[x]`
   (`sub: Exercise 1; [x] Read chapter 3`).
 - Blank lines and lines starting with `#` are ignored.
