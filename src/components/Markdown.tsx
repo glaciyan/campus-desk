@@ -67,8 +67,10 @@ function renderInline(line: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
-export default function Markdown({ text }: { text: string }) {
-  const lines = text.split(/\r?\n/);
+/** `compact` drops blank lines: a clamped card would otherwise spend (and end) a line on nothing. */
+export default function Markdown({ text, compact }: { text: string; compact?: boolean }) {
+  const all = text.split(/\r?\n/);
+  const lines = compact ? all.filter((line) => line.trim()) : all;
   return (
     <>
       {lines.map((line, index) => (
