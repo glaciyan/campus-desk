@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { shortUrl } from '../lib/links';
 
 /**
@@ -11,6 +11,19 @@ import { shortUrl } from '../lib/links';
 
 const TOKEN_RE =
   /\[([^\]]+)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\)|(https?:\/\/(?:[^\s()<>]|\([^\s()<>]*\))+)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
+
+/**
+ * A URL that wraps where it runs out of room: browsers otherwise treat most of
+ * it as one word and move it whole to the next line, away from the text before it.
+ */
+function wrappable(url: string): ReactNode[] {
+  return url.split(/(?<=[/_.?&=#-])/).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
+}
 
 function Link({ href, title, children }: { href: string; title?: string; children: ReactNode }) {
   return (
@@ -42,7 +55,7 @@ function renderInline(line: string, keyPrefix: string): ReactNode[] {
       const href = match[3].slice(0, match[3].length - trailing.length);
       nodes.push(
         <Link key={key} href={href} title={href}>
-          {shortUrl(href)}
+          {wrappable(shortUrl(href))}
         </Link>
       );
       if (trailing) nodes.push(trailing);
