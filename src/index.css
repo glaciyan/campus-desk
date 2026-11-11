@@ -4524,11 +4524,3 @@ button {
   justify-content: flex-end;
   gap: 8px;
 }
-
-/* The reason under the deleted card in the Undo notice. */
-.island__task-reason {
-  font-size: var(--fs-13);
-  color: var(--island-fg);
-  opacity: 0.8;
-  overflow-wrap: anywhere;
-}

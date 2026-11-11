@@ -57,7 +57,7 @@ accounts are device profiles and nothing is sent anywhere.
   backlog cards turn amber/red, show on the collapsed rail
 - Clicking a card grows it into a large editable version of itself: every
   part edits in place and saves at once; delete is a button you hold down
-  (a red bar fills), then asks for a reason, and still has undo
+  (a red bar fills), then asks for a reason; there is no undo
 - Subtasks: a checklist inside a task; checking one slides it into a Done
   section. Cards show progress (`2/5`); finishing all never moves the task
 - New tasks come from the search bar (`task`); a column's or calendar day's
@@ -176,9 +176,9 @@ into the search, or Esc folds it. A timer that runs out opens it on Done and
 chimes until dismissed (or for 10 seconds); nothing folds it meanwhile. Actions
 can pop it open themselves: a task
 created from the search bar drops it down further and shows the new card,
-which opens the task on click. Destructive actions (deleting a task, which is held down and needs a
-reason first, the archive, a course, a semester, a link; restoring a version) no longer ask
-first: the island shows what was done with Undo. When edits are not reaching
+which opens the task on click. Destructive actions (the archive, a course, a semester, a link; restoring a version) no longer ask
+first: the island shows what was done with Undo. Deleting a task is the
+exception: it is held down and needs a reason, and has no Undo. When edits are not reaching
 the server it opens for a few seconds to say so, then stays in the background (behind a running timer). Several jobs can
 run: the one in front is in the island, the others float beside the bar as
 small squares (click one to bring it forward). Jobs

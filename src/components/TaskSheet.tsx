@@ -19,7 +19,7 @@ interface Props {
   courses: Course[];
   /** Every edit saves at once; there is no Save or Cancel. */
   onSave: (task: Task) => void;
-  /** The delete button was held to the end; the caller asks for a reason (the sheet closes once the task is gone). */
+  /** The delete button was held to the end; the caller asks for a reason, then deletes for good (the sheet closes once the task is gone). */
   onDelete: () => void;
   onClose: () => void;
 }

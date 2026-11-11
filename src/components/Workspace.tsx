@@ -345,16 +345,8 @@ export default function Workspace({
   const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
   const deletingTask = data.tasks.find((t) => t.id === deletingTaskId);
 
-  const deleteTask = (id: string, reason: string) => {
-    const task = data.tasks.find((t) => t.id === id);
-    if (!task) return;
-    undoable((d) => ops.removeTasks(d, new Set([id])), {
-      heading: t('workspace.deletedTask'),
-      task,
-      course: courseById.get(task.courseId) ?? null,
-      reason,
-    });
-  };
+  // No Undo: holding the button and giving a reason is the confirmation (see DeleteReasonDialog).
+  const deleteTask = (id: string) => update((d) => ops.removeTasks(d, new Set([id])));
 
   const moveTask = (taskId: string, target: Status, overTaskId?: string, insertAfter = false) =>
     update((d) => ops.moveTask(d, taskId, target, overTaskId, insertAfter));
@@ -490,9 +482,9 @@ export default function Workspace({
         {deletingTask && (
           <DeleteReasonDialog
             task={deletingTask}
-            onDelete={(reason) => {
+            onDelete={() => {
               setDeletingTaskId(null);
-              deleteTask(deletingTask.id, reason);
+              deleteTask(deletingTask.id);
             }}
             onClose={() => setDeletingTaskId(null)}
           />

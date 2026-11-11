@@ -254,7 +254,8 @@ notice and form errors stay inline there, as do a dialog's field errors.)
 - **Undo, not confirm.** Destructive changes go through `undoable()`: apply,
   then `notifyUndo` with `diffAppData(after, before)` (restored by
   `applyDelta`). `window.confirm` only for the irreversible (account deletion,
-  signing out with unsynced edits).
+  signing out with unsynced edits). Deleting one task from `TaskSheet` is the
+  exception: `HoldButton` + `DeleteReasonDialog` confirm it, and it has no undo.
 
 ## Configuration & secrets
 

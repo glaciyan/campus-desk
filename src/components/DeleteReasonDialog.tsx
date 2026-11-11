@@ -6,15 +6,16 @@ import Modal, { ModalHead } from './Modal';
 
 /**
  * The last step of deleting a task, after the delete button was held: say why.
- * The reason is required; the deletion still has Undo afterwards.
+ * The reason has to be filled in but is not stored. There is no Undo
+ * afterwards: holding the button and answering this is the confirmation.
  */
-export default function DeleteReasonDialog({ task, onDelete, onClose }: { task: Task; onDelete: (reason: string) => void; onClose: () => void }) {
+export default function DeleteReasonDialog({ task, onDelete, onClose }: { task: Task; onDelete: () => void; onClose: () => void }) {
   const [reason, setReason] = useState('');
   const trimmed = reason.trim();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (trimmed) onDelete(trimmed);
+    if (trimmed) onDelete();
   };
 
   return (
