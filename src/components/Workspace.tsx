@@ -21,6 +21,7 @@ import type { ChainHead } from '../../shared/protocol';
 import type { ParsedTask } from '../lib/importParse';
 import { downloadTasks } from '../lib/exportTasks';
 import SearchBar from './SearchBar';
+import DeleteReasonDialog from './DeleteReasonDialog';
 import TaskSheet from './TaskSheet';
 import { createTask } from '../lib/tasks';
 import { openSearchWith } from '../search/prefill';
@@ -340,15 +341,12 @@ export default function Workspace({
     if (task.status === 'done' && prev?.status !== 'done') fireConfettiAtCard(task.id);
   };
 
-  const deleteTask = (id: string) => {
-    const task = data.tasks.find((t) => t.id === id);
-    if (!task) return;
-    undoable((d) => ops.removeTasks(d, new Set([id])), {
-      heading: t('workspace.deletedTask'),
-      task,
-      course: courseById.get(task.courseId) ?? null,
-    });
-  };
+  // The task whose delete button was held to the end, now being asked why.
+  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
+  const deletingTask = data.tasks.find((t) => t.id === deletingTaskId);
+
+  // No Undo: holding the button and giving a reason is the confirmation (see DeleteReasonDialog).
+  const deleteTask = (id: string) => update((d) => ops.removeTasks(d, new Set([id])));
 
   const moveTask = (taskId: string, target: Status, overTaskId?: string, insertAfter = false) =>
     update((d) => ops.moveTask(d, taskId, target, overTaskId, insertAfter));
@@ -476,8 +474,19 @@ export default function Workspace({
             task={sheetTask}
             courses={activeSemesterCourses}
             onSave={saveTask}
-            onDelete={() => deleteTask(sheetTask.id)}
+            onDelete={() => setDeletingTaskId(sheetTask.id)}
             onClose={() => setSheetTaskId(null)}
+          />
+        )}
+
+        {deletingTask && (
+          <DeleteReasonDialog
+            task={deletingTask}
+            onDelete={() => {
+              setDeletingTaskId(null);
+              deleteTask(deletingTask.id);
+            }}
+            onClose={() => setDeletingTaskId(null)}
           />
         )}
 

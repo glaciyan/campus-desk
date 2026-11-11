@@ -46,7 +46,7 @@ src/
     Island.tsx       dynamic island behind the bar
     VaultGate.tsx    sign-in / sign-up
     Select/DatePicker/ColorPicker/VolumeSlider/Switch   custom controls
-    Modal IconButton Field Popover Dot CoursePill   shared parts
+    Modal IconButton HoldButton Field Popover Dot CoursePill   shared parts
     Markdown.tsx     inline markdown (React nodes only)
     Icons.tsx        inline SVG icons (add to PATHS)
   search/            index.ts (SOURCES, useSearch, scope, ghosts), types.ts,
@@ -125,7 +125,8 @@ docs/                design notes (timetable.md is planned, backlog.md shipped)
 - **UI.** No native dropdowns/date inputs/checkboxes: `Select`, `DatePicker`,
   `ColorPicker`, `Switch` (popovers are `Popover` + `usePopoverAnchor`, capture
   phase). Reuse before writing JSX: `Modal`/`ModalHead` (dialogs, Esc, label),
-  `IconButton` (icon-only buttons), `Field` (labelled input), `Dot`,
+  `IconButton` (icon-only buttons), `HoldButton` (an icon button that must be
+  held down: bar fills, then `onConfirm`; for deliberate actions), `Field` (labelled input), `Dot`,
   `CoursePill`, `Select`; hooks `useEscape`, `useOutsideClick`, `useTimeout`.
   Icons only in `Icons.tsx` (exceptions: the live timer ring `TimerGlyph`;
   `Logo` is `public/favicon.svg`). Styles in `src/index.css`, BEM-ish, every
@@ -253,7 +254,8 @@ notice and form errors stay inline there, as do a dialog's field errors.)
 - **Undo, not confirm.** Destructive changes go through `undoable()`: apply,
   then `notifyUndo` with `diffAppData(after, before)` (restored by
   `applyDelta`). `window.confirm` only for the irreversible (account deletion,
-  signing out with unsynced edits).
+  signing out with unsynced edits). Deleting one task from `TaskSheet` is the
+  exception: `HoldButton` + `DeleteReasonDialog` confirm it, and it has no undo.
 
 ## Configuration & secrets
 
