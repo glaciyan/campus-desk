@@ -53,7 +53,7 @@ const RETREAT_MS = 260;
  * progress (`--hold-progress`, see index.css). Space/Enter held on the
  * focused button work like the pointer.
  */
-export default function HoldButton({ icon, label, holdingText, onConfirm, tone = 'accent', holdMs = 1200, shake = 1.5, className }: Props) {
+export default function HoldButton({ icon, label, holdingText, onConfirm, tone = 'accent', holdMs = 1200, shake = 2, className }: Props) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   // The overlay exists from the press until it has shrunk back after a release.
   const [anchor, setAnchor] = useState<Anchor | null>(null);
