@@ -10,6 +10,7 @@ import Select from './Select';
 import SubtaskList from './SubtaskList';
 import Dot from './Dot';
 import { courseStyle } from './CoursePill';
+import HoldDeleteButton from './HoldDeleteButton';
 import IconButton from './IconButton';
 import Markdown from './Markdown';
 
@@ -18,7 +19,7 @@ interface Props {
   courses: Course[];
   /** Every edit saves at once; there is no Save or Cancel. */
   onSave: (task: Task) => void;
-  /** Undoable; the sheet closes because the task is gone. */
+  /** The delete button was held to the end; the caller asks for a reason (the sheet closes once the task is gone). */
   onDelete: () => void;
   onClose: () => void;
 }
@@ -155,7 +156,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
               ),
             }}
           />
-          <IconButton className="sheet__icon" icon="trash" label={t('sheet.delete')} size={16} danger onClick={onDelete} />
+          <HoldDeleteButton className="sheet__icon" label={t('sheet.delete')} onConfirm={onDelete} />
           <IconButton className="sheet__icon" icon="x" label={t('common.close')} size={18} onClick={close} />
         </header>
 

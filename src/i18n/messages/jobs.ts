@@ -39,6 +39,7 @@ export default defineMessages(
     // The lobes beside the search bar hold about 9 characters (--island-text), so these are short.
     'undo.undo': 'Undo',
     'undo.short': 'Undo',
+    'undo.reason': 'Reason: {reason}',
 
 
     'sync.offline': 'Offline',
@@ -102,6 +103,7 @@ export default defineMessages(
 
     'undo.undo': 'Rückgängig',
     'undo.short': 'Zurück',
+    'undo.reason': 'Grund: {reason}',
 
 
     'sync.offline': 'Offline',
