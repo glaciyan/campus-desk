@@ -15,6 +15,12 @@ interface Props {
   tone?: 'accent' | 'danger';
   /** How long it has to be held. */
   holdMs?: number;
+  /**
+   * How far the icon and text shake at the end of the hold, in px (they tilt
+   * 2deg per px). The shake starts at nothing and grows with the progress,
+   * slowly at first. 0 turns it off.
+   */
+  shake?: number;
   /** On the button itself (size, margins, alignment), as for IconButton. */
   className?: string;
 }
@@ -43,10 +49,11 @@ const RETREAT_MS = 260;
  * top of it, grows to the left to 4x its width and a bar fills it, with
  * `holdingText`. `onConfirm` runs only when the bar is full. Letting go,
  * moving away or losing focus first cancels. The hold time is the CSS
- * transition on `.hold-overlay__fill` (`holdMs`). Space/Enter held on the
+ * transition on `.hold-overlay__fill` (`holdMs`); the shake follows the same
+ * progress (`--hold-progress`, see index.css). Space/Enter held on the
  * focused button work like the pointer.
  */
-export default function HoldButton({ icon, label, holdingText, onConfirm, tone = 'accent', holdMs = 1200, className }: Props) {
+export default function HoldButton({ icon, label, holdingText, onConfirm, tone = 'accent', holdMs = 1200, shake = 1.5, className }: Props) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   // The overlay exists from the press until it has shrunk back after a release.
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -150,6 +157,8 @@ export default function HoldButton({ icon, label, holdingText, onConfirm, tone =
                 '--hold-from': `${anchor.width}px`,
                 '--hold-to': `${anchor.width * GROWTH}px`,
                 '--hold-ms': `${holdMs}ms`,
+                '--hold-shake': `${shake}px`,
+                '--hold-tilt': `${shake * 2}deg`,
                 borderRadius: anchor.radius,
               } as CSSProperties
             }
