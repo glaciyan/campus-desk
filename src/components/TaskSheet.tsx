@@ -10,7 +10,7 @@ import Select from './Select';
 import SubtaskList from './SubtaskList';
 import Dot from './Dot';
 import { courseStyle } from './CoursePill';
-import HoldDeleteButton from './HoldDeleteButton';
+import HoldButton from './HoldButton';
 import IconButton from './IconButton';
 import Markdown from './Markdown';
 
@@ -156,7 +156,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
               ),
             }}
           />
-          <HoldDeleteButton className="sheet__icon" label={t('sheet.delete')} onConfirm={onDelete} />
+          <HoldButton className="sheet__icon" icon="trash" tone="danger" label={t('sheet.delete')} holdingText={t('sheet.deleting')} onConfirm={onDelete} />
           <IconButton className="sheet__icon" icon="x" label={t('common.close')} size={18} onClick={close} />
         </header>
 

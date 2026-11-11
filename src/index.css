@@ -500,6 +500,97 @@ button {
   color: var(--red);
 }
 
+/*
+ * HoldButton: a ghost button that has to be held. It grows leftwards (to
+ * --hold-width, 4x the usual 32px) while held and a bar fills it; the clip-path
+ * transition is the hold time (--hold-ms), letting go runs it back faster.
+ * Hover, track and bar share one colour (--hold-color, --hold-soft): the bar is
+ * a little less transparent than the track. The label slides open with the
+ * button and fades in a beat later.
+ */
+.hold-btn {
+  --hold-color: var(--accent);
+  --hold-soft: var(--accent-soft);
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: width 0.22s cubic-bezier(0.4, 0, 0.6, 1), background 0.12s ease, color 0.12s ease;
+}
+
+.hold-btn--danger {
+  --hold-color: var(--red);
+  --hold-soft: var(--red-soft);
+}
+
+.hold-btn:hover,
+.hold-btn:focus-visible,
+.hold-btn--holding {
+  background: var(--hold-soft);
+  color: var(--hold-color);
+}
+
+.hold-btn.hold-btn--holding {
+  width: var(--hold-width, 128px);
+  transition: width 0.32s cubic-bezier(0.2, 0.9, 0.25, 1), background 0.12s ease, color 0.12s ease;
+}
+
+.hold-btn__text {
+  max-width: 0;
+  margin-left: 0;
+  overflow: hidden;
+  opacity: 0;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: max-width 0.22s ease, margin-left 0.22s ease, opacity 0.1s ease;
+}
+
+.hold-btn--holding .hold-btn__text {
+  max-width: 80px;
+  margin-left: 6px;
+  opacity: 1;
+  transition: max-width 0.32s cubic-bezier(0.2, 0.9, 0.25, 1), margin-left 0.32s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.2s ease 0.1s;
+}
+
+.hold-btn__fill {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+  background: color-mix(in srgb, var(--hold-color) 20%, transparent);
+  color: var(--hold-color);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.25s ease;
+  pointer-events: none;
+}
+
+.hold-btn--holding .hold-btn__fill {
+  clip-path: inset(0);
+  transition: clip-path var(--hold-ms, 1200ms) linear;
+}
+
+/* The width and label motion is decoration; the fill is the hold time and stays. */
+@media (prefers-reduced-motion: reduce) {
+  .hold-btn,
+  .hold-btn--holding,
+  .hold-btn__text,
+  .hold-btn--holding .hold-btn__text {
+    transition: none;
+  }
+}
+
 /* ---------- buttons ---------- */
 
 .btn {
@@ -4348,80 +4439,6 @@ button {
   width: 32px;
   height: 32px;
   border-radius: var(--radius);
-}
-
-/*
- * Hold to delete: the 32px icon button grows leftwards to 4x while held and a
- * red bar fills it (the clip-path transition is the hold time; letting go
- * runs it back faster). Track and bar use the hovered delete button's red: the
- * track is its soft tint, the bar a little less transparent. The label slides
- * open with the button and fades in a beat later.
- */
-.hold-delete {
-  position: relative;
-  overflow: hidden;
-  grid-auto-flow: column;
-  justify-content: center;
-  align-items: center;
-  padding: 0;
-  touch-action: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  transition: width 0.22s cubic-bezier(0.4, 0, 0.6, 1), background 0.12s ease, color 0.12s ease;
-}
-
-.hold-delete--holding {
-  width: 128px;
-  background: var(--red-soft);
-  color: var(--red);
-  transition: width 0.32s cubic-bezier(0.2, 0.9, 0.25, 1), background 0.12s ease, color 0.12s ease;
-}
-
-.hold-delete__text {
-  max-width: 0;
-  margin-left: 0;
-  overflow: hidden;
-  opacity: 0;
-  font-size: var(--fs-12);
-  font-weight: 600;
-  white-space: nowrap;
-  transition: max-width 0.22s ease, margin-left 0.22s ease, opacity 0.1s ease;
-}
-
-.hold-delete--holding .hold-delete__text {
-  max-width: 80px;
-  margin-left: 6px;
-  opacity: 1;
-  transition: max-width 0.32s cubic-bezier(0.2, 0.9, 0.25, 1), margin-left 0.32s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.2s ease 0.1s;
-}
-
-.hold-delete__fill {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-auto-flow: column;
-  justify-content: center;
-  align-items: center;
-  background: color-mix(in srgb, var(--red) 20%, transparent);
-  color: var(--red);
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 0.25s ease;
-  pointer-events: none;
-}
-
-.hold-delete--holding .hold-delete__fill {
-  clip-path: inset(0);
-  transition: clip-path 1.2s linear;
-}
-
-/* The width and label motion is decoration; the fill is the hold time and stays. */
-@media (prefers-reduced-motion: reduce) {
-  .hold-delete,
-  .hold-delete--holding,
-  .hold-delete__text,
-  .hold-delete--holding .hold-delete__text {
-    transition: none;
-  }
 }
 
 .sheet__title,
