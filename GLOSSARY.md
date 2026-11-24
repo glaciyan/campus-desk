@@ -44,6 +44,23 @@ _Avoid_: Term
 **Active semester**:
 The semester the app currently shows courses, links and tasks for.
 
+## Notes
+
+**Note**:
+Free-form formatted writing kept for later, with an optional title. It
+belongs to exactly one semester and to at most one of its courses; a note
+without a course is a general note about that semester's university work.
+Notes are not tasks: they have no status, deadline or subtasks.
+_Avoid_: Memo, page, document
+
+**Notes view**:
+The view for browsing, reading and writing the active semester's notes.
+
+**Trash**:
+Where deleted notes wait until the user restores them or deletes them
+permanently; they never leave it on their own.
+_Avoid_: Bin, deleted, archive
+
 ## Board
 
 **Board**:

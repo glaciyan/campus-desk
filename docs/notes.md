@@ -1,0 +1,103 @@
+# Notes
+
+Status: planned. Decisions made 2026-11-24.
+
+Today, notes live in Notepad and get pasted into a task titled "notes" (course
+set, no deadline). Notes become their own thing: written quickly from the
+search bar, in an editor that styles Markdown as you type (a lighter Obsidian),
+browsed in a Notes view. Terms: **Note**, **Notes view**, **Trash** in
+`GLOSSARY.md`. Editor choice: `docs/adr/0001-codemirror-for-the-note-editor.md`.
+
+## Data model
+
+```ts
+type Note = {
+  id: string;
+  semesterId: string;  // required; a note never changes semester
+  courseId: string;    // '' = general note of that semester
+  title: string;       // '' = untitled, labelled "Note · 24 Nov" (createdAt)
+  body: string;        // Markdown
+  createdAt: number;
+  updatedAt: number;   // any edit (title, course, body)
+  trashedAt?: number;  // present = in the Trash
+};
+
+type AppData = {
+  // ...existing fields
+  notes?: Note[];      // absent in older vaults
+};
+```
+
+### Sync
+
+`notes` is a **top-level, id-keyed array** like `links` (not nested in
+`Semester`: that would make every keystroke conflict with course edits).
+Extend `VaultDelta`, `diffAppData`, `applyDelta`, the overlap keys and the
+history descriptions in `lib/sync.ts`. Two devices editing the same note
+raise the existing `conflict` job; no text merge.
+
+**Save beat.** Each delta carries the whole note, the Worker allows 300 writes
+per 5 min, and every 100 deltas is a snapshot. So body edits debounce ~3 s
+idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
+`visibilitychange` hidden and lock. `persistLocal()` still runs immediately.
+
+### Lifecycle (dataOps)
+
+- `note` command creates it (`createNote()` defaults, like `createTask()`).
+- Leaving a note with empty title **and** empty body discards it, silently.
+- Trash: one click sets `trashedAt` and offers undo (island). In the Trash:
+  restore, delete permanently (`HoldButton`), Empty trash (`HoldButton`).
+  Nothing expires.
+- `removeCourse`: its notes get `courseId: ''` (become general), like links.
+- `removeSemester`: its notes are deleted with its tasks and links.
+
+## Search bar
+
+- **`note` command** (DE `notiz`): slots are course first, then title, both
+  optional; a pinned course fills the course. Enter creates the note, opens
+  the Notes view and puts the cursor in the body. "New note" buttons call
+  `openSearchWith` with `note` (+ pinned course).
+- **Plain search** finds notes by **title only** (untitled notes don't show)
+  and only active, non-trashed notes of the active semester.
+- **`notes` pill** (DE `notizen`): limits results to notes and searches title
+  **and body**. Combines with a pinned course (`@databases notes join`).
+  `notes` alone + Enter opens the Notes view.
+- **Content-search preview:** the note rendered like the editor (same type),
+  at one fixed height (~3 lines), hits highlighted, bottom faded. If the first
+  hit lies below that, the preview starts at the hit's paragraph and fades at
+  the top too.
+- Keep `SearchGuide.tsx` and `docs/agents/search-bar.md` in sync.
+
+## Notes view
+
+- Fourth `View` (`'notes'`), placed below Calendar in the view switch.
+- Shows the active semester's notes. Left: list in groups: each course with
+  notes (semester order, color dot), then General, then a collapsed Trash.
+  Right: the open note.
+- Header: sort `Select` ("Created" / "Last edited", newest first; per device
+  via `lib/storage`, default Created; more options may come) and a
+  "New note" button.
+- Editor header: title field (always editable, placeholder when empty), course
+  picker (own semester's courses + "No course"), trash button. No Save button.
+- Cursor: opening a note puts it at the **start**; from content search it sits
+  **before** the hit (no selection), scrolled to center, all hits flash briefly.
+- Desktop only (mobile is ignored app-wide for now).
+
+## Editor
+
+CodeMirror 6 + `@codemirror/lang-markdown`, lazy-loaded with the Notes view,
+themed from CSS variables. Live styling: syntax markers dim/hide off the
+cursor line.
+
+- In: headings `#`–`###`, bold, italic, strikethrough, inline code, bullet and
+  numbered lists with nesting (Enter continues, Tab indents), `- [ ]`
+  clickable checkboxes, links (clickable, open in new tab), blockquotes,
+  fenced code (monospace, no highlighting), horizontal rules.
+- Out: LaTeX, tables, images/attachments, embeds, `[[wikilinks]]`, syntax
+  highlighting.
+- Must be easy to read: test line length, size and contrast in both themes.
+
+## Out of scope
+
+Mobile layout, notes in task import/export (later maybe "export as .md"),
+text merge on conflicts, converting the old "notes" tasks (copied by hand).
