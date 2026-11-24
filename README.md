@@ -49,59 +49,58 @@ accounts are device profiles and nothing is sent anywhere.
 
 ## Features
 
-- Kanban view with drag & drop and animated card movement
-- Backlog: a side tray left of To do for tasks that are real but not now.
-  Its cards are one line (course dot, title, date); hover shows a "To do"
-  button. To do's header action sends undated tasks and ones due in over 2
-  weeks there (with undo). Nothing moves back by itself: due-soon and overdue
-  backlog cards turn amber/red, show on the collapsed rail
-- Clicking a card grows it into a large editable version of itself: every
-  part edits in place and saves at once; delete is a button you hold down
-  (a red bar fills), then asks for a reason; there is no undo
-- Subtasks: a checklist inside a task; checking one slides it into a Done
-  section. Cards show progress (`2/5`); finishing all never moves the task
+**Board**
+
+- Kanban board with drag & drop and animated card movement; columns Backlog,
+  To do, Doing Today, Done and Old.
+- Backlog: a narrow tray left of To do for tasks that are real but not now.
+  Cards are one line (course dot, title, date) with a "To do" button on hover.
+  To do's header action sends undated tasks and ones due in over 2 weeks there
+  (with undo). Tasks leave only when pulled; due-soon and overdue ones turn
+  amber/red, also on the collapsed rail.
+- Large Task: clicking a card grows it into an editable version of itself;
+  every part edits in place and saves at once. Delete is a hold-down button
+  that then asks for a reason, with no undo.
+- Tasks have a title, description (inline markdown: bold, italic, code,
+  links), deadline, status and optional course. Overdue is red, due within 3
+  days amber.
+- Subtasks: a checklist inside a task; checked ones slide into a Done
+  section. Cards show progress (`2/5`); finishing all never moves the task.
 - New tasks come from the search bar (`task`); a column's or calendar day's
-  "Add task" opens it preset to that column or day
-- Airtable-style layout: collapsible sidebar with an Agenda (overdue, due
-  today and Doing Today tasks) and today's Mensa menu, dark/light theme
-- Finder-style search bar (top centre, `/` or Ctrl/Cmd+K) that finds links,
-  courses, tasks and Mensa dishes and also runs actions, with inline chips,
-  suggestions and quick answers; see [Search bar](#search-bar). Courses,
-  semesters, links and Moodle ids are managed in one settings-style dialog: a
-  course just gets a Moodle id (the title is the course name), plain links are
-  global or per semester, tags act as aliases. All of it lives in the encrypted vault
-- Calendar view (tasks by deadline) and Mensa view (HTWG and Giessberg canteen
-  menus from a cached feed proxy, the choice is remembered per device: week strip with diet dots, diet filter that also dims days
-  without a match, student prices, allergen codes on demand)
-- Task fields: title, description, deadline, status, course (optional); descriptions
-  render inline markdown (bold, italic, code, clickable links) on the card and in
-  the opened task, where clicking the text edits it
-- Deadline highlighting: overdue in red, due within 3 days in amber
-- Semesters with editable course lists and per-course colors
-- English and German: **Settings → General → Language** (also a button on the
-  sign-in screen). The choice is per device, defaults to the browser's language
-  and is not part of the vault; see [Languages](#languages)
-- Accounts: invite-only sign-up, one separate encrypted vault per user. The
-  password never leaves the browser; the vault keys are cached in
-  sessionStorage so reloads are silent, and Lock clears them. Known accounts
-  unlock offline from the local copy of their wrapped keys
+  "Add task" opens it preset to that column or day.
+
+**Around the board**
+
+- Sidebar with the Agenda (overdue, due today and Doing Today tasks) and
+  today's Mensa menu; light/dark theme.
+- Search bar (`/` or Ctrl/Cmd+K) that finds links, courses, tasks and Mensa
+  dishes and runs every action; see [Search bar](#search-bar).
+- Calendar view (tasks by deadline) and Mensa view (HTWG or Giessberg menu,
+  chosen per device: week strip with diet dots, a diet filter that dims days
+  without a match, student prices, allergen codes on demand).
+- Semesters with course lists, course colors and Moodle ids, plus links
+  (global or per semester; tags act as aliases), all in one settings dialog.
+- English and German (**Settings → General → Language**, also on the sign-in
+  screen); see [Languages](#languages).
+
+**Accounts and sync**
+
+- Invite-only sign-up, one encrypted vault per account. The password never
+  leaves the browser; vault keys are cached in sessionStorage so reloads are
+  silent, and Lock clears them. Known accounts unlock offline.
 - Account dialog: change password (re-wraps the keys, signs out other
-  devices), sign out and remove the local copy, delete the account
-- Vandal resistance: writes need both a session and a signature from a key
-  only the password unlocks; the server rejects unsigned, replayed or
-  out-of-order entries, and clients reject anything that fails verification
-  or rolls the chain back (a conflict notice in the island, local copy kept)
-- Version history: 30 days / last 10 snapshots of signed history, browsable
-  with change descriptions; restoring saves the old state as a new change
-- Server sync: optimistic concurrency on the chain head (409 on mismatch).
-  When the worker is unreachable the app keeps working from the local
-  encrypted cache, and unsynced edits survive reloads
-- Multi-device editing: on tab focus the app flushes pending edits and pulls
-  the server version; stale tabs adopt newer data silently. When both a device
-  and the server have diverged, the island shows a conflict with an explicit
-  choice (keep my changes / load their version) instead of silently losing
-  edits.
-  Tab switches and hides flush unsaved changes immediately (keepalive request)
+  devices), sign out (removes the local copy), delete the account.
+- Tamper resistance: writes need a session and a signature from a key only
+  the password unlocks; the server rejects unsigned, replayed or out-of-order
+  entries, and clients reject anything that fails verification or rolls the
+  chain back.
+- Offline: the app keeps working from the local encrypted cache, and unsynced
+  edits survive reloads.
+- Multi-device: tab switches flush unsaved edits (keepalive request); focus
+  pulls the server version. When device and server both diverged, the island
+  shows a conflict with an explicit choice (keep mine / load theirs).
+- Version history: 30 days or the last 10 snapshots, browsable with change
+  descriptions; restoring saves the old state as a new change.
 
 ## Languages
 
@@ -125,7 +124,7 @@ translated.
 
 ## Search bar
 
-Press `/` or Ctrl/Cmd+K (not while a dialog is open: the bar sleeps behind it). With nothing typed it lists the quick links of the
+Press `/` or Ctrl/Cmd+K (not while a dialog is open: the bar sleeps behind it). With nothing typed it lists the links of the
 active semester. Type `?` (or press **Help** in the panel) for a clickable cheat
 sheet, and open the full **Search guide** from there.
 
@@ -140,7 +139,7 @@ sheet, and open the full **Search guide** from there.
 | `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
 | `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
 | `focus` / `pomodoro` + task ⇥ work ⇥ pause | pomodoro on a task, cycling work and pause (25 and 5 min default); mark it done from the island |
-| `@course`                              | pins a course; results and new tasks are limited to it        |
+| `@course`                              | pins a course: results and new tasks are limited to it        |
 | `calendar`, `dark`, `lock`, … | app commands (German: `kalender`, `dunkel`, `sperren`, …)      |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
 | `overdue`, `today`, `this week`, `done` | task counts, with the matching tasks listed                  |
@@ -167,23 +166,19 @@ Backspace in an empty slot opens the previous pill as a slot again; before the
 first slot, the command turns back into its word. Course/task pills use the
 card colors, date pills are gray, free text (the title) is outlined.
 
-**Island.** Background jobs (`src/jobs`: timers, focus sessions, sync status,
-notices) show in a
-black shell behind the bar that grows out of both ends while one runs: the
-job's glyph on the left, its text on the right. A click drops it down into the
-expanded island with the job's controls and a large value; a click outside,
-into the search, or Esc folds it. A timer that runs out opens it on Done and
-chimes until dismissed (or for 10 seconds); nothing folds it meanwhile. Actions
-can pop it open themselves: a task
-created from the search bar drops it down further and shows the new card,
-which opens the task on click. Destructive actions (the archive, a course, a semester, a link; restoring a version) no longer ask
-first: the island shows what was done with Undo. Deleting a task is the
-exception: it is held down and needs a reason, and has no Undo. When edits are not reaching
-the server it opens for a few seconds to say so, then stays in the background (behind a running timer). Several jobs can
-run: the one in front is in the island, the others float beside the bar as
-small squares (click one to bring it forward). Jobs
-live in sessionStorage for the tab and account (notices not at all), never in
-the vault.
+**Island.** Background jobs (`src/jobs`: timers, focus sessions, sync
+status, notices) show in a black shell behind the bar: the job's glyph on the
+left, its text on the right. A click expands it with the job's controls; a
+click outside, into the search, or Esc folds it. A timer that runs out opens
+it and chimes until dismissed (or for 10 seconds). A task created from the
+search bar expands it to show the new card. Destructive actions (moving Done
+tasks to Old, deleting Old tasks, a course, a semester or a link; restoring a
+version) don't ask first: the island shows what was done, with Undo. When
+edits aren't reaching the server it says so for a few seconds, then stays in
+the background. With several jobs, the front one is in the island and the
+others are squares beside the bar (click one to bring it forward). Jobs live
+in sessionStorage per tab and account (notices not at all), never in the
+vault.
 
 Without a command the bar works like Spotlight: the gray completion and the
 gray tag after the text (`— open`, `— create`) always describe the highlighted

@@ -106,11 +106,11 @@ the UI can show what changed.
 ## Display
 
 - **Sidebar Agenda:** today's and upcoming sessions next to deadlines.
-- **Week view:** new mode of the Calendar view, a time grid with tasks as
-  all-day chips on top. Mon–Fri, widened automatically when a session falls
+- **Week view:** new mode of the Calendar view, a time grid with task cards as
+  all-day rows on top. Mon–Fri, widened automatically when a session falls
   on a weekend.
 - **Month grid:** compact lines (course colour dot, time, short name). Tasks
-  have priority: task chips take the rows first, and sessions that do not fit
+  have priority: task cards take the rows first, and sessions that do not fit
   go into "+N more".
 - **Changes:**
   - cancelled: struck through
