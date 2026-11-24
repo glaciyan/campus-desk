@@ -2,7 +2,7 @@ import { getLang } from '../i18n';
 import { inDays, parseDateAt, relativeUnits } from '../lib/dateParse';
 import { durationUnits, formatDuration, parseDurationMs } from '../lib/duration';
 import type { Course, Task } from '../types';
-import { rankCourses, scoreFields } from './score';
+import { bestCourse, rankCourses, scoreFields } from './score';
 import { coursePill, datePill, taskPill, textPill, type Pill } from './tokens';
 
 /**
@@ -96,6 +96,9 @@ export function datePicks(): Candidate[] {
   return out;
 }
 
+/** A course match sure enough to be taken unasked (see scoreCourseName; the import uses the same limit). */
+const STRONG_COURSE = 65;
+
 /** Courses `text` abbreviates, best first (`db` -> Databases, `tcs` -> Theoretical CS). */
 export function courseCandidates(courses: Course[], text: string, limit = 4): Candidate[] {
   const ranked = text.trim() ? rankCourses(courses, text, 30) : courses.map((course) => ({ course, score: 1 }));
@@ -103,6 +106,34 @@ export function courseCandidates(courses: Course[], text: string, limit = 4): Ca
     pill: coursePill(course),
     completion: startsWithCI(course.name, text.trim()) ? course.name : '',
   }));
+}
+
+/**
+ * A fragment that is a course, a title or both (the `note` command's first
+ * slot). `@` names a course: the best-matching leading words are the course,
+ * what follows the title (`@databases Lecture 3`). Without `@` the whole
+ * fragment must match a course strongly (its start, a word start or its
+ * initials), else all of it is the title. `fragment` is what names the course
+ * ('' = none, also when `@` matches nothing: see `unknown`).
+ */
+export function splitCourse(courses: Course[], value: string): { course: Course | null; fragment: string; title: string; unknown: boolean } {
+  const typed = value.trim();
+  if (!typed.startsWith('@')) {
+    const course = bestCourse(courses, typed, STRONG_COURSE);
+    return course ? { course, fragment: typed, title: '', unknown: false } : { course: null, fragment: '', title: typed, unknown: false };
+  }
+  const words = typed.slice(1).trim().split(/\s+/).filter(Boolean);
+  let best: { course: Course; score: number; used: number } | null = null;
+  for (let used = 1; used <= words.length; used++) {
+    const [top] = rankCourses(courses, words.slice(0, used).join(' '), 30);
+    if (top && top.score >= (best?.score ?? 0)) best = { ...top, used };
+  }
+  if (!best) return { course: null, fragment: words.join(' '), title: '', unknown: words.length > 0 };
+  // "lin alg" abbreviates "Linear Algebra" word by word: each further word that starts the next one is still the course.
+  const names = best.course.name.toLowerCase().split(/\s+/);
+  const starts = (i: number) => !!words[i] && !!names[i]?.startsWith(words[i].toLowerCase());
+  if (words.slice(0, best.used).every((_, i) => starts(i))) while (starts(best.used)) best.used++;
+  return { course: best.course, fragment: words.slice(0, best.used).join(' '), title: words.slice(best.used).join(' '), unknown: false };
 }
 
 /** Tasks matching `text` by title (and course), best first. */

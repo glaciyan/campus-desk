@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../i18n';
-import type { Course, Link, Semester, Status, Task } from '../types';
+import type { Course, Link, Note, Semester, Status, Task } from '../types';
 import { linkHref } from '../lib/links';
 import { autoPill, backspaceAtEnd, useSearch, type ResultItem, type SearchActions, type SearchAppState } from '../search';
 import { normalize, signature, text, type Token } from '../search/tokens';
@@ -18,6 +18,8 @@ interface Props {
   semesters: Semester[];
   activeSemesterId: string;
   tasks: Task[];
+  /** The active semester's notes outside the Trash. */
+  notes: Note[];
   courseById: Map<string, Course>;
   actions: SearchActions;
   app: SearchAppState;
@@ -40,7 +42,7 @@ function isTyping(target: EventTarget | null): boolean {
  *
  * Cmd/Ctrl+K or "/" focuses it from anywhere.
  */
-export default function SearchBar({ links, semesters, activeSemesterId, tasks, courseById, actions, app, onOpenSettings }: Props) {
+export default function SearchBar({ links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, onOpenSettings }: Props) {
   const [tokens, setRawTokens] = useState<Token[]>([]);
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -52,7 +54,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, c
   // Every change goes through autoPill, so "task " becomes the command pill however it got there.
   const setTokens = (next: Token[]) => setRawTokens(autoPill(normalize(next)));
 
-  const { groups, hint, answer, icon: commandIcon } = useSearch({ links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus }, tokens, open);
+  const { groups, hint, answer, icon: commandIcon } = useSearch({ links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, newTaskStatus }, tokens, open);
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const row: ResultItem | undefined = flat[cursor];
   // The command pill's icon, or while a command's name is typed, the best match's (the highlighted row).

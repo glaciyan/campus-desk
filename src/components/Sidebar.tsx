@@ -71,6 +71,14 @@ export default function Sidebar({
           <span className="sidebar__label">{t('view.calendar')}</span>
           <span className="sidebar__label nav-item__count">{todayLabel()}</span>
         </button>
+        <button
+          type="button"
+          className={`nav-item${view === 'notes' ? ' nav-item--active' : ''}`}
+          onClick={() => onViewChange('notes')}
+        >
+          <Icon name="note" size={15} />
+          <span className="sidebar__label">{t('view.notes')}</span>
+        </button>
       </nav>
 
       {isRemoteConfigured() && (

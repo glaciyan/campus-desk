@@ -18,13 +18,13 @@ export default defineMessages(
 
     'guide.overview.title': 'Overview',
     'guide.overview.intro':
-      'The search bar at the top is the quickest way around the app. It finds links, courses, tasks and Mensa dishes, and it can also <em>do</em> things: add and update tasks, switch views, calculate, count and lock the app.',
+      'The search bar at the top is the quickest way around the app. It finds links, courses, tasks, notes and Mensa dishes, and it can also <em>do</em> things: add and update tasks, write notes, switch views, calculate, count and lock the app.',
     'guide.overview.openingH': 'Opening it',
     'guide.overview.opening':
       'Press <kbd>/</kbd> or <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> from anywhere on the board, or click the bar (not while a dialog is open). With nothing typed it shows your quick links for the active semester.',
     'guide.overview.whatH': 'What you see while typing',
     'guide.overview.li1':
-      '<b>Result groups.</b> Quick answers and commands come first, then app commands, links, courses, tasks and the Mensa. Move with <kbd>↑</kbd> <kbd>↓</kbd>, run with <kbd>Enter</kbd>.',
+      '<b>Result groups.</b> Quick answers and commands come first, then app commands, links, courses, tasks, notes and the Mensa. Move with <kbd>↑</kbd> <kbd>↓</kbd>, run with <kbd>Enter</kbd>.',
     'guide.overview.li2':
       '<b>Gray completion.</b> Faint text after your cursor completes the highlighted row, like Spotlight. <kbd>Tab</kbd> accepts it.',
     'guide.overview.li3':
@@ -37,7 +37,7 @@ export default defineMessages(
     'guide.keys.slash': 'Focus the search bar from anywhere (not while typing in another field for <kbd>/</kbd>).',
     'guide.keys.arrows': 'Move through the results.',
     'guide.keys.enter':
-      'Run the highlighted row. A command runs right away: what you typed in the open box uses its top suggestion, exactly as the preview shows. Rows that only choose something (a command name, a task to pick) fill it in and keep the bar open.',
+      'Run the highlighted row. A command runs right away: what you typed in the open box uses its top suggestion, exactly as the preview shows. Rows that only choose something (a command name, a task to pick) fill it in and keep the bar open. <code>note</code> and <code>notes</code> typed in full run at once, without a space.',
     'guide.keys.clickCode': 'Click',
     'guide.keys.click':
       "Runs the row — except a command's argument suggestions, which pick the pill (like Tab) so you can keep typing. The row's icon shows which: an arrow runs, a chevron picks.",
@@ -58,6 +58,9 @@ export default defineMessages(
     'guide.find.courses': 'A course of the active semester. Enter or Tab pins it as the scope, like <code>@course</code>.',
     'guide.find.tasksH': 'Tasks',
     'guide.find.tasks': 'Matches title, course, status, description and deadline of tasks in the active semester. Enter opens the task.',
+    'guide.find.notesH': 'Notes',
+    'guide.find.notes':
+      'Matches the title of notes in the active semester (untitled notes are not found this way). To search what they say, use <code>notes</code>; see <em>Notes</em>.',
     'guide.find.mensaH': 'Mensa',
     'guide.find.mensa':
       'Type <code>mensa</code> (or <code>canteen</code>) and add any of: a day, a diet, or free text. Without <code>mensa</code>, your words are matched against upcoming dishes.',
@@ -73,7 +76,7 @@ export default defineMessages(
 
     'guide.pills.title': 'Commands and pills',
     'guide.pills.p1':
-      'Type a command word and a space (or a comma): <code>task</code>, <code>done</code>, <code>doing</code>, <code>reopen</code>, <code>backlog</code>, <code>move</code>, <code>timer</code>, <code>focus</code>. The word becomes a <b>command pill</b> and its first argument opens as a <b>box</b>: a tinted input with the cursor inside and a placeholder (<em>Title</em>, <em>course</em>, <em>task</em>) while empty. The bar then only shows that command: one preview row with what <kbd>Enter</kbd> will do, and suggestions for the open box. Dashed slots after it name the arguments still missing (faint ones are optional).',
+      'Type a command word and a space (or a comma): <code>task</code>, <code>done</code>, <code>doing</code>, <code>reopen</code>, <code>backlog</code>, <code>move</code>, <code>note</code>, <code>notes</code>, <code>timer</code>, <code>focus</code>. The word becomes a <b>command pill</b> and its first argument opens as a <b>box</b>: a tinted input with the cursor inside and a placeholder (<em>Title</em>, <em>course</em>, <em>task</em>) while empty. The bar then only shows that command: one preview row with what <kbd>Enter</kbd> will do, and suggestions for the open box. Dashed slots after it name the arguments still missing (faint ones are optional).',
     'guide.pills.p2':
       '<kbd>Tab</kbd> fills the box and opens the next one; Tab on an empty optional box skips it. <kbd>Backspace</kbd> in an empty box opens the previous pill again.',
     'guide.pills.p3': 'A <b>pill</b> is an argument chosen exactly. It looks like the same thing on a card or column:',
@@ -102,9 +105,9 @@ export default defineMessages(
     'guide.scope.ex1c': '@data',
     'guide.scope.ex1': 'Suggests courses; Enter pins one.',
     'guide.scope.ex2c': '[Databases] tutorial',
-    'guide.scope.ex2': 'Only tasks, links and the Moodle entry of that course.',
+    'guide.scope.ex2': 'Only tasks, notes, links and the Moodle entry of that course.',
     'guide.scope.ex3c': '[Databases] task Finish sheet, friday',
-    'guide.scope.ex3': 'New tasks go into the pinned course without naming it.',
+    'guide.scope.ex3': 'New tasks and notes go into the pinned course without naming it.',
     'guide.scope.note':
       'App commands and the Mensa are hidden while a course is pinned, since they have nothing course specific. Remove the pill (Backspace right after it, or the clear button) to pin another one.',
 
@@ -152,6 +155,31 @@ export default defineMessages(
     'guide.update.note':
       'With a task pill, two tasks with the same name are never mixed up: the cards show course, status and deadline so you can tell them apart. Done and archived tasks are excluded from <code>move</code>.',
 
+    'guide.notes.title': 'Notes',
+    'guide.notes.writeH': 'Writing',
+    'guide.notes.ex1c': 'note',
+    'guide.notes.ex1': '<kbd>Enter</kbd> opens a blank note right away.',
+    'guide.notes.ex2c': 'note Lecture 3',
+    'guide.notes.ex2': 'No course matches, so the text is the title.',
+    'guide.notes.ex3c': 'note @databases Lecture 3',
+    'guide.notes.ex3': 'Course and title in one go.',
+    'guide.notes.ex4c': 'note data ⇥ Lecture 3',
+    'guide.notes.ex4': 'The same with <kbd>Tab</kbd>.',
+    'guide.notes.ex5c': '[Databases] note Lecture 3',
+    'guide.notes.ex5': 'A pinned course is the course of the note.',
+    'guide.notes.writeP':
+      'Both boxes are optional and the course comes first. Text in the course box is taken as a course only if it clearly matches one (its start, the start of one of its words, or its initials); otherwise it is the title. After <code>@</code> any abbreviation counts and the words that follow are the title. The preview row shows which it is. The note opens with the cursor in its text.',
+    'guide.notes.searchH': 'Searching',
+    'guide.notes.ex6c': 'notes join',
+    'guide.notes.ex6': 'Notes with <em>join</em> in the title or text, with a preview around the first match.',
+    'guide.notes.ex7c': '[Databases] notes join',
+    'guide.notes.ex7': 'Only in that course.',
+    'guide.notes.ex8c': 'notes',
+    'guide.notes.ex8': '<kbd>Enter</kbd> opens the Notes view; after a space, recent notes are listed too.',
+    'guide.notes.searchP':
+      'The text is searched as you typed it (upper and lower case are the same), without fuzzy matching. Enter opens the note at the first match.',
+    'guide.notes.note': 'Notes in the Trash and of other semesters are not found.',
+
     'guide.timer.title': 'Timer',
     'guide.timer.ex1': 'Also <code>countdown</code>. A bare number is minutes.',
     'guide.timer.ex2c': 'timer 1h30 ⇥ Read paper',
@@ -171,7 +199,7 @@ export default defineMessages(
       'Deleting something (a task, the archive, a course, a semester, a link) or restoring an older version no longer asks first: the island shows what was done with an Undo button for a few seconds. Sync trouble (offline, or the server not taking changes) shows in the island too, with a button to try again, and once a day it lists overdue tasks and those due soon (the red and orange cards, Backlog ones included), with a button to move the overdue ones to tomorrow and one to pull the Backlog ones to To do.',
 
     'guide.app.title': 'App commands',
-    'guide.app.viewC': 'kanban · calendar · mensa',
+    'guide.app.viewC': 'kanban · calendar · notes · mensa',
     'guide.app.view': 'Switch the view. The current view is hidden.',
     'guide.app.themeC': 'dark · light',
     'guide.app.theme': 'Switch the theme. Hidden when it is already active.',
@@ -223,7 +251,7 @@ export default defineMessages(
     'guide.tips.n1': 'Only command words turn into pills by themselves; arguments become pills with Tab or a suggestion row (or are resolved when you press Enter).',
     'guide.tips.n2': 'Pasted text after a command goes into the open box as a whole (a pasted <code>task …</code> line becomes the title).',
     'guide.tips.n3': 'Typing <code>@course</code> again replaces the pinned course.',
-    'guide.tips.n4': 'Deleting tasks and editing descriptions are not available from the bar; open the task for that.',
+    'guide.tips.n4': 'Deleting tasks or notes and editing descriptions are not available from the bar; open the task or note for that.',
   },
   {
     'guide.title': 'Suchanleitung',
@@ -235,13 +263,13 @@ export default defineMessages(
 
     'guide.overview.title': 'Überblick',
     'guide.overview.intro':
-      'Die Suchleiste oben ist der schnellste Weg durch die App. Sie findet Links, Kurse, Aufgaben und Mensa-Gerichte und kann auch etwas <em>tun</em>: Aufgaben hinzufügen und ändern, die Ansicht wechseln, rechnen, zählen und die App sperren.',
+      'Die Suchleiste oben ist der schnellste Weg durch die App. Sie findet Links, Kurse, Aufgaben, Notizen und Mensa-Gerichte und kann auch etwas <em>tun</em>: Aufgaben hinzufügen und ändern, Notizen schreiben, die Ansicht wechseln, rechnen, zählen und die App sperren.',
     'guide.overview.openingH': 'Öffnen',
     'guide.overview.opening':
       'Drücke <kbd>/</kbd> oder <kbd>Strg</kbd>/<kbd>Cmd</kbd> + <kbd>K</kbd> von überall auf dem Board aus oder klicke auf die Leiste (nicht bei geöffnetem Dialog). Ohne Eingabe zeigt sie deine Schnellzugriffe für das aktive Semester.',
     'guide.overview.whatH': 'Was du beim Tippen siehst',
     'guide.overview.li1':
-      '<b>Ergebnisgruppen.</b> Schnelle Antworten und Befehle kommen zuerst, dann App-Befehle, Links, Kurse, Aufgaben und die Mensa. Bewege dich mit <kbd>↑</kbd> <kbd>↓</kbd>, führe mit <kbd>Enter</kbd> aus.',
+      '<b>Ergebnisgruppen.</b> Schnelle Antworten und Befehle kommen zuerst, dann App-Befehle, Links, Kurse, Aufgaben, Notizen und die Mensa. Bewege dich mit <kbd>↑</kbd> <kbd>↓</kbd>, führe mit <kbd>Enter</kbd> aus.',
     'guide.overview.li2':
       '<b>Graue Vervollständigung.</b> Blasser Text hinter dem Cursor vervollständigt die markierte Zeile, wie bei Spotlight. <kbd>Tab</kbd> übernimmt ihn.',
     'guide.overview.li3':
@@ -254,7 +282,7 @@ export default defineMessages(
     'guide.keys.slash': 'Fokussiert die Suchleiste von überall (<kbd>/</kbd> nicht, während du in ein anderes Feld tippst).',
     'guide.keys.arrows': 'Durch die Ergebnisse bewegen.',
     'guide.keys.enter':
-      'Führt die markierte Zeile aus. Ein Befehl läuft sofort: Was du ins offene Feld getippt hast, nimmt den obersten Vorschlag, genau wie die Vorschau zeigt. Zeilen, die nur etwas auswählen (ein Befehlsname, eine Aufgabe), füllen es ein und lassen die Leiste offen.',
+      'Führt die markierte Zeile aus. Ein Befehl läuft sofort: Was du ins offene Feld getippt hast, nimmt den obersten Vorschlag, genau wie die Vorschau zeigt. Zeilen, die nur etwas auswählen (ein Befehlsname, eine Aufgabe), füllen es ein und lassen die Leiste offen. <code>notiz</code> und <code>notizen</code> laufen ausgeschrieben sofort, ohne Leerzeichen.',
     'guide.keys.clickCode': 'Klick',
     'guide.keys.click':
       'Führt die Zeile aus – außer bei den Argumentvorschlägen eines Befehls, die die Pille wählen (wie Tab), damit du weitertippen kannst. Das Symbol der Zeile zeigt es: Ein Pfeil führt aus, ein Winkel wählt.',
@@ -275,6 +303,9 @@ export default defineMessages(
     'guide.find.courses': 'Ein Kurs des aktiven Semesters. Enter oder Tab setzt ihn als Eingrenzung, wie <code>@kurs</code>.',
     'guide.find.tasksH': 'Aufgaben',
     'guide.find.tasks': 'Passt auf Titel, Kurs, Status, Beschreibung und Frist der Aufgaben im aktiven Semester. Enter öffnet die Aufgabe.',
+    'guide.find.notesH': 'Notizen',
+    'guide.find.notes':
+      'Passt auf den Titel der Notizen im aktiven Semester (Notizen ohne Titel werden so nicht gefunden). Um ihren Text zu durchsuchen, nutze <code>notizen</code>; siehe <em>Notizen</em>.',
     'guide.find.mensaH': 'Mensa',
     'guide.find.mensa':
       'Tippe <code>mensa</code> (oder <code>canteen</code>) und füge Tag, Ernährungsform oder freien Text hinzu. Ohne <code>mensa</code> werden deine Wörter mit den kommenden Gerichten abgeglichen.',
@@ -291,7 +322,7 @@ export default defineMessages(
 
     'guide.pills.title': 'Befehle und Pillen',
     'guide.pills.p1':
-      'Tippe ein Befehlswort und ein Leerzeichen (oder ein Komma): <code>aufgabe</code>, <code>erledigt</code>, <code>starten</code>, <code>öffnen</code>, <code>später</code>, <code>verschieben</code>, <code>timer</code>, <code>fokus</code>. Das Wort wird zur <b>Befehlspille</b> und sein erstes Argument öffnet sich als <b>Feld</b>: eine getönte Eingabe mit dem Cursor darin und einem Platzhalter (<em>Titel</em>, <em>Kurs</em>, <em>Aufgabe</em>), solange sie leer ist. Die Leiste zeigt dann nur diesen Befehl: eine Vorschauzeile mit dem, was <kbd>Enter</kbd> tut, und Vorschläge für das offene Feld. Gestrichelte Felder dahinter nennen die noch fehlenden Argumente (blasse sind optional).',
+      'Tippe ein Befehlswort und ein Leerzeichen (oder ein Komma): <code>aufgabe</code>, <code>erledigt</code>, <code>starten</code>, <code>öffnen</code>, <code>später</code>, <code>verschieben</code>, <code>notiz</code>, <code>notizen</code>, <code>timer</code>, <code>fokus</code>. Das Wort wird zur <b>Befehlspille</b> und sein erstes Argument öffnet sich als <b>Feld</b>: eine getönte Eingabe mit dem Cursor darin und einem Platzhalter (<em>Titel</em>, <em>Kurs</em>, <em>Aufgabe</em>), solange sie leer ist. Die Leiste zeigt dann nur diesen Befehl: eine Vorschauzeile mit dem, was <kbd>Enter</kbd> tut, und Vorschläge für das offene Feld. Gestrichelte Felder dahinter nennen die noch fehlenden Argumente (blasse sind optional).',
     'guide.pills.p2':
       '<kbd>Tab</kbd> füllt das Feld und öffnet das nächste; Tab in einem leeren optionalen Feld überspringt es. <kbd>Rücktaste</kbd> in einem leeren Feld öffnet die vorherige Pille wieder.',
     'guide.pills.p3': 'Eine <b>Pille</b> ist ein genau gewähltes Argument. Sie sieht aus wie dasselbe auf einer Karte oder in einer Spalte:',
@@ -320,9 +351,9 @@ export default defineMessages(
     'guide.scope.ex1c': '@daten',
     'guide.scope.ex1': 'Schlägt Kurse vor; Enter setzt einen.',
     'guide.scope.ex2c': '[Datenbanken] tutorium',
-    'guide.scope.ex2': 'Nur Aufgaben, Links und der Moodle-Eintrag dieses Kurses.',
+    'guide.scope.ex2': 'Nur Aufgaben, Notizen, Links und der Moodle-Eintrag dieses Kurses.',
     'guide.scope.ex3c': '[Datenbanken] aufgabe Blatt abgeben, freitag',
-    'guide.scope.ex3': 'Neue Aufgaben landen im gesetzten Kurs, ohne ihn zu nennen.',
+    'guide.scope.ex3': 'Neue Aufgaben und Notizen landen im gesetzten Kurs, ohne ihn zu nennen.',
     'guide.scope.note':
       'App-Befehle und die Mensa sind ausgeblendet, solange ein Kurs gesetzt ist, da sie nichts Kursspezifisches haben. Entferne die Pille (Rücktaste direkt danach oder der Leeren-Button), um einen anderen zu setzen.',
 
@@ -370,6 +401,31 @@ export default defineMessages(
     'guide.update.note':
       'Mit einer Aufgabenpille werden zwei Aufgaben mit gleichem Namen nie verwechselt: Die Karten zeigen Kurs, Status und Frist, damit du sie unterscheiden kannst. Erledigte und archivierte Aufgaben sind von <code>verschieben</code> ausgeschlossen.',
 
+    'guide.notes.title': 'Notizen',
+    'guide.notes.writeH': 'Schreiben',
+    'guide.notes.ex1c': 'notiz',
+    'guide.notes.ex1': '<kbd>Enter</kbd> öffnet sofort eine leere Notiz.',
+    'guide.notes.ex2c': 'notiz Vorlesung 3',
+    'guide.notes.ex2': 'Kein Kurs passt, also ist der Text der Titel.',
+    'guide.notes.ex3c': 'notiz @datenbanken Vorlesung 3',
+    'guide.notes.ex3': 'Kurs und Titel in einem Zug.',
+    'guide.notes.ex4c': 'notiz daten ⇥ Vorlesung 3',
+    'guide.notes.ex4': 'Dasselbe mit <kbd>Tab</kbd>.',
+    'guide.notes.ex5c': '[Datenbanken] notiz Vorlesung 3',
+    'guide.notes.ex5': 'Ein gesetzter Kurs ist der Kurs der Notiz.',
+    'guide.notes.writeP':
+      'Beide Felder sind optional, der Kurs kommt zuerst. Text im Kursfeld gilt nur als Kurs, wenn er eindeutig zu einem passt (sein Anfang, der Anfang eines seiner Wörter oder seine Initialen); sonst ist er der Titel. Nach <code>@</code> zählt jede Abkürzung und die Wörter danach sind der Titel. Die Vorschauzeile zeigt, was gilt. Die Notiz öffnet sich mit dem Cursor im Text.',
+    'guide.notes.searchH': 'Suchen',
+    'guide.notes.ex6c': 'notizen join',
+    'guide.notes.ex6': 'Notizen mit <em>join</em> im Titel oder Text, mit einer Vorschau um den ersten Treffer.',
+    'guide.notes.ex7c': '[Datenbanken] notizen join',
+    'guide.notes.ex7': 'Nur in diesem Kurs.',
+    'guide.notes.ex8c': 'notizen',
+    'guide.notes.ex8': '<kbd>Enter</kbd> öffnet die Notizen-Ansicht; nach einem Leerzeichen stehen auch die zuletzt bearbeiteten Notizen da.',
+    'guide.notes.searchP':
+      'Der Text wird so gesucht, wie du ihn tippst (Groß- und Kleinschreibung sind egal), ohne unscharfe Suche. Enter öffnet die Notiz am ersten Treffer.',
+    'guide.notes.note': 'Notizen im Papierkorb und aus anderen Semestern werden nicht gefunden.',
+
     'guide.timer.title': 'Timer',
     'guide.timer.ex1': 'Auch <code>countdown</code> oder <code>wecker</code>. Eine reine Zahl sind Minuten.',
     'guide.timer.ex2c': 'timer 1h30 ⇥ Paper lesen',
@@ -389,7 +445,7 @@ export default defineMessages(
       'Beim Löschen von etwas (einer Aufgabe, des Archivs, eines Kurses, eines Semesters, eines Links) oder beim Wiederherstellen einer älteren Version wird nicht mehr vorher gefragt: Die Insel zeigt ein paar Sekunden lang, was getan wurde, mit einem Rückgängig-Button. Auch Synchronisierungsprobleme (offline oder der Server nimmt keine Änderungen an) erscheinen in der Insel, mit einem Button zum erneuten Versuch, und einmal am Tag listet sie überfällige und bald fällige Aufgaben auf (die roten und orangen Karten, Backlog-Aufgaben inklusive), mit einem Button, der die überfälligen auf morgen verschiebt, und einem, der die Backlog-Aufgaben nach To-do holt.',
 
     'guide.app.title': 'App-Befehle',
-    'guide.app.viewC': 'kanban · kalender · mensa',
+    'guide.app.viewC': 'kanban · kalender · notizen · mensa',
     'guide.app.view': 'Wechselt die Ansicht. Die aktuelle Ansicht ist ausgeblendet.',
     'guide.app.themeC': 'dunkel · hell',
     'guide.app.theme': 'Wechselt das Design. Ausgeblendet, wenn es schon aktiv ist.',
@@ -441,6 +497,6 @@ export default defineMessages(
     'guide.tips.n1': 'Nur Befehlswörter werden von selbst zu Pillen; Argumente werden mit Tab oder einer Vorschlagszeile zu Pillen (oder beim Drücken von Enter aufgelöst).',
     'guide.tips.n2': 'Eingefügter Text nach einem Befehl landet als Ganzes im offenen Feld (eine eingefügte Zeile <code>aufgabe …</code> wird zum Titel).',
     'guide.tips.n3': 'Erneutes Tippen von <code>@kurs</code> ersetzt den gesetzten Kurs.',
-    'guide.tips.n4': 'Aufgaben löschen und Beschreibungen bearbeiten ist über die Leiste nicht möglich; öffne dafür die Aufgabe.',
+    'guide.tips.n4': 'Aufgaben oder Notizen löschen und Beschreibungen bearbeiten ist über die Leiste nicht möglich; öffne dafür die Aufgabe oder Notiz.',
   }
 );

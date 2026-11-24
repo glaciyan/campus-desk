@@ -87,6 +87,8 @@ const sections = (): Section[] => [
         <P k="guide.find.courses" />
         <H k="guide.find.tasksH" />
         <P k="guide.find.tasks" />
+        <H k="guide.find.notesH" />
+        <P k="guide.find.notes" />
         <H k="guide.find.mensaH" />
         <P k="guide.find.mensa" />
         <Table>
@@ -190,6 +192,33 @@ const sections = (): Section[] => [
         </Table>
         <P k="guide.update.deadlineP" />
         <Note k="guide.update.note" />
+      </>
+    ),
+  },
+  {
+    id: 'notes',
+    group: 'guide.group.actions',
+    title: 'guide.notes.title',
+    icon: 'note',
+    body: (
+      <>
+        <H k="guide.notes.writeH" />
+        <Table>
+          <Ex code={t('guide.notes.ex1c')} k="guide.notes.ex1" />
+          <Ex code={t('guide.notes.ex2c')} k="guide.notes.ex2" />
+          <Ex code={t('guide.notes.ex3c')} k="guide.notes.ex3" />
+          <Ex code={t('guide.notes.ex4c')} k="guide.notes.ex4" />
+          <Ex code={t('guide.notes.ex5c')} k="guide.notes.ex5" />
+        </Table>
+        <P k="guide.notes.writeP" />
+        <H k="guide.notes.searchH" />
+        <Table>
+          <Ex code={t('guide.notes.ex6c')} k="guide.notes.ex6" />
+          <Ex code={t('guide.notes.ex7c')} k="guide.notes.ex7" />
+          <Ex code={t('guide.notes.ex8c')} k="guide.notes.ex8" />
+        </Table>
+        <P k="guide.notes.searchP" />
+        <Note k="guide.notes.note" />
       </>
     ),
   },

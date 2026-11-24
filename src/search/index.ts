@@ -10,6 +10,7 @@ import { helpSource, HELP_QUERY } from './sources/help';
 import { linksSource } from './sources/links';
 import { mensaSource } from './sources/mensa';
 import { t, useLang } from '../i18n';
+import { notesSource } from './sources/notes';
 import { tasksSource } from './sources/tasks';
 import { verbsSource } from './sources/verbs';
 import { normalize, text, type Token } from './tokens';
@@ -23,7 +24,7 @@ export { autoPill, backspaceAtEnd } from './commands';
 const erased = <D>(source: SearchSource<D>) => source as SearchSource<unknown>;
 
 /**
- * Groups appear in this order.
+ * Groups appear in this order (unless one `leads`).
  */
 const SOURCES: SearchSource<unknown>[] = [
   erased(linksSource),
@@ -37,6 +38,7 @@ const SOURCES: SearchSource<unknown>[] = [
   erased(commandsSource),
   erased(coursesSource),
   erased(tasksSource),
+  erased(notesSource),
   erased(mensaSource),
 ];
 
@@ -82,7 +84,7 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
   // Rows hold translated text, so a language switch computes them again.
   const lang = useLang();
   const data = SOURCES.map((s) => s.useData?.(active));
-  const { links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus } = input;
+  const { links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, newTaskStatus } = input;
   return useMemo(() => {
     const { scope: scopePill, rest } = scopeOf(tokens);
     const scope = (scopePill && courseById.get(scopePill.id)) || null;
@@ -104,6 +106,7 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
       activeSemesterId,
       courses: semesters.find((s) => s.id === activeSemesterId)?.courses ?? [],
       tasks: scope ? tasks.filter((t) => t.courseId === scope.id) : tasks,
+      notes: scope ? notes.filter((n) => n.courseId === scope.id) : notes,
       courseById,
       actions,
       app,
@@ -126,6 +129,7 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
     const helping = HELP_QUERY.test(query);
     const live = SOURCES.map((source) => (helping ? source === helpSource : !(scope && source.hideWhenScoped)));
     const answer = SOURCES.reduce<string | null>((found, source, i) => found ?? (live[i] ? source.answer?.(ctx) : null) ?? null, null);
+    const leads = SOURCES.find((source) => source.leads?.(ctx))?.id;
     const groups = SOURCES.flatMap((source, i) =>
       live[i]
         ? [
@@ -135,9 +139,11 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
             }),
           ]
         : []
-    ).filter((g) => g.items.length > 0);
+    )
+      .filter((g) => g.items.length > 0)
+      .sort((a, b) => Number(b.id === leads) - Number(a.id === leads));
     const hint: HintPart[] = scope && !query.trim() ? [{ label: t('search.scopeHint', { course: scope.name }), plain: true }] : [];
     return { groups, hint, answer, icon: null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, tokens, links, semesters, activeSemesterId, tasks, courseById, actions, app, newTaskStatus, ...data]);
+  }, [lang, tokens, links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, newTaskStatus, ...data]);
 }

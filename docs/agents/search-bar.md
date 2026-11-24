@@ -16,7 +16,7 @@ functions. `SearchBar.tsx` only renders; behavior lives in `src/search`.
   `tokens` prop. Every change passes `autoPill` (alias + space → command pill;
   `withSlots` keeps one open slot). Backspace at the end = `backspaceAtEnd`.
 - A course pill at index 0 is the pinned course: it limits
-  `tasks`/`links`/`semesters` in `useSearch`.
+  `tasks`/`notes`/`links`/`semesters` in `useSearch`.
 
 ## Modes, Enter and Tab
 
@@ -26,6 +26,12 @@ functions. `SearchBar.tsx` only renders; behavior lives in `src/search`.
 - Enter runs `onSelect` and resolves typed slot text to its top candidate (the
   preview shows exactly that; an empty slot is never guessed). Tab applies the
   highlighted row's `fill`; `ghost` is its completion.
+- A `runsBare` command (`note`, `notes`) runs on Enter once its word is typed
+  in full, so its row then comes first (`leads`).
+- `note`'s course slot also takes a title (`splitCourse` in `args.ts`): only a
+  strong course match, or `@`, reads as a course. `notes` matches literally
+  with `findHits`, like its preview and the editor's jump; plain search uses
+  fuzzy title matches only.
 
 ## Layers
 

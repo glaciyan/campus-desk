@@ -1,0 +1,406 @@
+/**
+ * The note editor's live-styled Markdown (CodeMirror 6, docs/adr/0001): syntax
+ * markers show only on the cursor's line. Shared with the search previews; the
+ * classes it sets (`nx-*`) are styled in index.css.
+ */
+import { Annotation, EditorState, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
+import {
+  Decoration,
+  EditorView,
+  ViewPlugin,
+  WidgetType,
+  drawSelection,
+  keymap,
+  placeholder,
+  type DecorationSet,
+  type ViewUpdate,
+} from '@codemirror/view';
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
+import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
+import { t } from '../../i18n';
+import { findHits } from '../../lib/notes';
+
+type SyntaxNode = ReturnType<typeof syntaxTree>['topNode'];
+
+const highlight = HighlightStyle.define([
+  { tag: tags.heading1, class: 'nx-h1' },
+  { tag: tags.heading2, class: 'nx-h2' },
+  { tag: tags.heading3, class: 'nx-h3' },
+  { tag: [tags.heading4, tags.heading5, tags.heading6], class: 'nx-h3' },
+  { tag: tags.strong, class: 'nx-strong' },
+  { tag: tags.emphasis, class: 'nx-em' },
+  { tag: tags.strikethrough, class: 'nx-strike' },
+  { tag: tags.monospace, class: 'nx-code' },
+  { tag: tags.url, class: 'nx-url' },
+  { tag: tags.quote, class: 'nx-quote-text' },
+  { tag: tags.processingInstruction, class: 'nx-mark' },
+  { tag: tags.contentSeparator, class: 'nx-mark' },
+]);
+
+/** Ticks or unticks the task marker (`[ ]`) starting at `pos`. */
+function toggleTask(view: EditorView, pos: number): boolean {
+  const marker = view.state.sliceDoc(pos, pos + 3);
+  if (!/^\[[ xX]\]$/.test(marker)) return false;
+  view.dispatch({ changes: { from: pos + 1, to: pos + 2, insert: marker[1] === ' ' ? 'x' : ' ' } });
+  return true;
+}
+
+class CheckboxWidget extends WidgetType {
+  constructor(readonly checked: boolean) {
+    super();
+  }
+  eq(other: CheckboxWidget) {
+    return other.checked === this.checked;
+  }
+  toDOM(view: EditorView) {
+    const box = document.createElement('span');
+    box.setAttribute('role', 'checkbox');
+    this.show(box);
+    if (!view.state.facet(EditorView.editable)) return box;
+    box.setAttribute('aria-label', t('notes.toggleTask'));
+    box.setAttribute('aria-keyshortcuts', 'Control+Enter');
+    box.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault(); // leaves the cursor where it is
+      toggleTask(view, view.posAtDOM(box));
+    });
+    return box;
+  }
+  /** The same element, so ticking it animates. */
+  updateDOM(box: HTMLElement) {
+    this.show(box);
+    return true;
+  }
+  private show(box: HTMLElement) {
+    box.className = `nx-check${this.checked ? ' nx-check--on' : ''}`;
+    box.setAttribute('aria-checked', String(this.checked));
+  }
+  ignoreEvent() {
+    return false;
+  }
+}
+
+class BulletWidget extends WidgetType {
+  eq() {
+    return true;
+  }
+  toDOM() {
+    const dot = document.createElement('span');
+    dot.className = 'nx-bullet';
+    dot.textContent = '•';
+    return dot;
+  }
+}
+
+const hidden = Decoration.replace({});
+const dimMark = Decoration.mark({ class: 'nx-mark' });
+const href = Decoration.mark({ class: 'nx-href' });
+const openHref = Decoration.mark({ class: 'nx-href nx-href--open' });
+const linkText = Decoration.mark({ class: 'nx-link' });
+const line = (cls: string) => Decoration.line({ class: cls });
+
+/** Lines the cursor/selection touches (only while focused): their markers show. */
+function activeLines(view: EditorView, showActive: boolean): Set<number> {
+  const active = new Set<number>();
+  if (!showActive || !view.hasFocus) return active;
+  for (const r of view.state.selection.ranges) {
+    const a = view.state.doc.lineAt(r.from).number;
+    const b = view.state.doc.lineAt(r.to).number;
+    // A multi-line selection reveals nothing, or the text would shift mid-drag.
+    if (a === b) active.add(a);
+  }
+  return active;
+}
+
+/** The address of a `[text](address)` link; null for bare brackets like `a[0]`, which stay text. */
+function linkUrl(link: SyntaxNode | null | undefined): SyntaxNode | null {
+  return link?.name === 'Link' ? link.getChild('URL') : null;
+}
+
+function build(view: EditorView, showActive: boolean): DecorationSet {
+  const { doc } = view.state;
+  const decos: Range<Decoration>[] = [];
+  const active = activeLines(view, showActive);
+  const isActive = (pos: number) => active.has(doc.lineAt(pos).number);
+  // Hidden off the cursor's line; on it, the highlighter dims them.
+  const conceal = (from: number, to: number) => {
+    // A view plugin may not hide a line break.
+    const end = Math.min(to, doc.lineAt(from).to);
+    if (end > from && !isActive(from)) decos.push(hidden.range(from, end));
+  };
+
+  for (const { from, to } of view.visibleRanges) {
+    syntaxTree(view.state).iterate({
+      from,
+      to,
+      enter(node) {
+        const name = node.name;
+        if (/^ATXHeading[1-6]$/.test(name)) {
+          const level = Math.min(3, Number(name.slice(-1)));
+          decos.push(line(`nx-hline nx-hline${level}`).range(doc.lineAt(node.from).from));
+        } else if (name === 'HeaderMark') {
+          if (!node.node.parent?.name.startsWith('ATX')) return;
+          const after = doc.sliceString(node.to, node.to + 1) === ' ' ? 1 : 0;
+          conceal(node.from, node.to + after);
+        } else if (name === 'EmphasisMark' || name === 'StrikethroughMark') {
+          conceal(node.from, node.to);
+        } else if (name === 'CodeMark') {
+          if (node.node.parent?.name === 'InlineCode') conceal(node.from, node.to);
+        } else if (name === 'Link') {
+          const url = linkUrl(node.node);
+          const [open, close] = node.node.getChildren('LinkMark');
+          if (!url || !close || close.from <= open.to) return;
+          decos.push(linkText.range(open.to, close.from), (isActive(node.from) ? href : openHref).range(open.to, close.from));
+          conceal(open.from, open.to);
+          conceal(close.from, node.to); // "](address)"
+        } else if (name === 'LinkMark') {
+          if (node.node.parent?.name === 'Autolink') conceal(node.from, node.to);
+        } else if (name === 'URL') {
+          const parent = node.node.parent?.name;
+          if (parent !== 'Link' && parent !== 'Image' && parent !== 'LinkReference') {
+            decos.push((isActive(node.from) ? href : openHref).range(node.from, node.to));
+          }
+        } else if (name === 'Blockquote') {
+          for (let pos = node.from; pos <= node.to; ) {
+            const l = doc.lineAt(pos);
+            decos.push(line('nx-quote').range(l.from));
+            pos = l.to + 1;
+          }
+        } else if (name === 'QuoteMark') {
+          const after = doc.sliceString(node.to, node.to + 1) === ' ' ? 1 : 0;
+          conceal(node.from, node.to + after);
+        } else if (name === 'FencedCode') {
+          const first = doc.lineAt(node.from).number;
+          const last = doc.lineAt(node.to).number;
+          for (let n = first; n <= last; n++) {
+            const cls = `nx-codeblock${n === first ? ' nx-codeblock--first' : ''}${n === last ? ' nx-codeblock--last' : ''}`;
+            decos.push(line(cls).range(doc.line(n).from));
+          }
+          return; // no inline styling inside code blocks
+        } else if (name === 'HorizontalRule') {
+          if (!isActive(node.from)) {
+            decos.push(line('nx-hr').range(doc.lineAt(node.from).from));
+            conceal(node.from, node.to);
+          }
+        } else if (name === 'ListMark') {
+          const item = node.node.parent;
+          const isTask = item?.getChild('Task') != null;
+          const bullet = /[-*+]/.test(doc.sliceString(node.from, node.to));
+          if (!isActive(node.from)) {
+            if (isTask) conceal(node.from, node.to + 1);
+            else if (bullet) decos.push(Decoration.replace({ widget: new BulletWidget() }).range(node.from, node.to));
+          } else decos.push(dimMark.range(node.from, node.to));
+        } else if (name === 'TaskMarker') {
+          const checked = /x/i.test(doc.sliceString(node.from, node.to));
+          if (!isActive(node.from)) {
+            decos.push(Decoration.replace({ widget: new CheckboxWidget(checked) }).range(node.from, node.to));
+          }
+          const task = node.node.parent;
+          if (checked && task && task.to > node.to + 1) decos.push(Decoration.mark({ class: 'nx-task-done' }).range(node.to + 1, task.to));
+        }
+      },
+    });
+  }
+  return Decoration.set(decos, true);
+}
+
+function livePlugin(showActive: boolean) {
+  return ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+      constructor(view: EditorView) {
+        this.decorations = build(view, showActive);
+      }
+      update(u: ViewUpdate) {
+        if (u.docChanged || u.viewportChanged || u.selectionSet || u.focusChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) {
+          this.decorations = build(u.view, showActive);
+        }
+      }
+    },
+    { decorations: (v) => v.decorations }
+  );
+}
+
+/** Only web addresses open; everything else (`javascript:`, `file:`, ...) is inert. */
+export function webHref(address: string): string | null {
+  const text = /^[a-z][a-z0-9+.-]*:/i.test(address) ? address : /^[\w-]+(\.[\w-]+)+/.test(address) ? `https://${address}` : '';
+  try {
+    const url = new URL(text);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where this click leads: a link off the cursor's line on a plain click, any link with Ctrl/Cmd. */
+function clickedHref(e: MouseEvent, view: EditorView): string | null {
+  if (e.button !== 0 || e.shiftKey || e.altKey) return null;
+  const el = e.target instanceof Element ? e.target.closest('.nx-href') : null;
+  if (!el || (!el.matches('.nx-href--open') && !e.ctrlKey && !e.metaKey)) return null;
+  for (let node: SyntaxNode | null = syntaxTree(view.state).resolveInner(view.posAtDOM(el), 1); node; node = node.parent) {
+    const url = node.name === 'Autolink' ? node.getChild('URL') : node.name === 'URL' && node.parent?.name !== 'Link' ? node : linkUrl(node);
+    if (url) return webHref(view.state.sliceDoc(url.from, url.to).replace(/^<(.*)>$/, '$1'));
+  }
+  return null;
+}
+
+/** A link reads as a link until the cursor is on its line; there a plain click edits it. */
+const linkClicks = EditorView.domEventHandlers({
+  mousedown(e, view) {
+    if (!clickedHref(e, view)) return false;
+    e.preventDefault(); // the cursor stays put
+    return true;
+  },
+  click(e, view) {
+    const target = clickedHref(e, view);
+    if (!target) return false;
+    e.preventDefault();
+    window.open(target, '_blank', 'noopener,noreferrer');
+    return true;
+  },
+});
+
+/** Ctrl/Cmd+Enter: the checkbox of the cursor's line, for the keyboard. */
+function toggleTaskOnLine(view: EditorView): boolean {
+  const { from, to } = view.state.doc.lineAt(view.state.selection.main.head);
+  let marker = -1;
+  syntaxTree(view.state).iterate({
+    from,
+    to,
+    enter(node) {
+      if (node.name === 'TaskMarker' && node.from >= from) marker = node.from;
+    },
+  });
+  return marker >= 0 && toggleTask(view, marker);
+}
+
+/** Esc leaves the editor (so `/` reaches the search bar and Tab moves on); a selection collapses first. */
+function leaveEditor(view: EditorView): boolean {
+  const { ranges, main } = view.state.selection;
+  if (ranges.length > 1 || !main.empty) return false;
+  view.contentDOM.blur();
+  return true;
+}
+
+/* ---------- search hits (preview highlight + flash in the editor) ---------- */
+
+/** Every match of `query` in the text, marked with `cls`. */
+function hitMarks(doc: string, query: string, cls: string): DecorationSet {
+  const len = query.trim().length;
+  return Decoration.set(
+    findHits(doc, query)
+      .filter((at) => at + len <= doc.length)
+      .map((at) => Decoration.mark({ class: cls }).range(at, at + len))
+  );
+}
+
+/** Marks the matches of a query for a moment; null ends it. */
+export const setFlash = StateEffect.define<string | null>();
+/** The length of the `nx-flash` animation. */
+export const FLASH_MS = 1800;
+
+const flash = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(marks, tr) {
+    let next = marks.map(tr.changes);
+    for (const effect of tr.effects) {
+      if (effect.is(setFlash)) next = effect.value ? hitMarks(tr.newDoc.toString(), effect.value, 'nx-flash') : Decoration.none;
+    }
+    return next;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+/* ---------- changes from outside ---------- */
+
+/** Marks a change that is not the user's own typing here (a pull, an undo, taking theirs). */
+const external = Annotation.define<boolean>();
+
+/** Brings the editor to `body` by replacing only what differs, so the cursor and the scroll position stay. */
+export function applyExternal(view: EditorView, body: string) {
+  const now = view.state.doc.toString();
+  const shorter = Math.min(now.length, body.length);
+  let start = 0;
+  while (start < shorter && now[start] === body[start]) start++;
+  let end = 0;
+  while (end < shorter - start && now[now.length - 1 - end] === body[body.length - 1 - end]) end++;
+  view.dispatch({
+    changes: { from: start, to: now.length - end, insert: body.slice(start, body.length - end) },
+    annotations: [external.of(true), Transaction.addToHistory.of(false)],
+  });
+}
+
+/* ---------- public builders ---------- */
+
+const theme = EditorView.theme({
+  '&': { backgroundColor: 'transparent' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-content': { caretColor: 'var(--text)', fontFamily: 'inherit' },
+  '.cm-scroller': { fontFamily: 'inherit', lineHeight: 'inherit' },
+});
+
+export function editorExtensions(opts: {
+  /** Called with the whole text on every change made in this editor. */
+  onChange: (body: string) => void;
+  onBlur: () => void;
+  label: string;
+  placeholder: string;
+}): Extension[] {
+  return [
+    history(),
+    drawSelection(),
+    EditorView.lineWrapping,
+    EditorView.contentAttributes.of({ 'aria-label': opts.label }),
+    indentUnit.of('    '),
+    EditorState.tabSize.of(4),
+    // Not markdown(): it bundles the HTML, CSS and JS languages.
+    markdownLanguage,
+    keymap.of([
+      { key: 'Mod-Enter', run: toggleTaskOnLine },
+      { key: 'Escape', run: leaveEditor },
+      ...markdownKeymap,
+      indentWithTab,
+      ...defaultKeymap,
+      ...historyKeymap,
+    ]),
+    syntaxHighlighting(highlight),
+    livePlugin(true),
+    linkClicks,
+    flash,
+    placeholder(opts.placeholder),
+    theme,
+    EditorView.domEventHandlers({ blur: () => opts.onBlur() }),
+    EditorView.updateListener.of((u) => {
+      if (u.transactions.some((tr) => tr.docChanged && !tr.annotation(external))) opts.onChange(u.state.doc.toString());
+    }),
+  ];
+}
+
+/** Read-only, for a search result: links and checkboxes are inert, the row takes the click. */
+export function previewExtensions(query: string): Extension[] {
+  return [
+    EditorView.lineWrapping,
+    EditorState.readOnly.of(true),
+    EditorView.editable.of(false),
+    markdownLanguage,
+    syntaxHighlighting(highlight),
+    livePlugin(false),
+    theme,
+    ...(query.trim() ? [EditorView.decorations.of((view) => hitMarks(view.state.doc.toString(), query, 'nx-hit'))] : []),
+  ];
+}
+
+/**
+ * Cursor before the first match, centered, and every match flashes. Without a
+ * match (a title hit, or no query) the cursor goes to the start.
+ */
+export function land(view: EditorView, query = '') {
+  const at = findHits(view.state.doc.toString(), query)[0];
+  view.dispatch({ effects: setFlash.of(null) }); // a flash still running starts over
+  if (at === undefined) view.dispatch({ selection: { anchor: 0 } });
+  else view.dispatch({ selection: { anchor: at }, effects: [setFlash.of(query), EditorView.scrollIntoView(at, { y: 'center' })] });
+}
+
+export { EditorView, EditorState };

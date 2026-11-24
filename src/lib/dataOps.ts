@@ -1,4 +1,4 @@
-import type { AppData, Course, CoursePatch, NewLink, Semester, Status, Task } from '../types';
+import type { AppData, Course, CoursePatch, NewLink, Note, NotePatch, Semester, Status, Task } from '../types';
 import { nextCourseColor, uid } from '../seed';
 import { bestCourse } from '../search/score';
 import type { ParsedTask } from './importParse';
@@ -137,6 +137,31 @@ export const updateLink = (d: AppData, id: string, patch: Partial<NewLink>): App
 
 export const removeLink = (d: AppData, id: string): AppData => ({ ...d, links: (d.links ?? []).filter((l) => l.id !== id) });
 
+// ---------- notes ----------
+
+export const addNote = (d: AppData, note: Note): AppData => ({ ...d, notes: [...(d.notes ?? []), note] });
+
+const mapNote = (d: AppData, id: string, fn: (n: Note) => Note): AppData => ({
+  ...d,
+  notes: (d.notes ?? []).map((n) => (n.id === id ? fn(n) : n)),
+});
+
+export const patchNote = (d: AppData, id: string, patch: NotePatch): AppData =>
+  mapNote(d, id, (n) => {
+    const next = { ...n, ...patch };
+    // Writing back the same text is not an edit: `updatedAt` stays.
+    return next.title === n.title && next.body === n.body && next.courseId === n.courseId ? n : { ...next, updatedAt: Date.now() };
+  });
+
+/** Into the Trash (not an edit: `updatedAt` stays). */
+export const trashNote = (d: AppData, id: string): AppData => mapNote(d, id, (n) => ({ ...n, trashedAt: Date.now() }));
+
+export const restoreNote = (d: AppData, id: string): AppData =>
+  mapNote(d, id, ({ trashedAt: _, ...n }) => n);
+
+/** For good: deletes permanently, empties the Trash, discards an empty note. */
+export const removeNotes = (d: AppData, ids: Set<string>): AppData => ({ ...d, notes: (d.notes ?? []).filter((n) => !ids.has(n.id)) });
+
 // ---------- semesters and courses ----------
 
 export const activateSemester = (d: AppData, id: string): AppData => ({ ...d, activeSemesterId: id });
@@ -151,14 +176,15 @@ export const renameSemester = (d: AppData, id: string, name: string): AppData =>
   semesters: d.semesters.map((s) => (s.id === id ? { ...s, name } : s)),
 });
 
-/** The semester with its courses, their tasks and its links. */
+/** The semester with its courses, their tasks, its links and its notes. */
 export const removeSemester = (d: AppData, id: string): AppData => {
   const courseIds = new Set(d.semesters.find((s) => s.id === id)?.courses.map((c) => c.id));
   return {
+    ...d,
     tasks: d.tasks.filter((t) => !courseIds.has(t.courseId)),
     semesters: d.semesters.filter((s) => s.id !== id),
     ...(d.links && { links: d.links.filter((l) => l.semesterId !== id) }),
-    activeSemesterId: d.activeSemesterId,
+    ...(d.notes && { notes: d.notes.filter((n) => n.semesterId !== id) }),
   };
 };
 
@@ -176,9 +202,10 @@ export const addCourse = (d: AppData, semesterId: string, name: string, moodleId
 export const updateCourse = (d: AppData, semesterId: string, courseId: string, patch: CoursePatch): AppData =>
   mapSemester(d, semesterId, (s) => ({ ...s, courses: s.courses.map((c) => (c.id === courseId ? { ...c, ...patch } : c)) }));
 
-/** The course and its tasks; its links survive, they just lose the association. */
+/** The course and its tasks; its links and notes survive, they just lose the association. */
 export const removeCourse = (d: AppData, semesterId: string, courseId: string): AppData => ({
   ...mapSemester(d, semesterId, (s) => ({ ...s, courses: s.courses.filter((c) => c.id !== courseId) })),
   tasks: d.tasks.filter((t) => t.courseId !== courseId),
   ...(d.links && { links: d.links.map((l) => (l.courseId === courseId ? { ...l, courseId: '' } : l)) }),
+  ...(d.notes && { notes: d.notes.map((n) => (n.courseId === courseId ? { ...n, courseId: '' } : n)) }),
 });

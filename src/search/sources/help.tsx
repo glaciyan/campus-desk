@@ -23,8 +23,8 @@ interface Topic {
 
 /** The topics in the UI language; their text is in i18n/messages/guide.ts. */
 const topics = (): Topic[] => {
-  const word = (id: 'task' | 'done' | 'move' | 'timer' | 'focus') => t(`help.word.${id}`);
-  const topic = (id: 'find' | 'commands' | 'add' | 'status' | 'move' | 'timer' | 'focus' | 'scope' | 'pills' | 'calc' | 'dates' | 'counts' | 'app' | 'keys', tokens?: Token[]): Topic => ({
+  const word = (id: 'task' | 'done' | 'move' | 'note' | 'notes' | 'timer' | 'focus') => t(`help.word.${id}`);
+  const topic = (id: 'find' | 'commands' | 'add' | 'status' | 'move' | 'note' | 'notes' | 'timer' | 'focus' | 'scope' | 'pills' | 'calc' | 'dates' | 'counts' | 'app' | 'keys', tokens?: Token[]): Topic => ({
     title: t(`help.${id}.title`),
     text: t(`help.${id}.text`),
     example: t(`help.${id}.example`),
@@ -38,6 +38,8 @@ const topics = (): Topic[] => {
     topic('add', [pill(commandPill('task', word('task'))), pill(textPill('title', t('help.sample.chapter'))), input('course', t('param.course'), 'db')]),
     topic('status', [pill(commandPill('done', word('done'))), input('task', t('param.task'), tutorial)]),
     topic('move', [pill(commandPill('move', word('move'))), input('task', t('param.task'), tutorial)]),
+    topic('note', [pill(commandPill('note', word('note'))), input('course', t('param.course'), t('help.note.sample'))]),
+    topic('notes', [pill(commandPill('notes', word('notes'))), input('text', t('param.noteText'), t('help.notes.sample'))]),
     topic('timer', [pill(commandPill('timer', word('timer'))), input('duration', t('param.duration'), '25')]),
     topic('focus', [pill(commandPill('focus', word('focus'))), input('task', t('param.task'), tutorial)]),
     topic('scope'),

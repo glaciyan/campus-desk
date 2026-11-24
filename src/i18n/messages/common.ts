@@ -15,6 +15,7 @@ export default defineMessages(
 
     'count.tasks': { one: '{count} task', other: '{count} tasks' },
     'count.courses': { one: '{count} course', other: '{count} courses' },
+    'count.notes': { one: '{count} note', other: '{count} notes' },
     'count.days': { one: '{count} day', other: '{count} days' },
     'count.daysAgo': { one: '{count} day ago', other: '{count} days ago' },
 
@@ -46,6 +47,7 @@ export default defineMessages(
 
     'count.tasks': { one: '{count} Aufgabe', other: '{count} Aufgaben' },
     'count.courses': { one: '{count} Kurs', other: '{count} Kurse' },
+    'count.notes': { one: '{count} Notiz', other: '{count} Notizen' },
     'count.days': { one: '{count} Tag', other: '{count} Tage' },
     'count.daysAgo': { one: 'vor {count} Tag', other: 'vor {count} Tagen' },
 

@@ -47,6 +47,7 @@ src/
     VaultGate.tsx    sign-in / sign-up
     Select/DatePicker/ColorPicker/VolumeSlider/Switch   custom controls
     Modal IconButton HoldButton Field Popover Dot CoursePill   shared parts
+    notes/           NotesView, NoteEditor, NotePreview, liveMarkdown (CodeMirror, lazy)
     Markdown.tsx     inline markdown (React nodes only)
     Icons.tsx        inline SVG icons (add to PATHS)
   search/            index.ts (SOURCES, useSearch, pinned course, ghosts), types.ts,
@@ -68,6 +69,7 @@ src/
     remote.ts        /api client (401/409/offline errors)
     sync.ts          id-keyed diff/apply/overlap, history descriptions
     tasks.ts subtasks.ts   createTask() defaults; subtask helpers
+    notes.ts saveBeat.ts   createNote(), labels, findHits; flush requests
     dateParse.ts dates.ts duration.ts sort.ts
     importParse.ts exportTasks.ts importPrompt.ts
     links.ts mensa.ts chime.ts confetti.ts debug.ts text.ts cx.ts storage.ts
@@ -76,7 +78,7 @@ src/
 shared/              protocol.ts (wire format for browser AND worker), mensa.ts
 worker/              index.ts (router, CSRF), http.ts, auth.ts, vault.ts,
                      mensa.ts (24 h D1-cached feed per canteen), ratelimit.ts, migrations/
-docs/                design notes (timetable.md planned, backlog.md shipped);
+docs/                design notes (timetable.md planned; backlog.md, notes.md shipped);
                      agents/ (area guides below, skill config)
 ```
 
@@ -129,6 +131,11 @@ Read the guide before changing its area:
   `openSearchWith` (`search/prefill.ts`) with a status or a date pill.
   Subtasks (`Task.subtasks`, absent when empty: `withSubtasks`) stay
   open-then-done via `lib/subtasks.ts`; finishing them never changes status.
+- **Notes** (`docs/notes.md`). `AppData.notes` has no synced order (lists sort
+  by time). Build with `createNote()`. Body typing pushes on a slow beat (3 s
+  idle, 30 s at most; local cache sooner), everything else on 600 ms;
+  `requestFlush()` when a note is left. CodeMirror (ADR 0001) stays out of the
+  main chunk: import `liveMarkdown` only from lazy modules.
 - **Statuses.** Empty `courseId` = no course. `old` is Old (no deadline
   highlight, column collapsed). `backlog` is the Backlog: an open task off the
   board's main columns (compact column left of To do, one-line cards, keeps

@@ -130,23 +130,25 @@ sheet, and open the full **Search guide** from there.
 
 | Type                                   | Result                                                        |
 | -------------------------------------- | ------------------------------------------------------------- |
-| any words                              | app commands, links, Moodle courses, courses, tasks (fuzzy, any order) |
+| any words                              | app commands, links, Moodle courses, courses, tasks, notes by title (fuzzy, any order) |
 | `mensa [day] [diet] [text]`            | dishes of the chosen canteen, e.g. `mensa fri vegan curry`    |
 | `giessberg`, `htwg`                    | switch the canteen and open the Mensa view                    |
 | `task Title ⇥ course ⇥ date`           | creates a To do task: `task Read ch 5` Tab `db` Tab `fri` (a column's "Add task" opens it for that column, a calendar day's with its date) |
 | `done` / `doing` / `reopen` + task     | changes the status of the best matching task                  |
 | `backlog` / `later` + task, `pull` + task | moves a task to the Backlog, or from it back to To do      |
 | `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
+| `note` + course ⇥ title                | creates a note, both optional: `note` + Enter (blank), `note Lecture 3`, `note @databases Lecture 3` |
+| `notes` + text                         | searches note titles and text, previewing the match; `notes` + Enter opens the Notes view |
 | `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
 | `focus` / `pomodoro` + task ⇥ work ⇥ pause | pomodoro on a task, cycling work and pause (25 and 5 min default); mark it done from the island |
-| `@course`                              | pins a course: results and new tasks are limited to it        |
+| `@course`                              | pins a course: results and new tasks and notes are limited to it        |
 | `calendar`, `dark`, `lock`, … | app commands (German: `kalender`, `dunkel`, `sperren`, …)      |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
 | `overdue`, `today`, `this week`, `done` | task counts, with the matching tasks listed                  |
 
 Every command also has German words: `aufgabe`, `erledigt` / `fertig`,
 `starten` / `anfangen`, `öffnen` / `holen`, `später`, `verschieben` / `verlegen`,
-`timer` / `wecker`, `fokus`; the count words `überfällig`, `heute`, `woche`,
+`notiz`, `notizen`, `timer` / `wecker`, `fokus`; the count words `überfällig`, `heute`, `woche`,
 `offen`, `läuft`, `erledigt`, `archiv`; and date math such as `tage bis 24.12.`
 or `in 3 wochen`.
 

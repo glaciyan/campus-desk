@@ -1,5 +1,6 @@
 import { lazy, Suspense, useLayoutEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import type { AppData, Course, CoursePatch, NewLink, Status, Task, View } from '../types';
+import { flushSync } from 'react-dom';
+import type { AppData, Course, CoursePatch, NewLink, Note, NotePatch, Status, Task, View } from '../types';
 import * as ops from '../lib/dataOps';
 import { fireConfettiAtCard } from '../lib/confetti';
 import { setMensaChoice } from '../lib/mensa';
@@ -12,6 +13,7 @@ import TopBar from './TopBar';
 // open is instant. Shared pieces (Select, DatePicker, ...) stay in the main
 // chunk because SearchBar uses them too.
 const CalendarView = lazy(() => import('./CalendarView'));
+const NotesView = lazy(() => import('./notes/NotesView'));
 const MensaView = lazy(() => import('./MensaView'));
 const SettingsDialog = lazy(() => import('./SettingsDialog'));
 const SecurityDialog = lazy(() => import('./SecurityDialog'));
@@ -24,6 +26,8 @@ import SearchBar from './SearchBar';
 import DeleteReasonDialog from './DeleteReasonDialog';
 import TaskSheet from './TaskSheet';
 import { createTask } from '../lib/tasks';
+import { createNote, isEmptyNote, noteLabel } from '../lib/notes';
+import type { OpenNote } from './notes/NoteEditor';
 import { openSearchWith } from '../search/prefill';
 import { commandPill, datePill, pill } from '../search/tokens';
 import type { SearchActions } from '../search';
@@ -48,7 +52,7 @@ import {
   type SyncState,
   type UndoNotice,
 } from '../jobs';
-import { applyDelta, diffAppData } from '../lib/sync';
+import { applyUndo, diffAppData } from '../lib/sync';
 import { inDays } from '../lib/dateParse';
 import { wakeAudio } from '../lib/chime';
 import { locale, t } from '../i18n';
@@ -56,6 +60,7 @@ import { locale, t } from '../i18n';
 const VIEW_LABELS: Record<View, () => string> = {
   kanban: () => t('view.kanban'),
   calendar: () => t('view.calendar'),
+  notes: () => t('view.notes'),
   mensa: () => t('view.mensa'),
 };
 
@@ -140,19 +145,20 @@ export default function Workspace({
 
   /**
    * A destructive change: applied at once (no "are you sure"), then the island
-   * shows what was done with an Undo button. Undo applies the reverse delta
-   * (lib/sync.ts), so only what this change touched comes back and edits made
-   * in the meantime stay.
+   * shows what was done with an Undo button. Undo takes back only what this
+   * change touched (lib/sync.ts), so edits made in the meantime stay; `undo`
+   * replaces it where later steps can make that wrong.
    */
-  const undoable = (fn: (d: AppData) => AppData, notice: Omit<UndoNotice, 'undo'>) => {
-    const revert = diffAppData(fn(data), data);
-    if (!revert) return;
+  const undoable = (fn: (d: AppData) => AppData, notice: Omit<UndoNotice, 'undo'>, undo?: (d: AppData) => AppData) => {
+    const after = fn(data);
+    if (!diffAppData(after, data)) return;
     update(fn);
-    notifyUndo({ ...notice, undo: () => update((d) => applyDelta(d, revert)) });
+    notifyUndo({ ...notice, undo: () => update(undo ?? ((d) => applyUndo(d, data, after))) });
   };
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [view, setView] = useState<View>('kanban');
+  const [view, showView] = useState<View>('kanban');
+  const [openedNote, setOpenedNote] = useState<OpenNote | null>(null);
   const [mensaDate, setMensaDate] = useState<string | null>(null);
   // The task open in the sheet, by id, so the sheet always shows the live task.
   const [sheetTaskId, setSheetTaskId] = useState<string | null>(null);
@@ -189,6 +195,51 @@ export default function Workspace({
 
   const links = useMemo(() => data.links ?? [], [data.links]);
 
+  const semesterNotes = useMemo(() => (data.notes ?? []).filter((n) => n.semesterId === activeSemester?.id), [data.notes, activeSemester]);
+  const searchNotes = useMemo(() => semesterNotes.filter((n) => n.trashedAt === undefined), [semesterNotes]);
+
+  // --- leaving a note ---
+  // From the actions that leave it, not from an effect: StrictMode runs effects twice, which would
+  // discard a note that was just created.
+
+  /** The open note with nothing in it, or undefined. */
+  const emptyNote = () => {
+    const note = (data.notes ?? []).find((n) => n.id === openedNote?.id);
+    return note && note.trashedAt === undefined && isEmptyNote(note) ? note : undefined;
+  };
+
+  /** A note left without a title or text is discarded, silently. */
+  const discardEmptyNote = () => {
+    const empty = emptyNote();
+    if (!empty) return;
+    update((d) => {
+      const now = (d.notes ?? []).find((n) => n.id === empty.id);
+      return now && isEmptyNote(now) ? ops.removeNotes(d, new Set([now.id])) : d;
+    });
+  };
+
+  const showNote = (next: OpenNote | null) => {
+    if (next?.id !== openedNote?.id) discardEmptyNote();
+    setOpenedNote(next);
+  };
+
+  /** Switches the view. The open note stays open behind the others, unless it is empty. */
+  const setView = (next: View) => {
+    if (view === 'notes' && next !== 'notes' && openedNote) {
+      // Coming back opens it at the start; only a fresh request jumps to a match.
+      showNote(emptyNote() ? null : { id: openedNote.id });
+    }
+    showView(next);
+  };
+
+  /** Locking and signing out leave the note too; committed first, so the save before them has it. */
+  const leavingNote = (then: () => void) => () => {
+    if (emptyNote()) flushSync(() => showNote(null));
+    then();
+  };
+  const lock = leavingNote(account.onLock);
+  const signOut = leavingNote(account.onSignOut);
+
   // --- task operations ---
 
   /** "Add task" in a column or on a calendar day: the search bar's `task`, preset to that column or day. */
@@ -205,6 +256,31 @@ export default function Workspace({
     notifyTaskCreated(task, courseById.get(task.courseId) ?? null, openTask);
   };
 
+  // --- note operations ---
+
+  /** "New note" in the Notes view: the search bar's `note`. */
+  const openNewNote = () => openSearchWith({ tokens: [pill(commandPill('note', 'note'))] });
+
+  const openNote = (id: string, find?: string) => {
+    showNote({ id, find });
+    showView('notes');
+  };
+
+  const updateNote = (id: string, patch: NotePatch) => update((d) => ops.patchNote(d, id, patch));
+
+  const trashNote = (note: Note) => {
+    // An empty one has nothing to keep.
+    if (isEmptyNote(note)) return showNote(null);
+    setOpenedNote(null);
+    // Undo is a restore, so it can't bring back a note deleted for good or edited since.
+    undoable((d) => ops.trashNote(d, note.id), { heading: t('notes.trashed'), message: noteLabel(note) }, (d) => ops.restoreNote(d, note.id));
+  };
+
+  const restoreNote = (id: string) => update((d) => ops.restoreNote(d, id));
+
+  // No Undo: holding the button is the confirmation.
+  const deleteNotes = (ids: string[]) => update((d) => ops.removeNotes(d, new Set(ids)));
+
   const searchActions: SearchActions = {
     openTask,
     createTask: createQuickTask,
@@ -213,9 +289,17 @@ export default function Workspace({
       if (task) saveTask({ ...task, ...patch });
     },
     setView,
+    createNote: (fields) => {
+      if (!activeSemester) return;
+      const note = createNote({ ...fields, semesterId: activeSemester.id });
+      showNote({ id: note.id });
+      update((d) => ops.addNote(d, note));
+      showView('notes');
+    },
+    openNote,
     toggleTheme: onToggleTheme,
     openGuide: () => setGuideOpen(true),
-    lock: account.onLock,
+    lock,
     openMensa: (date, mensa) => {
       if (mensa) setMensaChoice(mensa);
       setMensaDate(date);
@@ -371,7 +455,10 @@ export default function Workspace({
 
   // --- semester / course operations ---
 
-  const activateSemester = (id: string) => update((d) => ops.activateSemester(d, id));
+  const activateSemester = (id: string) => {
+    if (id !== data.activeSemesterId) showNote(null);
+    update((d) => ops.activateSemester(d, id));
+  };
 
   const addSemester = (name: string) => update((d) => ops.addSemester(d, name));
 
@@ -382,9 +469,11 @@ export default function Workspace({
     if (!semester || data.semesters.length <= 1 || id === data.activeSemesterId) return;
     const courseIds = new Set(semester.courses.map((c) => c.id));
     const affected = data.tasks.filter((t) => courseIds.has(t.courseId)).length;
+    const notes = (data.notes ?? []).filter((n) => n.semesterId === id).length;
+    const contents = { courses: t('count.courses', { count: semester.courses.length }), tasks: t('count.tasks', { count: affected }) };
     undoable((d) => ops.removeSemester(d, id), {
       heading: t('workspace.deletedSemester', { name: semester.name }),
-      message: t('workspace.semesterContents', { courses: t('count.courses', { count: semester.courses.length }), tasks: t('count.tasks', { count: affected }) }),
+      message: notes ? t('workspace.semesterContentsNotes', { ...contents, notes: t('count.notes', { count: notes }) }) : t('workspace.semesterContents', contents),
     });
   };
 
@@ -397,9 +486,18 @@ export default function Workspace({
     const course = data.semesters.find((s) => s.id === semesterId)?.courses.find((c) => c.id === courseId);
     if (!course) return;
     const affected = data.tasks.filter((t) => t.courseId === courseId).length;
+    const notes = (data.notes ?? []).filter((n) => n.courseId === courseId && !n.trashedAt).length;
+    const tasks = t('count.tasks', { count: affected });
+    const kept = t('count.notes', { count: notes });
     undoable((d) => ops.removeCourse(d, semesterId, courseId), {
       heading: t('workspace.deletedCourse', { name: course.name }),
-      message: affected ? t('workspace.courseTasks', { tasks: t('count.tasks', { count: affected }) }) : t('workspace.courseNoTasks'),
+      message: affected
+        ? notes
+          ? t('workspace.courseTasksNotes', { tasks, notes: kept })
+          : t('workspace.courseTasks', { tasks })
+        : notes
+          ? t('workspace.courseNotes', { notes: kept })
+          : t('workspace.courseNoTasks'),
     });
   };
 
@@ -429,6 +527,7 @@ export default function Workspace({
                 semesters={data.semesters}
                 activeSemesterId={data.activeSemesterId}
                 tasks={semesterTasks}
+                notes={searchNotes}
                 courseById={courseById}
                 actions={searchActions}
                 app={{ view, theme }}
@@ -449,6 +548,20 @@ export default function Workspace({
                 onPull={pullTask}
                 columnActions={columnActions}
               />
+            ) : view === 'notes' ? (
+              <Suspense fallback={null}>
+                <NotesView
+                  notes={semesterNotes}
+                  courses={activeSemesterCourses}
+                  open={openedNote}
+                  onOpen={openNote}
+                  onNew={openNewNote}
+                  onChange={updateNote}
+                  onTrash={trashNote}
+                  onRestore={restoreNote}
+                  onDelete={deleteNotes}
+                />
+              </Suspense>
             ) : view === 'mensa' ? (
               <Suspense fallback={null}>
                 <MensaView selected={mensaDate} onSelect={setMensaDate} />
@@ -505,7 +618,7 @@ export default function Workspace({
             taskCountByCourse={taskCountByCourse}
             theme={theme}
             onToggleTheme={onToggleTheme}
-            onLock={account.onLock}
+            onLock={lock}
             courses={activeSemesterCourses}
             onImportTasks={importTasks}
             onExport={() => downloadTasks(data)}
@@ -526,7 +639,7 @@ export default function Workspace({
 
         {securityOpen && (
           <Suspense fallback={null}>
-            <SecurityDialog account={account} onClose={() => setSecurityOpen(false)} />
+            <SecurityDialog account={{ ...account, onLock: lock, onSignOut: signOut }} onClose={() => setSecurityOpen(false)} />
           </Suspense>
         )}
 

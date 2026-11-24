@@ -58,6 +58,7 @@ const canteen = (id: MensaId, label: string, words: string): Command => ({
 const COMMANDS: Command[] = [
   view('kanban', () => t('app.showKanban'), 'kanban', 'kanban board columns tafel spalten'),
   view('calendar', () => t('app.showView', { view: t('view.calendar') }), 'calendar-view', 'calendar month kalender monat'),
+  view('notes', () => t('app.showView', { view: t('view.notes') }), 'note', 'notes notizen'),
   view('mensa', () => t('app.showView', { view: t('view.mensa') }), 'mensa', 'mensa canteen menu speiseplan kantine'),
   ...MENSAS.map((m) => canteen(m.id, m.label, m.id === 'giessberg' ? 'giessberg gießberg uni' : 'htwg konstanz')),
   {

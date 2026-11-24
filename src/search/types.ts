@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { IconName } from '../components/Icons';
 import type { MensaId } from '../../shared/mensa';
-import type { Course, Link, Semester, Status, Task, View } from '../types';
+import type { Course, Link, Note, Semester, Status, Task, View } from '../types';
 import type { Token } from './tokens';
 
 /**
@@ -56,6 +56,10 @@ export interface SearchActions {
   /** Patches one task (status, deadline, …); celebrates when it becomes done. */
   updateTask: (id: string, patch: Partial<Omit<Task, 'id'>>) => void;
   setView: (view: View) => void;
+  /** Creates a note in the active semester and opens it, cursor in the body. */
+  createNote: (note: Pick<Note, 'title' | 'courseId'>) => void;
+  /** Opens a note in the Notes view; with `find`, the cursor lands before the first match and all matches flash. */
+  openNote: (id: string, find?: string) => void;
   toggleTheme: () => void;
   openGuide: () => void;
   lock: () => void;
@@ -80,7 +84,7 @@ export interface SearchContext {
   words: string[];
   /**
    * A course pill at the very start scopes the query. While set, useSearch
-   * already narrows `tasks`, `links` and `semesters` to it, so sources need no
+   * already narrows `tasks`, `notes`, `links` and `semesters` to it, so sources need no
    * scope logic; commands that create things use it as the default course.
    */
   scope: Course | null;
@@ -93,6 +97,8 @@ export interface SearchContext {
   courses: Course[];
   /** Tasks of the active semester (plus course-less ones). */
   tasks: Task[];
+  /** The active semester's notes outside the Trash. */
+  notes: Note[];
   courseById: Map<string, Course>;
   actions: SearchActions;
   app: SearchAppState;
@@ -115,6 +121,8 @@ export interface SearchSource<Data = undefined> {
   search: (ctx: SearchContext, data: Data) => SearchItem[];
   /** Hide this source while a course scope is set (it has nothing course-specific to offer). */
   hideWhenScoped?: boolean;
+  /** Puts the group above all others for this query (a fully typed command that Enter runs). */
+  leads?: (ctx: SearchContext) => boolean;
   /** A quick answer shown inline after the query (e.g. a calculation result). */
   answer?: (ctx: SearchContext) => string | null;
 }
@@ -170,6 +178,8 @@ export interface Command {
   icon: IconName;
   /** In slot order. */
   params: Param[];
+  /** Enter on the bare, fully typed word runs it at once, with nothing filled in (Tab or a click still makes the pill). */
+  runsBare?: boolean;
   /** `at` is the index of the command pill in `ctx.tokens`. */
   run: (ctx: SearchContext, at: number) => CommandResult;
 }

@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import { seed } from '../seed';
 import { EMPTY_HEAD, type ChainHead } from '../../shared/protocol';
 import { openEntry, openLocal, sealEntry, sealLocal, type VaultKeys } from './crypto';
-import { loadState, saveState, type LocalAccount } from './vault';
+import { loadAccount, loadState, saveState, type LocalAccount } from './vault';
 import {
   fetchHistory,
   fetchRemoteState,
@@ -22,11 +22,13 @@ import {
   describeDelta,
   describeSnapshot,
   diffAppData,
+  isNoteTyping,
   overlaps,
   summarizeDelta,
   type VaultDelta,
 } from './sync';
 import { syncDebug } from './debug';
+import { onFlushRequest } from './saveBeat';
 import type { ConflictInfo, HistoryRow } from '../components/Workspace';
 import type { SyncState } from '../jobs';
 
@@ -39,6 +41,13 @@ const SNAPSHOT_DELTA_LIMIT = 100;
 const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** Autosave waits this long after the last edit. */
 const AUTOSAVE_DEBOUNCE_MS = 600;
+/** Typing in a note is pushed this long after the last edit (each push carries the whole note). */
+const NOTE_DEBOUNCE_MS = 3000;
+/** Edits that never pause: the local cache and the server still get them this often. */
+const LOCAL_MAX_WAIT_MS = 2000;
+const PUSH_MAX_WAIT_MS = 30_000;
+/** Browsers refuse keepalive requests with a body over 64 KiB; larger saves go as normal ones. */
+const KEEPALIVE_MAX_CHARS = 60_000;
 /** While pushes fail (sync status in the island), retry this often. */
 const SYNC_RETRY_MS = 30_000;
 /**
@@ -81,6 +90,16 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
   const dataRef = useRef<AppData | null>(null);
   const dirtyRef = useRef(false);
   const savingRef = useRef(false);
+  /** The running save, and the one that follows it when edits were made meanwhile. */
+  const runningRef = useRef<Promise<void> | null>(null);
+  const queuedRef = useRef<{ done: Promise<void>; keepalive: boolean; forceSnapshot: boolean } | null>(null);
+  /** Counts vault closings, so a save that outlives its session leaves the next one alone. */
+  const epochRef = useRef(0);
+  /** Order of local cache writes: sealing is async, an older state must not land last. */
+  const persistRef = useRef({ started: 0, written: 0 });
+  /** When the oldest edit missing from the local cache / from a push was made (0 = none). */
+  const unstoredSinceRef = useRef(0);
+  const unpushedSinceRef = useRef(0);
   const pullingRef = useRef(false);
   /** When we last saw the server's head (pull or accepted push); see PULL_MIN_INTERVAL_MS. */
   const lastPullRef = useRef(0);
@@ -90,13 +109,13 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
   expiredRef.current = onSessionExpired;
   const expireSession = useCallback(() => expiredRef.current(), []);
 
-  dataRef.current = data;
-
   const setConflict = useCallback((value: ConflictInfo | null) => {
     conflictRef.current = value;
     setConflictState(value);
   }, []);
 
+  // `dataRef` is the truth and is set with every state change, not on render,
+  // so a save asked for right after an edit includes it.
   const showState = useCallback((state: AppData | null) => {
     dataRef.current = state;
     setData(state);
@@ -110,16 +129,24 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
     const { account, keys } = session;
     const base = baseRef.current;
     const current = dataRef.current;
-    saveState(account.userId, {
-      head: headRef.current,
-      latestSnapshot: latestSnapshotRef.current,
-      base: base ? await sealLocal(keys, account.userId, base) : null,
-      current: current && current !== base ? await sealLocal(keys, account.userId, current) : null,
-    });
+    const head = headRef.current;
+    const latestSnapshot = latestSnapshotRef.current;
+    const order = ++persistRef.current.started;
+    unstoredSinceRef.current = 0;
+    const sealedBase = base ? await sealLocal(keys, account.userId, base) : null;
+    const sealedCurrent = current && current !== base ? await sealLocal(keys, account.userId, current) : null;
+    // A newer state was stored meanwhile, or the account was removed from this device.
+    if (order < persistRef.current.written || !loadAccount(account.username)) return;
+    persistRef.current.written = order;
+    saveState(account.userId, { head, latestSnapshot, base: sealedBase, current: sealedCurrent });
   }, []);
 
   /** Closes the vault in this tab. */
   const closeVault = useCallback(() => {
+    // Edits the autosave had not reached yet (it reads the state before its first await).
+    if (dirtyRef.current && dataRef.current) void persistLocal();
+    epochRef.current++;
+    queuedRef.current = null;
     sessionRef.current = null;
     baseRef.current = null;
     headRef.current = EMPTY_HEAD;
@@ -127,7 +154,7 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
     dirtyRef.current = false;
     showState(null);
     setConflict(null);
-  }, [showState, setConflict]);
+  }, [persistLocal, showState, setConflict]);
 
   const adoptState = useCallback(
     async (state: AppData, head: ChainHead) => {
@@ -228,7 +255,14 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
       const opened = await verifyRemote(remote);
       if (!opened) return;
       const theirs = opened.state;
-      const mine = diffAppData(base, localState);
+      // Edits made while we asked the server count too.
+      const local = dataRef.current ?? localState;
+      // The server already has exactly this (our own push whose answer was lost).
+      if (!diffAppData(theirs, local)) {
+        await adoptState(theirs, opened.head);
+        return;
+      }
+      const mine = diffAppData(base, local);
       const server = diffAppData(base, theirs);
       if (overlaps(mine, server ? [server] : [])) {
         syncDebug(
@@ -250,17 +284,19 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
       showState(merged);
       await persistLocal();
     },
-    [expireSession, verifyRemote, setConflict, showState, persistLocal]
+    [expireSession, verifyRemote, adoptState, setConflict, showState, persistLocal]
   );
 
   // Encrypt, sign and push what changed since the synced base: a delta, or a
   // full snapshot on the first save, on compaction, or when forced.
-  const runSave = useCallback(
-    async (keepalive = false, forceSnapshot = false) => {
+  const saveNow = useCallback(
+    async (keepalive: boolean, forceSnapshot: boolean) => {
       const session = sessionRef.current;
       const current = dataRef.current;
-      if (!session || !current || savingRef.current) return;
+      if (!session || !current) return;
+      const epoch = epochRef.current;
       savingRef.current = true;
+      unpushedSinceRef.current = 0;
       try {
         if (!remoteEnabled) {
           baseRef.current = current;
@@ -269,6 +305,7 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
           return;
         }
         await persistLocal();
+        if (epoch !== epochRef.current) return;
         // While the banner is up the user has to choose first.
         if (conflictRef.current && !forceSnapshot) return;
 
@@ -303,16 +340,19 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
         );
         const pushed = current;
         try {
-          const newHead = await pushEntry(entry, keepalive);
+          const newHead = await pushEntry(entry, keepalive && entry.ciphertext.length < KEEPALIVE_MAX_CHARS);
+          if (epoch !== epochRef.current) return; // locked meanwhile; the next unlock pulls this entry
           lastPullRef.current = Date.now();
           headRef.current = newHead;
           if (snapshot) latestSnapshotRef.current = { seq: newHead.seq, createdAt: Date.now() };
           baseRef.current = pushed;
           dirtyRef.current = dataRef.current !== pushed;
+          if (!dirtyRef.current) unpushedSinceRef.current = 0;
           setConflict(null);
           setSyncTrouble(null);
           await persistLocal();
         } catch (err) {
+          if (epoch !== epochRef.current) return;
           if (err instanceof SyncConflictError) await resolveConflict(pushed, err.remote);
           else if (err instanceof SessionExpiredError) expireSession();
           else {
@@ -330,16 +370,86 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
     [remoteEnabled, persistLocal, resolveConflict, expireSession, setConflict]
   );
 
+  /** Saves now, or right after the save that is already running. */
+  const runSave = useCallback(
+    (keepalive = false, forceSnapshot = false): Promise<void> => {
+      const start = (k: boolean, f: boolean) => {
+        const run = saveNow(k, f).finally(() => {
+          if (runningRef.current === run) runningRef.current = null;
+        });
+        runningRef.current = run;
+        return run;
+      };
+      if (!runningRef.current) return start(keepalive, forceSnapshot);
+      if (queuedRef.current) {
+        queuedRef.current.keepalive ||= keepalive;
+        queuedRef.current.forceSnapshot ||= forceSnapshot;
+        return queuedRef.current.done;
+      }
+      const queued = { done: Promise.resolve(), keepalive, forceSnapshot };
+      queued.done = runningRef.current.then(() => {
+        if (queuedRef.current !== queued) return; // the vault was closed
+        queuedRef.current = null;
+        return start(queued.keepalive, queued.forceSnapshot);
+      });
+      queuedRef.current = queued;
+      return queued.done;
+    },
+    [saveNow]
+  );
+
   // Autosave, debounced and paused while dragging a card: rapid intermediate
   // states (live cross-column preview, per-keystroke renames) collapse into a
-  // single write once things settle.
+  // single write once things settle. Typing in a note is stored locally on this
+  // beat and pushed on a slower one; edits without a pause do not wait forever.
   useEffect(() => {
     if (dragging) return;
-    const timer = setTimeout(() => {
-      void runSave();
-    }, AUTOSAVE_DEBOUNCE_MS);
+    const edited = Date.now();
+    unstoredSinceRef.current ||= edited;
+    unpushedSinceRef.current = dirtyRef.current ? unpushedSinceRef.current || edited : 0;
+    let timer = 0;
+    const push = () => {
+      if (dirtyRef.current) void runSave();
+    };
+    const beat = () => {
+      const idle = Date.now() - edited >= AUTOSAVE_DEBOUNCE_MS;
+      const base = baseRef.current;
+      const current = dataRef.current;
+      const left = (unpushedSinceRef.current || edited) + PUSH_MAX_WAIT_MS - Date.now();
+      const delta = remoteEnabled && left > 0 && base && current ? diffAppData(base, current) : null;
+      const typing = base !== null && delta !== null && isNoteTyping(base, delta);
+      if (left <= 0 || (idle && !typing)) {
+        void runSave();
+        return;
+      }
+      void persistLocal();
+      const debounce = typing ? NOTE_DEBOUNCE_MS : AUTOSAVE_DEBOUNCE_MS;
+      timer = window.setTimeout(push, Math.max(0, Math.min(edited + debounce - Date.now(), left)));
+    };
+    const storeIn = unstoredSinceRef.current + LOCAL_MAX_WAIT_MS - edited;
+    timer = window.setTimeout(beat, Math.max(0, Math.min(AUTOSAVE_DEBOUNCE_MS, storeIn)));
     return () => clearTimeout(timer);
-  }, [data, dragging, runSave]);
+  }, [data, dragging, remoteEnabled, runSave, persistLocal]);
+
+  // Saves pending edits at once when a note is left, and when the tab is hidden
+  // or closed (the request then outlives the page).
+  useEffect(() => {
+    const flush = (keepalive: boolean) => {
+      if (dirtyRef.current && !dragging) void runSave(keepalive);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush(true);
+    };
+    const onPageHide = () => flush(true);
+    const stopListening = onFlushRequest(() => flush(false));
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      stopListening();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [dragging, runSave]);
 
   // While a push is failing: retry when the connection comes back, and every 30 s.
   useEffect(() => {
@@ -369,16 +479,13 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
     await adoptState(current.theirs, current.head);
   }, [adoptState]);
 
-  // Pull-on-focus: when the tab becomes visible, flush pending local edits and
+  // Pull-on-focus: when the tab becomes visible, push pending local edits and
   // pull only what changed on the server. Disjoint remote deltas merge right
   // in; diverging edits surface the conflict banner instead of clobbering.
   useEffect(() => {
     if (!remoteEnabled) return;
     const resync = async () => {
-      if (document.visibilityState === 'hidden') {
-        if (dirtyRef.current) void runSave(true);
-        return;
-      }
+      if (document.visibilityState === 'hidden') return;
       // Returning to the tab fires both visibilitychange and focus.
       if (pullingRef.current || Date.now() - lastPullRef.current < PULL_MIN_INTERVAL_MS) return;
       pullingRef.current = true;
@@ -393,14 +500,17 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
       if (conflictRef.current) return;
       if (dirtyRef.current) await runSave();
       if (savingRef.current || !sessionRef.current) return;
+      const asked = headRef.current;
       let remote: RemoteState | null;
       try {
-        remote = await fetchRemoteState(headRef.current.seq);
+        remote = await fetchRemoteState(asked.seq);
         lastPullRef.current = Date.now();
       } catch (err) {
         if (err instanceof SessionExpiredError) expireSession();
         return;
       }
+      // A save moved on while we asked: this answer is outdated (a 409 tells us what is missing).
+      if (savingRef.current || headRef.current !== asked) return;
       if (!remote) {
         if (headRef.current.seq > 0) {
           setConflict({ reason: 'rollback', head: EMPTY_HEAD, theirs: null });
@@ -414,7 +524,10 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
         return;
       }
       const opened = await verifyRemote(remote);
-      if (opened) await adoptState(opened.state, opened.head);
+      if (!opened || savingRef.current || headRef.current !== asked || !sessionRef.current) return;
+      // Typed while the answer was verified.
+      if (dirtyRef.current && dataRef.current) await resolveConflict(dataRef.current, remote);
+      else await adoptState(opened.state, opened.head);
     };
     document.addEventListener('visibilitychange', resync);
     window.addEventListener('focus', resync);
@@ -564,8 +677,10 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
 
   /** Like `setData`, and marks the vault as having edits the server has not taken. */
   const editData: Dispatch<SetStateAction<AppData | null>> = (updater) => {
+    const next = typeof updater === 'function' ? updater(dataRef.current) : updater;
+    if (next === dataRef.current) return;
     dirtyRef.current = true;
-    setData(updater);
+    showState(next);
   };
 
   return {

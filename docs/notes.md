@@ -1,6 +1,6 @@
 # Notes
 
-Status: planned. Decisions made 2026-11-24.
+Status: shipped. Decisions made 2026-11-24.
 
 Today, notes live in Notepad and get pasted into a task titled "notes" (course
 set, no deadline). Notes become their own thing: written quickly from the
@@ -48,6 +48,8 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
 - Trash: one click sets `trashedAt` and offers undo (island). In the Trash:
   restore, delete permanently (`HoldButton`), Empty trash (`HoldButton`).
   Nothing expires.
+- Undo of a deleted course or semester keeps later typing and never brings
+  back a note deleted for good since (`applyUndo`).
 - `removeCourse`: its notes get `courseId: ''` (become general), like links.
 - `removeSemester`: its notes are deleted with its tasks and links.
 
@@ -56,14 +58,14 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
 - **`note` command** (DE `notiz`): slots are course first, then title, both
   optional; a pinned course fills the course. Enter creates the note, opens
   the Notes view and puts the cursor in the body. "New note" buttons call
-  `openSearchWith` with `note` (+ pinned course).
+  `openSearchWith` with `note`.
 - **Plain search** finds notes by **title only** (untitled notes don't show)
   and only active, non-trashed notes of the active semester.
 - **`notes` pill** (DE `notizen`): limits results to notes and searches title
   **and body**. Combines with a pinned course (`@databases notes join`).
   `notes` alone + Enter opens the Notes view.
 - **Content-search preview:** the note rendered like the editor (same type),
-  at one fixed height (~3 lines), hits highlighted, bottom faded. If the first
+  at one fixed height (112 px), hits highlighted, bottom faded. If the first
   hit lies below that, the preview starts at the hit's paragraph and fades at
   the top too.
 - Keep `SearchGuide.tsx` and `docs/agents/search-bar.md` in sync.
@@ -85,7 +87,8 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
 
 ## Editor
 
-CodeMirror 6 + `@codemirror/lang-markdown`, lazy-loaded with the Notes view,
+CodeMirror 6 + `@codemirror/lang-markdown`, lazy-loaded with the Notes view
+and the search previews (bare `markdownLanguage`: `markdown()` bundles HTML/CSS/JS),
 themed from CSS variables. Live styling: syntax markers dim/hide off the
 cursor line.
 

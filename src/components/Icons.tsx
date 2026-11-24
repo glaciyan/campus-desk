@@ -24,6 +24,7 @@ export type IconName =
   | 'user'
   | 'link'
   | 'book'
+  | 'note'
   | 'globe'
   | 'corner-down-left'
   | 'calculator'
@@ -155,6 +156,12 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5Z" />
       <path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />
+    </>
+  ),
+  note: (
+    <>
+      <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" />
+      <path d="M14 3v6h6M8 13h8M8 17h5" />
     </>
   ),
   globe: (

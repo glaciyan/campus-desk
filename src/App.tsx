@@ -83,6 +83,9 @@ function authErrorMessage(err: unknown): string {
   return t('auth.generic');
 }
 
+/** Locking waits this long for the last edits to reach the server (they are kept locally either way). */
+const LOCK_FLUSH_MS = 1500;
+
 export default function App() {
   const remoteEnabled = isRemoteConfigured();
   // Re-renders the whole tree when the language changes (see i18n/index.ts).
@@ -360,6 +363,13 @@ export default function App() {
     [remoteEnabled, verifyPassword, expireSession]
   );
 
+  const handleLock = useCallback(async () => {
+    if (sync.hasUnsynced()) {
+      await Promise.race([runSave(), new Promise((resolve) => setTimeout(resolve, LOCK_FLUSH_MS))]);
+    }
+    lock();
+  }, [runSave, lock]);
+
   const handleSignOut = useCallback(async () => {
     const session = sessionRef.current;
     if (!session) return;
@@ -437,7 +447,7 @@ export default function App() {
       account={{
         username,
         synced: remoteEnabled,
-        onLock: lock,
+        onLock: () => void handleLock(),
         onSignOut: () => void handleSignOut(),
         onChangePassword: handleChangePassword,
         onDeleteAccount: handleDeleteAccount,

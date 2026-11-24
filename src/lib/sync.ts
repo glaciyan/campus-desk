@@ -1,5 +1,6 @@
-import type { AppData, Link, Semester, Task } from '../types';
+import type { AppData, Link, Note, Semester, Task } from '../types';
 import { t } from '../i18n';
+import { noteLabel } from './notes';
 
 /**
  * Delta sync between the last-synced state (base) and the current state.
@@ -23,6 +24,8 @@ export interface VaultDelta {
   semesterOrder?: string[];
   links?: EntityChanges<Link>;
   linkOrder?: string[];
+  /** No order: notes are always shown sorted, and two devices adding one each must merge. */
+  notes?: EntityChanges<Note>;
   activeSemesterId?: string;
 }
 
@@ -79,10 +82,13 @@ export function diffAppData(base: AppData, next: AppData): VaultDelta | null {
   }
   if (links.orderChanged) delta.linkOrder = (next.links ?? []).map((l) => l.id);
 
+  const notes = diffEntities(base.notes ?? [], next.notes ?? []).changes;
+  if (notes.added || notes.updated || notes.removed) delta.notes = notes;
+
   if (base.activeSemesterId !== next.activeSemesterId) {
     delta.activeSemesterId = next.activeSemesterId;
   }
-  // `links: []` vs. absent is not a change worth a history entry.
+  // `links: []` (or `notes: []`) vs. absent is not a change worth a history entry.
   return Object.keys(delta).length > 0 ? delta : null;
 }
 
@@ -111,6 +117,7 @@ function applyEntities<T extends { id: string }>(
 export function applyDelta(data: AppData, delta: VaultDelta): AppData {
   if (delta.snapshot) return delta.snapshot;
   const next: AppData = {
+    ...data,
     tasks: applyEntities(data.tasks, delta.tasks, delta.taskOrder),
     semesters: applyEntities(data.semesters, delta.semesters, delta.semesterOrder),
     activeSemesterId: delta.activeSemesterId ?? data.activeSemesterId,
@@ -118,7 +125,49 @@ export function applyDelta(data: AppData, delta: VaultDelta): AppData {
   if (data.links || delta.links || delta.linkOrder) {
     next.links = applyEntities(data.links ?? [], delta.links, delta.linkOrder);
   }
+  if (data.notes || delta.notes) next.notes = applyEntities(data.notes ?? [], delta.notes, undefined);
   return next;
+}
+
+/**
+ * Takes the change `before` -> `after` back out of `data`. Notes are reverted
+ * field by field, so text written since (e.g. in a note whose course was
+ * deleted) survives the undo, and one deleted since stays deleted.
+ */
+export function applyUndo(data: AppData, before: AppData, after: AppData): AppData {
+  const revert = diffAppData(after, before);
+  if (!revert) return data;
+  const current = new Map((data.notes ?? []).map((n) => [n.id, n]));
+  const changed = new Map((after.notes ?? []).map((n) => [n.id, n]));
+  const updated = revert.notes?.updated?.flatMap((old) => {
+    const now = current.get(old.id);
+    const was = changed.get(old.id);
+    if (!now || !was) return []; // deleted for good since: stays deleted
+    const fields: Note = { ...now };
+    const untouched = (key: keyof Note) => old[key] === was[key];
+    if (!untouched('courseId')) fields.courseId = old.courseId;
+    if (!untouched('title')) fields.title = old.title;
+    if (!untouched('body')) fields.body = old.body;
+    if (!untouched('updatedAt')) fields.updatedAt = old.updatedAt;
+    if (!untouched('trashedAt')) {
+      if (old.trashedAt === undefined) delete fields.trashedAt;
+      else fields.trashedAt = old.trashedAt;
+    }
+    return fields;
+  });
+  return applyDelta(data, updated ? { ...revert, notes: { ...revert.notes, updated } } : revert);
+}
+
+/** Whether the change is only typing in note bodies (saved on the slow beat). */
+export function isNoteTyping(base: AppData, delta: VaultDelta): boolean {
+  if (Object.keys(delta).some((key) => key !== 'notes')) return false;
+  const { added, updated, removed } = delta.notes ?? {};
+  if (added || removed || !updated) return false;
+  const before = new Map((base.notes ?? []).map((n) => [n.id, n]));
+  return updated.every((note) => {
+    const old = before.get(note.id);
+    return old !== undefined && equalJson({ ...old, body: '', updatedAt: 0 }, { ...note, body: '', updatedAt: 0 });
+  });
 }
 
 export function applyDeltas(data: AppData, deltas: VaultDelta[]): AppData {
@@ -141,6 +190,9 @@ function touchedKeys(delta: VaultDelta): Set<string> {
   for (const link of delta.links?.added ?? []) keys.add(`link:${link.id}`);
   for (const link of delta.links?.updated ?? []) keys.add(`link:${link.id}`);
   for (const id of delta.links?.removed ?? []) keys.add(`link:${id}`);
+  for (const note of delta.notes?.added ?? []) keys.add(`note:${note.id}`);
+  for (const note of delta.notes?.updated ?? []) keys.add(`note:${note.id}`);
+  for (const id of delta.notes?.removed ?? []) keys.add(`note:${id}`);
   if (delta.linkOrder) keys.add('linkOrder');
   if (delta.taskOrder) keys.add('taskOrder');
   if (delta.semesterOrder) keys.add('semesterOrder');
@@ -166,14 +218,14 @@ export function overlaps(a: VaultDelta | null, b: VaultDelta[]): boolean {
 export function changeCount(delta: VaultDelta): number {
   if (delta.snapshot) return 0;
   const count = (c?: EntityChanges<{ id: string }>) => (c?.added?.length ?? 0) + (c?.updated?.length ?? 0) + (c?.removed?.length ?? 0);
-  return count(delta.tasks) + count(delta.semesters) + count(delta.links);
+  return count(delta.tasks) + count(delta.semesters) + count(delta.links) + count(delta.notes);
 }
 
 /** Short human-readable summary of a delta, for debug logging. */
 export function summarizeDelta(delta: VaultDelta): string {
   if (delta.snapshot) {
     const s = delta.snapshot;
-    return `snapshot(${s.tasks.length} tasks, ${s.semesters.length} semesters)`;
+    return `snapshot(${s.tasks.length} tasks, ${s.semesters.length} semesters, ${s.notes?.length ?? 0} notes)`;
   }
   const parts: string[] = [];
   if (delta.tasks) {
@@ -201,11 +253,18 @@ export function summarizeDelta(delta: VaultDelta): string {
   }
   if (delta.semesterOrder) parts.push('semesterOrder');
   if (delta.links || delta.linkOrder) parts.push('links');
+  if (delta.notes) {
+    const bits: string[] = [];
+    if (delta.notes.added?.length) bits.push(`+(${delta.notes.added.map((n) => n.id).join(' ')})`);
+    if (delta.notes.updated?.length) bits.push(`~(${delta.notes.updated.map((n) => n.id).join(' ')})`);
+    if (delta.notes.removed?.length) bits.push(`-(${delta.notes.removed.join(' ')})`);
+    parts.push(`notes ${bits.join(' ') || '(none)'}`);
+  }
   if (delta.activeSemesterId !== undefined) parts.push(`active=${delta.activeSemesterId}`);
   return `delta{${parts.join(', ')}}`;
 }
 
-/** User-facing one-line description of a change, for the version history. */
+/** User-facing one-line description of a change, for the version history (never a note's text). */
 export function describeDelta(delta: VaultDelta): string {
   if (delta.snapshot) return describeSnapshot(delta.snapshot);
   const parts: string[] = [];
@@ -215,6 +274,14 @@ export function describeDelta(delta: VaultDelta): string {
   if (tasks?.added?.length) parts.push(named('history.addedOne', 'history.addedMany', tasks.added));
   if (tasks?.updated?.length) parts.push(named('history.editedOne', 'history.editedMany', tasks.updated));
   if (tasks?.removed?.length) parts.push(t('history.deleted', { count: tasks.removed.length }));
+  const notes = delta.notes;
+  if (notes?.added?.length) {
+    parts.push(notes.added.length === 1 ? t('history.noteAdded', { title: noteLabel(notes.added[0]) }) : t('history.notesAdded', { count: notes.added.length }));
+  }
+  if (notes?.updated?.length) {
+    parts.push(notes.updated.length === 1 ? t('history.noteEdited', { title: noteLabel(notes.updated[0]) }) : t('history.notesEdited', { count: notes.updated.length }));
+  }
+  if (notes?.removed?.length) parts.push(t('history.notesDeleted', { count: notes.removed.length }));
   if (delta.semesters || delta.semesterOrder) parts.push(t('history.semesters'));
   if (delta.links || delta.linkOrder) parts.push(t('history.linksChanged'));
   if (delta.activeSemesterId !== undefined) parts.push(t('history.switched'));
@@ -223,5 +290,7 @@ export function describeDelta(delta: VaultDelta): string {
 }
 
 export function describeSnapshot(state: AppData): string {
-  return t('history.fullSave', { tasks: t('count.tasks', { count: state.tasks.length }) });
+  const tasks = t('count.tasks', { count: state.tasks.length });
+  const notes = state.notes?.length ?? 0;
+  return notes ? t('history.fullSaveNotes', { tasks, notes: t('count.notes', { count: notes }) }) : t('history.fullSave', { tasks });
 }

@@ -54,6 +54,25 @@ export type Link = {
   tags: string;
 };
 
+/** Free-form Markdown; never shown on the board, calendar or agenda. */
+export type Note = {
+  id: string;
+  /** Required; a note never changes semester. */
+  semesterId: string;
+  /** '' = a general note of its semester. */
+  courseId: string;
+  /** '' = untitled, labelled by its creation day (lib/notes.ts). */
+  title: string;
+  /** Markdown. */
+  body: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Present only while the note is in the Trash. */
+  trashedAt?: number;
+};
+
+export type NotePatch = Partial<Pick<Note, 'title' | 'body' | 'courseId'>>;
+
 export type NewLink = Omit<Link, 'id'>;
 export type CoursePatch = Partial<Pick<Course, 'name' | 'color' | 'moodleId' | 'tags'>>;
 
@@ -62,6 +81,8 @@ export type AppData = {
   semesters: Semester[];
   /** Absent in vaults saved before the link manager existed. */
   links?: Link[];
+  /** Absent in vaults saved before notes existed. */
+  notes?: Note[];
   activeSemesterId: string;
 };
 
@@ -88,4 +109,4 @@ export const STATUS_LABELS: Record<Status, string> = {
 
 export const statusColor = (status: Status) => `var(--status-${status})`;
 
-export type View = 'kanban' | 'calendar' | 'mensa';
+export type View = 'kanban' | 'calendar' | 'notes' | 'mensa';

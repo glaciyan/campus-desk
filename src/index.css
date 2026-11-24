@@ -90,6 +90,22 @@
   --fs-14: 14px;
   --fs-145: 14.5px;
   --ring-accent: 0 0 0 3px var(--accent-soft);
+  /* Notes */
+  --note-selection: color-mix(in srgb, #2563eb 20%, transparent);
+  --note-selection-blur: rgba(15, 23, 42, 0.09);
+  /* Translucent: CodeMirror draws the selection behind the text, an opaque fill would hide it. */
+  --note-code-bg: rgba(15, 23, 42, 0.055);
+  --note-code-text: #3b4252;
+  --note-quote: #cbd0d8;
+  --note-hit: rgba(247, 162, 59, 0.28);
+  --note-check: var(--accent);
+  --note-row-active: var(--accent-soft);
+  --note-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --note-title-size: 28px;
+  --note-text-size: 16px;
+  --note-radius: 4px;
+  --note-radius-hit: 3px;
+  --note-radius-check: 5px;
 }
 
 [data-theme='dark'] {
@@ -141,6 +157,13 @@
   --diet-veal-bg: #44301f;
   --diet-poultry-bg: #3b3516;
   --diet-fish-bg: #1f3152;
+  --note-selection: color-mix(in srgb, #4f9bf7 34%, transparent);
+  --note-selection-blur: rgba(236, 232, 225, 0.12);
+  --note-code-bg: rgba(236, 232, 225, 0.07);
+  --note-code-text: #e3d9cc;
+  --note-quote: #57514a;
+  --note-hit: rgba(247, 162, 59, 0.3);
+  --note-row-active: rgba(236, 232, 225, 0.07);
 }
 
 /* A deadline state (data-deadline="soon" | "overdue", set from lib/dates.ts) hands its colors to whatever sits inside. */
@@ -4583,4 +4606,591 @@ button {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* ---------- note results in the search bar (notes command) ---------- */
+
+.finder__item:has(.finder__note) {
+  align-items: flex-start;
+}
+
+.finder__note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.note-preview__mark {
+  border-radius: var(--note-radius-hit);
+  background: var(--note-hit);
+  color: inherit;
+}
+
+/* The same height while the editor loads, so the list doesn't jump. */
+.note-preview {
+  display: block;
+  height: 112px;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--fs-14);
+  line-height: 1.6;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent);
+  mask-image: linear-gradient(to bottom, #000 50%, transparent);
+}
+
+.note-preview--mid {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 55%, transparent);
+}
+
+.note-preview .cm-editor,
+.note-preview .cm-scroller {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Three classes: CodeMirror's own padding is as specific as two and comes later. */
+.note-preview .cm-editor .cm-content {
+  /* Room to scroll a match at the very end out of the bottom fade. */
+  padding: 0 0 66px;
+}
+
+.note-preview .cm-editor .cm-line {
+  padding: 0;
+}
+
+/* ---------- notes (NotesView, NoteEditor; `nx-*` is the text itself, also in search previews) ---------- */
+
+.notes {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  height: 100%;
+  color: var(--text);
+}
+
+.notes__list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
+}
+
+.notes__pane {
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--panel);
+  scroll-padding: 96px 0;
+}
+
+/* List head */
+
+.notes__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 14px 12px 8px;
+  background: var(--bg);
+}
+
+.notes__head .select__trigger {
+  min-width: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.notes__head .select__trigger:hover {
+  background: var(--hover);
+}
+
+/* Groups and rows */
+
+.notes__groups {
+  padding: 0 8px 24px;
+  animation: notes-fade 0.18s ease;
+}
+
+.notes__group + .notes__group {
+  margin-top: 22px;
+}
+
+.note-row + .note-row {
+  margin-top: 4px;
+}
+
+.notes__group-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 6px 10px 10px;
+  font-size: var(--fs-115);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.note-row {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-14);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+  animation: notes-row-in 0.22s var(--note-ease) both;
+}
+
+.note-row:hover {
+  background: var(--hover);
+}
+
+.note-row--active,
+.note-row--active:hover {
+  background: var(--note-row-active);
+  font-weight: 600;
+}
+
+.note-row--untitled .note-row__title {
+  color: var(--muted);
+}
+
+.note-row__meta {
+  flex: none;
+  font-size: var(--fs-12);
+  font-weight: 400;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Trash */
+
+.notes__trash {
+  margin-top: 22px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.notes__trash-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.notes__trash-toggle {
+  flex: 1;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.notes__trash-toggle:hover {
+  background: var(--hover);
+  color: var(--muted);
+}
+
+.notes__trash-toggle svg {
+  transition: transform 0.2s var(--note-ease);
+}
+
+.notes__trash--open .notes__trash-toggle svg {
+  transform: rotate(90deg);
+}
+
+.notes__count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.notes__trash-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.25s var(--note-ease), opacity 0.2s ease;
+}
+
+.notes__trash--open .notes__trash-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.notes__trash-body > div {
+  overflow: hidden;
+}
+
+.note-row--trashed {
+  cursor: default;
+  color: var(--muted);
+  animation: none;
+}
+
+.note-row__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.notes__hold {
+  flex: none;
+  padding: 4px;
+}
+
+/* Keeps a trashed row as high as any other. */
+.note-row__actions .notes__hold {
+  margin: -4px 0;
+}
+
+.note-row__action,
+.note-row__actions .notes__hold {
+  opacity: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.note-row__action {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-12);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.note-row--trashed:is(:hover, :focus-within) .note-row__actions > * {
+  opacity: 1;
+}
+
+.note-row__action:hover {
+  background: var(--accent-soft);
+}
+
+/* The open note */
+
+.note {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 44px 56px 15vh;
+  animation: note-in 0.24s var(--note-ease);
+}
+
+.note__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.note__head .ghost-btn {
+  margin-top: 6px;
+  padding: 6px;
+  opacity: 0.7;
+  transition: opacity 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+.note__head .ghost-btn:hover {
+  opacity: 1;
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.note__title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--note-title-size);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.note__title::placeholder {
+  color: var(--faint);
+  opacity: 0.7;
+}
+
+.note__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 28px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-125);
+  color: var(--faint);
+}
+
+.note__meta .select__trigger {
+  min-width: 0;
+}
+
+/* Empty pane */
+
+.notes__blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  color: var(--faint);
+  animation: notes-fade 0.2s ease;
+}
+
+.notes__blank p {
+  margin: 0;
+  font-size: var(--fs-14);
+}
+
+.notes__new {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font: inherit;
+  font-size: var(--fs-13);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.notes__new:hover {
+  background: var(--hover);
+  border-color: var(--border-strong);
+}
+
+/* Editor */
+
+.nx-editor {
+  font-size: var(--note-text-size);
+  line-height: 1.7;
+}
+
+.nx-editor .cm-content {
+  min-height: 40vh;
+  padding: 0;
+}
+
+.nx-editor .cm-line {
+  padding: 0;
+}
+
+.nx-editor .cm-cursor,
+.nx-editor .cm-dropCursor {
+  border-left: 2px solid var(--accent);
+  margin-left: -1px;
+}
+
+.nx-editor .cm-placeholder {
+  color: var(--faint);
+}
+
+/* Beat CodeMirror's base theme (.ͼ1.ͼ2.cm-focused > … .cm-selectionBackground). */
+.notes .nx-editor .cm-editor .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: var(--note-selection-blur);
+}
+
+.notes .nx-editor .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: var(--note-selection);
+}
+
+.nx-editor .cm-content ::selection {
+  background: transparent;
+}
+
+/* Live markdown (editor and preview) */
+
+.nx-h1 { font-size: 1.6em; font-weight: 700; letter-spacing: -0.015em; }
+.nx-h2 { font-size: 1.3em; font-weight: 700; letter-spacing: -0.01em; }
+.nx-h3 { font-size: 1.1em; font-weight: 650; }
+.nx-hline { line-height: 1.35; }
+.nx-hline1 { padding-top: 0.9em !important; padding-bottom: 0.15em !important; }
+.nx-hline2 { padding-top: 0.7em !important; padding-bottom: 0.1em !important; }
+.nx-hline3 { padding-top: 0.5em !important; }
+.cm-line:first-child.nx-hline { padding-top: 0 !important; }
+
+.nx-strong { font-weight: 700; }
+.nx-em { font-style: italic; }
+.nx-strike,
+.nx-task-done {
+  text-decoration: line-through;
+  text-decoration-color: var(--faint);
+  color: var(--muted);
+}
+.nx-task-done { transition: color 0.2s ease; }
+
+.nx-code {
+  padding: 0.1em 0.3em;
+  border-radius: var(--note-radius);
+  background: var(--note-code-bg);
+  font-family: var(--mono);
+  font-size: 0.86em;
+  color: var(--note-code-text);
+}
+
+.nx-link,
+.nx-url {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+/* Clickable: not on the cursor's line, where a click edits (liveMarkdown.ts). */
+.nx-href--open {
+  cursor: pointer;
+}
+
+.nx-mark {
+  color: var(--faint);
+  font-weight: 400;
+  font-style: normal;
+  text-decoration: none;
+}
+
+.nx-quote {
+  border-left: 3px solid var(--note-quote);
+  padding-left: 16px !important;
+  color: var(--muted);
+}
+
+.nx-codeblock {
+  padding: 0 14px !important;
+  background: var(--note-code-bg);
+  font-family: var(--mono);
+  font-size: 0.86em;
+  line-height: 1.6;
+  color: var(--note-code-text);
+}
+.nx-codeblock--first { padding-top: 8px !important; border-radius: var(--radius) var(--radius) 0 0; }
+.nx-codeblock--last { padding-bottom: 8px !important; border-radius: 0 0 var(--radius) var(--radius); }
+.nx-codeblock--first.nx-codeblock--last { border-radius: var(--radius); }
+.nx-codeblock .nx-code { padding: 0; background: none; font-size: 1em; }
+.nx-codeblock .nx-mark { color: var(--faint); }
+
+.nx-hr { position: relative; }
+.nx-hr::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--border-strong);
+}
+
+.nx-bullet {
+  display: inline-block;
+  width: 1.1em;
+  color: var(--faint);
+  font-weight: 700;
+  text-align: center;
+  margin-left: -0.15em;
+}
+
+.nx-check {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.4em;
+  vertical-align: -0.14em;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--note-radius-check);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.nx-check:hover { border-color: var(--note-check); }
+.nx-check:active { transform: scale(0.88); }
+.nx-check--on { background: var(--note-check); border-color: var(--note-check); }
+.nx-check::after {
+  content: '';
+  position: absolute;
+  left: 32%;
+  top: 12%;
+  width: 28%;
+  height: 52%;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.18s var(--note-ease);
+}
+.nx-check--on::after { transform: rotate(45deg) scale(1); }
+
+.nx-hit {
+  border-radius: var(--note-radius-hit);
+  background: var(--note-hit);
+  box-shadow: 0 0 0 1px var(--note-hit);
+}
+
+.nx-flash {
+  border-radius: var(--note-radius-hit);
+  animation: nx-flash 1.8s ease-out forwards;
+}
+
+@keyframes nx-flash {
+  0%, 45% { background: var(--note-hit); box-shadow: 0 0 0 2px var(--note-hit); }
+  100% { background: transparent; box-shadow: 0 0 0 2px transparent; }
+}
+
+/* Motion */
+
+@keyframes note-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes notes-row-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes notes-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notes *,
+  .notes *::before,
+  .notes *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+
+  /* Still shown, without the fade; liveMarkdown removes it. */
+  .notes .nx-flash {
+    animation: none !important;
+    background: var(--note-hit);
+  }
 }
