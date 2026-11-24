@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { commandById, findCommand, scopeOf } from './commands';
 import { calculatorSource } from './sources/calculator';
 import { commandsSource } from './sources/commands';
@@ -6,6 +6,8 @@ import { countsSource } from './sources/counts';
 import { coursePinSource } from './sources/coursePin';
 import { coursesSource } from './sources/courses';
 import { dateMathSource } from './sources/dateMath';
+import { noteFields } from './commands/notes';
+import { warm } from './match';
 import { helpSource, HELP_QUERY } from './sources/help';
 import { linksSource } from './sources/links';
 import { mensaSource } from './sources/mensa';
@@ -85,6 +87,8 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
   const lang = useLang();
   const data = SOURCES.map((s) => s.useData?.(active));
   const { links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, newTaskStatus } = input;
+  // Reads the notes while the bar is open, so the first `notes` search is instant.
+  useEffect(() => (active ? warm(notes, noteFields) : undefined), [active, notes]);
   return useMemo(() => {
     const { scope: scopePill, rest } = scopeOf(tokens);
     const scope = (scopePill && courseById.get(scopePill.id)) || null;

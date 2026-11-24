@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { findHits } from '../../lib/notes';
+import { bestHit } from '../../search/match';
 import { EditorState, EditorView, previewExtensions } from './liveMarkdown';
 
 /** Enough measure rounds for CodeMirror to render its way to a far-off hit. */
@@ -7,7 +7,7 @@ const MAX_PLACEMENTS = 12;
 
 /**
  * A note's text for a search result: drawn like the editor at a fixed height,
- * matches marked, faded at the bottom. If the first match lies in or below
+ * matches marked, faded at the bottom. If the best match lies in or below
  * that fade, it starts at the match and fades at the top too. Loaded lazily
  * (CodeMirror) and only to look at: inert, the row around it takes the click.
  */
@@ -18,7 +18,7 @@ export default function NotePreview({ body, query }: { body: string; query: stri
   useLayoutEffect(() => {
     let mounted = true;
     let rounds = 0;
-    const at = findHits(body, query)[0];
+    const at = bestHit(body, query);
 
     // CodeMirror only lays out what is near the scroll position and on screen, so a far hit is first
     // scrolled to by estimate, then placed exactly once it is drawn; what it draws next asks again.

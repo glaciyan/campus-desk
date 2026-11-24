@@ -14,6 +14,7 @@ export default defineMessages(
     'view.mensa': 'Mensa',
 
     'count.tasks': { one: '{count} task', other: '{count} tasks' },
+    'count.matches': { one: '{count} match', other: '{count} matches' },
     'count.courses': { one: '{count} course', other: '{count} courses' },
     'count.notes': { one: '{count} note', other: '{count} notes' },
     'count.days': { one: '{count} day', other: '{count} days' },
@@ -46,6 +47,7 @@ export default defineMessages(
     'view.mensa': 'Mensa',
 
     'count.tasks': { one: '{count} Aufgabe', other: '{count} Aufgaben' },
+    'count.matches': { one: '{count} Treffer', other: '{count} Treffer' },
     'count.courses': { one: '{count} Kurs', other: '{count} Kurse' },
     'count.notes': { one: '{count} Notiz', other: '{count} Notizen' },
     'count.days': { one: '{count} Tag', other: '{count} Tage' },

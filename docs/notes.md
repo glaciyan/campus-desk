@@ -62,12 +62,15 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
 - **Plain search** finds notes by **title only** (untitled notes don't show)
   and only active, non-trashed notes of the active semester.
 - **`notes` pill** (DE `notizen`): limits results to notes and searches title
-  **and body**. Combines with a pinned course (`@databases notes join`).
+  **and body**, forgiving mistakes. Order: the text as typed, then every word
+  spelled right, then by score (rare words weigh more, typos less, titles
+  double). Typos: 1 from 4 letters, 2 from 8; none in words with digits.
+  Combines with a pinned course (`@databases notes join`).
   `notes` alone + Enter opens the Notes view.
 - **Content-search preview:** the note rendered like the editor (same type),
-  at one fixed height (112 px), hits highlighted, bottom faded. If the first
-  hit lies below that, the preview starts at the hit's paragraph and fades at
-  the top too.
+  at one fixed height (112 px), hits highlighted, bottom faded. If the best
+  hit (as typed, else the densest passage) lies below that, the preview starts
+  at the hit's paragraph and fades at the top too.
 - Keep `SearchGuide.tsx` and `docs/agents/search-bar.md` in sync.
 
 ## Notes view
@@ -81,8 +84,11 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
   "New note" button.
 - Editor header: title field (always editable, placeholder when empty), course
   picker (own semester's courses + "No course"), trash button. No Save button.
-- Cursor: opening a note puts it at the **start**; from content search it sits
-  **before** the hit (no selection), scrolled to center, all hits flash briefly.
+- Cursor: opening a note puts it at the **start**; from content search it stays
+  **before** the best hit (no selection), scrolled to center, all hits flash briefly, that one stronger.
+- The results row counts the body's matches (from 2). In the note, "7 / 12" stays
+  in view; Ctrl+. / Ctrl+, go to the next / previous match from
+  the cursor (wrapping, flashing again) until Esc or the note is left.
 - Desktop only (mobile is ignored app-wide for now).
 
 ## Editor

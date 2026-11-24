@@ -29,9 +29,12 @@ functions. `SearchBar.tsx` only renders; behavior lives in `src/search`.
 - A `runsBare` command (`note`, `notes`) runs on Enter once its word is typed
   in full, so its row then comes first (`leads`).
 - `note`'s course slot also takes a title (`splitCourse` in `args.ts`): only a
-  strong course match, or `@`, reads as a course. `notes` matches literally
-  with `findHits`, like its preview and the editor's jump; plain search uses
-  fuzzy title matches only.
+  strong course match, or `@`, reads as a course. `notes` ranks with
+  `match.ts` (typos, accents, any order, missing words); its preview marks and
+  the editor's jump use the same module (`findHits`, `bestHit`). Plain search
+  takes note titles holding every word, typos allowed. Other sources, command
+  arguments and import stay on the stricter `score.ts`: Enter acts on their
+  top candidate.
 
 ## Layers
 

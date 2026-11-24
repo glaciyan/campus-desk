@@ -21,14 +21,3 @@ export const untitledLabel = (note: Note) => t('notes.untitled', { day: noteDay(
 
 /** The note's title, or its date label. */
 export const noteLabel = (note: Note) => note.title.trim() || untitledLabel(note);
-
-/**
- * Start offsets of every case-insensitive match. A regex rather than
- * `toLowerCase()`: lower-casing can change a text's length (İ) and shift offsets.
- */
-export function findHits(text: string, query: string): number[] {
-  const q = query.trim();
-  if (!q) return [];
-  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), 'giu');
-  return Array.from(text.matchAll(re), (m) => m.index);
-}

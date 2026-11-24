@@ -52,7 +52,7 @@ src/
     Icons.tsx        inline SVG icons (add to PATHS)
   search/            index.ts (SOURCES, useSearch, pinned course, ghosts), types.ts,
                      tokens.ts, args.ts, prefill.ts (openSearchWith), calc.ts,
-                     score.ts, mensaQuery.ts, commands/ (+ slots.ts, shared),
+                     score.ts, match.ts (forgiving note search), mensaQuery.ts, commands/ (+ slots.ts, shared),
                      sources/ (one file per source)
   i18n/              index.ts (t, rich, locale, setLang/useLang), define.ts,
                      catalog.ts, messages/<area>.ts (en + de per file)
@@ -69,7 +69,7 @@ src/
     remote.ts        /api client (401/409/offline errors)
     sync.ts          id-keyed diff/apply/overlap, history descriptions
     tasks.ts subtasks.ts   createTask() defaults; subtask helpers
-    notes.ts saveBeat.ts   createNote(), labels, findHits; flush requests
+    notes.ts saveBeat.ts   createNote(), labels; flush requests
     dateParse.ts dates.ts duration.ts sort.ts
     importParse.ts exportTasks.ts importPrompt.ts
     links.ts mensa.ts chime.ts confetti.ts debug.ts text.ts cx.ts storage.ts

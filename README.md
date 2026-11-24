@@ -138,7 +138,7 @@ sheet, and open the full **Search guide** from there.
 | `backlog` / `later` + task, `pull` + task | moves a task to the Backlog, or from it back to To do      |
 | `move` / `postpone` + task ⇥ date      | `move tutorial` Tab `friday`, `postpone tutorial` Tab `by 2 days` |
 | `note` + course ⇥ title                | creates a note, both optional: `note` + Enter (blank), `note Lecture 3`, `note @databases Lecture 3` |
-| `notes` + text                         | searches note titles and text, previewing the match; `notes` + Enter opens the Notes view |
+| `notes` + text                         | searches note titles and text (forgives typos), previewing the match; `notes` + Enter opens the Notes view |
 | `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
 | `focus` / `pomodoro` + task ⇥ work ⇥ pause | pomodoro on a task, cycling work and pause (25 and 5 min default); mark it done from the island |
 | `@course`                              | pins a course: results and new tasks and notes are limited to it        |
