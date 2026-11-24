@@ -3,7 +3,7 @@
  * markers show only on the cursor's line. Shared with the search previews; the
  * classes it sets (`nx-*`) are styled in index.css.
  */
-import { Annotation, EditorState, StateEffect, StateField, Transaction, type Extension, type Range } from '@codemirror/state';
+import { Annotation, EditorState, StateEffect, StateField, Transaction, type ChangeDesc, type Extension, type Range } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
@@ -20,7 +20,7 @@ import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 import { t } from '../../i18n';
-import { findHits } from '../../lib/notes';
+import { bestHit, findHits } from '../../search/match';
 
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode'];
 
@@ -286,18 +286,23 @@ function leaveEditor(view: EditorView): boolean {
 
 /* ---------- search hits (preview highlight + flash in the editor) ---------- */
 
-/** Every match of `query` in the text, marked with `cls`. */
-function hitMarks(doc: string, query: string, cls: string): DecorationSet {
-  const len = query.trim().length;
+/** Every match of `query` in the text, marked with `cls`; the one at `current` with `cls--current` too. */
+function hitMarks(doc: string, query: string, cls: string, current = -1): DecorationSet {
   return Decoration.set(
-    findHits(doc, query)
-      .filter((at) => at + len <= doc.length)
-      .map((at) => Decoration.mark({ class: cls }).range(at, at + len))
+    findHits(doc, query).map(({ from, to }) => Decoration.mark({ class: from === current ? `${cls} ${cls}--current` : cls }).range(from, to))
   );
 }
 
-/** Marks the matches of a query for a moment; null ends it. */
-export const setFlash = StateEffect.define<string | null>();
+/** The marks of a preview, whose text never changes: worked out once. */
+const previewHits = (query: string) =>
+  StateField.define<DecorationSet>({
+    create: (state) => hitMarks(state.doc.toString(), query, 'nx-hit'),
+    update: (marks, tr) => marks.map(tr.changes),
+    provide: (field) => EditorView.decorations.from(field),
+  });
+
+/** Marks the matches of a query for a moment, the one at `at` stronger; null ends it. */
+export const setFlash = StateEffect.define<{ query: string; at: number } | null>();
 /** The length of the `nx-flash` animation. */
 export const FLASH_MS = 1800;
 
@@ -306,7 +311,7 @@ const flash = StateField.define<DecorationSet>({
   update(marks, tr) {
     let next = marks.map(tr.changes);
     for (const effect of tr.effects) {
-      if (effect.is(setFlash)) next = effect.value ? hitMarks(tr.newDoc.toString(), effect.value, 'nx-flash') : Decoration.none;
+      if (effect.is(setFlash)) next = effect.value ? hitMarks(tr.newDoc.toString(), effect.value.query, 'nx-flash', effect.value.at) : Decoration.none;
     }
     return next;
   },
@@ -345,6 +350,10 @@ export function editorExtensions(opts: {
   /** Called with the whole text on every change made in this editor. */
   onChange: (body: string) => void;
   onBlur: () => void;
+  /** Esc, before it leaves the editor; whether it did something. */
+  onEscape: () => boolean;
+  /** Called with every transaction's changes, whoever made them. */
+  onDocChange: (changes: ChangeDesc) => void;
   label: string;
   placeholder: string;
 }): Extension[] {
@@ -359,7 +368,7 @@ export function editorExtensions(opts: {
     markdownLanguage,
     keymap.of([
       { key: 'Mod-Enter', run: toggleTaskOnLine },
-      { key: 'Escape', run: leaveEditor },
+      { key: 'Escape', run: (view) => opts.onEscape() || leaveEditor(view) },
       ...markdownKeymap,
       indentWithTab,
       ...defaultKeymap,
@@ -373,6 +382,7 @@ export function editorExtensions(opts: {
     theme,
     EditorView.domEventHandlers({ blur: () => opts.onBlur() }),
     EditorView.updateListener.of((u) => {
+      if (u.docChanged) opts.onDocChange(u.changes);
       if (u.transactions.some((tr) => tr.docChanged && !tr.annotation(external))) opts.onChange(u.state.doc.toString());
     }),
   ];
@@ -388,19 +398,44 @@ export function previewExtensions(query: string): Extension[] {
     syntaxHighlighting(highlight),
     livePlugin(false),
     theme,
-    ...(query.trim() ? [EditorView.decorations.of((view) => hitMarks(view.state.doc.toString(), query, 'nx-hit'))] : []),
+    ...(query.trim() ? [previewHits(query)] : []),
   ];
 }
 
-/**
- * Cursor before the first match, centered, and every match flashes. Without a
- * match (a title hit, or no query) the cursor goes to the start.
- */
-export function land(view: EditorView, query = '') {
-  const at = findHits(view.state.doc.toString(), query)[0];
+/** Cursor before the hit at `at`, centered, and every match flashes. */
+function goTo(view: EditorView, query: string, at: number) {
   view.dispatch({ effects: setFlash.of(null) }); // a flash still running starts over
-  if (at === undefined) view.dispatch({ selection: { anchor: 0 } });
-  else view.dispatch({ selection: { anchor: at }, effects: [setFlash.of(query), EditorView.scrollIntoView(at, { y: 'center' })] });
+  view.dispatch({ selection: { anchor: at }, effects: [setFlash.of({ query, at }), EditorView.scrollIntoView(at, { y: 'center' })] });
+}
+
+/** Goes to the best match and returns where it is; without one (no query) the cursor goes to the start. */
+export function land(view: EditorView, query = ''): number | null {
+  const doc = view.state.doc.toString();
+  const best = bestHit(doc, query);
+  const hit = best === undefined ? undefined : findHits(doc, query).find((h) => h.from <= best && best < h.to);
+  if (hit) {
+    goTo(view, query, hit.from);
+    return hit.from;
+  }
+  view.dispatch({ selection: { anchor: 0 }, effects: setFlash.of(null) });
+  return null;
+}
+
+/** Goes to the next (1) or previous (-1) match from the cursor, around the ends; returns where it is. */
+export function step(view: EditorView, query: string, direction: 1 | -1): number | null {
+  const hits = findHits(view.state.doc.toString(), query);
+  if (hits.length === 0) return null;
+  const { head } = view.state.selection.main;
+  const hit = direction === 1 ? (hits.find((h) => h.from > head) ?? hits[0]) : (hits.filter((h) => h.from < head).pop() ?? hits[hits.length - 1]);
+  goTo(view, query, hit.from);
+  return hit.from;
+}
+
+/** How many matches there are, and which one (from 1) starts at `at`. */
+export function countHits(view: EditorView, query: string, at: number | null): { at: number | null; count: number } {
+  const hits = findHits(view.state.doc.toString(), query);
+  const index = hits.findIndex((h) => h.from === at);
+  return { at: index < 0 ? null : index + 1, count: hits.length };
 }
 
 export { EditorView, EditorState };

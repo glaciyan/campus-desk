@@ -2,17 +2,18 @@ import { lazy, Suspense, type ComponentType } from 'react';
 import CoursePill from '../../components/CoursePill';
 import Icon from '../../components/Icons';
 import { t } from '../../i18n';
-import { findHits, noteDay, noteLabel } from '../../lib/notes';
+import { noteDay, noteLabel } from '../../lib/notes';
 import type { Note } from '../../types';
+import { findHits, rank } from '../match';
 import type { Command, Param, SearchContext, SearchItem } from '../types';
 import { makeParam, readSlots } from './slots';
 
 /**
  * `[notes] [text]` (also notizen)
  *
- * Limits the bar to notes and searches their title and body for the text as
- * typed (`findHits`: the same match is highlighted in the preview and jumped
- * to). With nothing typed, Enter opens the Notes view; recent notes are below.
+ * Limits the bar to notes and searches their title and body, forgiving
+ * mistakes (`match.ts`: the preview marks and the editor jumps to what it
+ * found). With nothing typed, Enter opens the Notes view; recent notes are below.
  */
 
 const PARAMS: Param[] = [makeParam('text', 'text', 'param.noteText', true)];
@@ -28,15 +29,14 @@ const NotePreview = lazy((): Promise<{ default: Preview }> =>
 
 /** `text` with every match marked, as in the preview. */
 function marked(text: string, query: string) {
-  const length = query.trim().length;
   let from = 0;
-  const parts = findHits(text, query).map((at) => {
-    const before = text.slice(from, at);
-    from = at + length;
+  const parts = findHits(text, query).map((hit) => {
+    const before = text.slice(from, hit.from);
+    from = hit.to;
     return (
-      <span key={at}>
+      <span key={hit.from}>
         {before}
-        <mark className="note-preview__mark">{text.slice(at, from)}</mark>
+        <mark className="note-preview__mark">{text.slice(hit.from, hit.to)}</mark>
       </span>
     );
   });
@@ -50,7 +50,7 @@ function marked(text: string, query: string) {
 
 function row(ctx: SearchContext, note: Note, query: string): SearchItem {
   const course = ctx.courseById.get(note.courseId);
-  const inBody = findHits(note.body, query).length > 0;
+  const matches = findHits(note.body, query).length;
   const label = noteLabel(note);
   // An untitled note's date label is never searched, so nothing in it is marked.
   const title = query && note.title.trim() ? marked(label, query) : label;
@@ -62,7 +62,10 @@ function row(ctx: SearchContext, note: Note, query: string): SearchItem {
     subtitle: t('src.noteSub', { day: noteDay(note.updatedAt) }),
     preview: query ? (
       <span className="finder__note">
-        <span className="finder__title">{title}</span>
+        <span className="finder__note-head">
+          <span className="finder__title">{title}</span>
+          {matches > 1 && <span className="finder__sub">{t('count.matches', { count: matches })}</span>}
+        </span>
         {note.body.trim() && (
           <Suspense fallback={<span className="note-preview" />}>
             <NotePreview body={note.body} query={query} />
@@ -76,9 +79,15 @@ function row(ctx: SearchContext, note: Note, query: string): SearchItem {
       </CoursePill>
     ),
     chip: t('chip.open'),
-    onSelect: () => (inBody ? ctx.actions.openNote(note.id, query) : ctx.actions.openNote(note.id)),
+    onSelect: () => (matches > 0 ? ctx.actions.openNote(note.id, query) : ctx.actions.openNote(note.id)),
   };
 }
+
+/** A title hit counts double. */
+export const noteFields = (note: Note) => [
+  { text: note.title, weight: 2 },
+  { text: note.body, weight: 1 },
+];
 
 const byEdited = (a: Note, b: Note) => b.updatedAt - a.updatedAt;
 
@@ -116,11 +125,7 @@ export const notesCommand: Command = {
         hint: [],
       };
     }
-    const inTitle = (note: Note) => findHits(note.title, query).length > 0;
-    const found = ctx.notes
-      .filter((note) => inTitle(note) || findHits(note.body, query).length > 0)
-      .sort((a, b) => Number(inTitle(b)) - Number(inTitle(a)) || byEdited(a, b))
-      .slice(0, MAX_RESULTS);
+    const found = rank(ctx.notes, noteFields, query, byEdited).slice(0, MAX_RESULTS);
     const none: SearchItem = {
       key: 'none',
       score: 0,

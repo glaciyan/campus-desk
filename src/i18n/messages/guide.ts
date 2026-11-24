@@ -171,13 +171,13 @@ export default defineMessages(
       'Both boxes are optional and the course comes first. Text in the course box is taken as a course only if it clearly matches one (its start, the start of one of its words, or its initials); otherwise it is the title. After <code>@</code> any abbreviation counts and the words that follow are the title. The preview row shows which it is. The note opens with the cursor in its text.',
     'guide.notes.searchH': 'Searching',
     'guide.notes.ex6c': 'notes join',
-    'guide.notes.ex6': 'Notes with <em>join</em> in the title or text, with a preview around the first match.',
+    'guide.notes.ex6': 'Notes with <em>join</em> in the title or text, with a preview around the best match.',
     'guide.notes.ex7c': '[Databases] notes join',
     'guide.notes.ex7': 'Only in that course.',
     'guide.notes.ex8c': 'notes',
     'guide.notes.ex8': '<kbd>Enter</kbd> opens the Notes view; after a space, recent notes are listed too.',
     'guide.notes.searchP':
-      'The text is searched as you typed it (upper and lower case are the same), without fuzzy matching. Enter opens the note at the first match.',
+      'Words may come in any order, be misspelled a little (<em>normalisation</em> finds <em>normalization</em>) or be written without accents (<em>ubung</em> and <em>uebung</em> find <em>Übung</em>), and not every word has to occur. Notes that contain exactly what you typed come first. Enter opens the note at the best match; <kbd>Ctrl</kbd> <kbd>.</kbd> goes to the next one, <kbd>Ctrl</kbd> <kbd>,</kbd> back, until <kbd>Esc</kbd>.',
     'guide.notes.note': 'Notes in the Trash and of other semesters are not found.',
 
     'guide.timer.title': 'Timer',
@@ -417,13 +417,13 @@ export default defineMessages(
       'Beide Felder sind optional, der Kurs kommt zuerst. Text im Kursfeld gilt nur als Kurs, wenn er eindeutig zu einem passt (sein Anfang, der Anfang eines seiner Wörter oder seine Initialen); sonst ist er der Titel. Nach <code>@</code> zählt jede Abkürzung und die Wörter danach sind der Titel. Die Vorschauzeile zeigt, was gilt. Die Notiz öffnet sich mit dem Cursor im Text.',
     'guide.notes.searchH': 'Suchen',
     'guide.notes.ex6c': 'notizen join',
-    'guide.notes.ex6': 'Notizen mit <em>join</em> im Titel oder Text, mit einer Vorschau um den ersten Treffer.',
+    'guide.notes.ex6': 'Notizen mit <em>join</em> im Titel oder Text, mit einer Vorschau um den besten Treffer.',
     'guide.notes.ex7c': '[Datenbanken] notizen join',
     'guide.notes.ex7': 'Nur in diesem Kurs.',
     'guide.notes.ex8c': 'notizen',
     'guide.notes.ex8': '<kbd>Enter</kbd> öffnet die Notizen-Ansicht; nach einem Leerzeichen stehen auch die zuletzt bearbeiteten Notizen da.',
     'guide.notes.searchP':
-      'Der Text wird so gesucht, wie du ihn tippst (Groß- und Kleinschreibung sind egal), ohne unscharfe Suche. Enter öffnet die Notiz am ersten Treffer.',
+      'Wörter dürfen in beliebiger Reihenfolge stehen, kleine Tippfehler haben (<em>Normalisirung</em> findet <em>Normalisierung</em>) oder ohne Umlaute geschrieben sein (<em>ubung</em> und <em>uebung</em> finden <em>Übung</em>), und nicht jedes Wort muss vorkommen. Notizen, die genau deinen Text enthalten, stehen zuerst. Enter öffnet die Notiz am besten Treffer; <kbd>Strg</kbd> <kbd>.</kbd> springt zum nächsten, <kbd>Strg</kbd> <kbd>,</kbd> zurück, bis <kbd>Esc</kbd>.',
     'guide.notes.note': 'Notizen im Papierkorb und aus anderen Semestern werden nicht gefunden.',
 
     'guide.timer.title': 'Timer',

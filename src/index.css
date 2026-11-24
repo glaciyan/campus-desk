@@ -4623,6 +4623,49 @@ button {
   min-width: 0;
 }
 
+.finder__note-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.finder__note-head .finder__sub {
+  flex: none;
+}
+
+/* Takes no room: sits in the meta row above, and stays in view as a long note scrolls. */
+.note__find-bar {
+  position: sticky;
+  z-index: 1;
+  top: 76px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  height: 0;
+}
+
+.note__find {
+  margin-bottom: 40px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--note-bg);
+  color: var(--muted);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.note__find kbd { font: inherit; }
+
+.note__find:hover { background: var(--hover); }
+
 .note-preview__mark {
   border-radius: var(--note-radius-hit);
   background: var(--note-hit);
@@ -5160,6 +5203,13 @@ button {
   animation: nx-flash 1.8s ease-out forwards;
 }
 
+.nx-flash--current { animation-name: nx-flash-current; }
+
+@keyframes nx-flash-current {
+  0%, 45% { background: var(--note-hit); box-shadow: 0 0 0 2px var(--accent); }
+  100% { background: transparent; box-shadow: 0 0 0 2px transparent; }
+}
+
 @keyframes nx-flash {
   0%, 45% { background: var(--note-hit); box-shadow: 0 0 0 2px var(--note-hit); }
   100% { background: transparent; box-shadow: 0 0 0 2px transparent; }
@@ -5194,5 +5244,9 @@ button {
   .notes .nx-flash {
     animation: none !important;
     background: var(--note-hit);
+  }
+
+  .notes .nx-flash--current {
+    box-shadow: 0 0 0 2px var(--accent);
   }
 }

@@ -10,7 +10,7 @@ import HoldButton from '../HoldButton';
 import Icon from '../Icons';
 import IconButton from '../IconButton';
 import Select from '../Select';
-import NoteEditor, { type NoteEditorHandle, type OpenNote } from './NoteEditor';
+import NoteEditor, { type NoteEditorHandle, type NoteFind, type OpenNote } from './NoteEditor';
 
 type Sort = 'created' | 'edited';
 type Group = { key: string; label: string; color?: string; notes: Note[] };
@@ -64,6 +64,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
   const lang = useLang();
   const [sort, setSort] = useState<Sort>(() => (storageGet(SORT_KEY) === 'edited' ? 'edited' : 'created'));
   const [trashOpen, setTrashOpen] = useState(false);
+  const [find, setFind] = useState<NoteFind | null>(null);
   const editor = useRef<NoteEditorHandle>(null);
 
   const groups = useMemo(() => groupNotes(notes, courses, sort), [notes, courses, sort, lang]);
@@ -203,7 +204,22 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
               <span aria-hidden="true">·</span>
               <span>{edited(note.updatedAt)}</span>
             </div>
-            <NoteEditor key={lang} ref={editor} body={note.body} request={open} onChange={(body) => onChange(note.id, { body })} />
+            {find && find.count > 1 && (
+              <div className="note__find-bar">
+                <button
+                  type="button"
+                  className="note__find"
+                  title={t('notes.findHint')}
+                  aria-label={t('notes.findHint')}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => editor.current?.nextMatch()}
+                >
+                  {find.at === null ? t('count.matches', { count: find.count }) : t('notes.findAt', { at: find.at, total: find.count })}
+                  <kbd>{t('notes.findKey')}</kbd>
+                </button>
+              </div>
+            )}
+            <NoteEditor key={lang} ref={editor} body={note.body} request={open} onFind={setFind} onChange={(body) => onChange(note.id, { body })} />
           </article>
         ) : (
           <div className="notes__blank">
