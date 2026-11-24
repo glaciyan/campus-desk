@@ -294,3 +294,17 @@ notice and form errors stay inline there, as do a dialog's field errors.)
 - Mensa: browser only calls `/api/mensa` (Cache API doesn't work on
   workers.dev, hence D1).
 - Boot runs `purgeObsoleteStorage()` (pre-accounts keys).
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues (glaciyan/todos-kanban), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
