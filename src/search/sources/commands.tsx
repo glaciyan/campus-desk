@@ -12,8 +12,12 @@ interface Command {
   title: string;
   subtitle: string;
   icon: IconName;
-  /** Words that find this command (English and German); each query word must start one of them. */
-  words: string;
+  /**
+   * What the command is called, in English and German. Each query word must
+   * start one of these or a word of the shown title. Names only: no words for
+   * what it does or touches (`lock` is not found by "vault").
+   */
+  names: string;
   run: (ctx: SearchContext) => void;
   /** Outcome chip shown while selected. */
   chip: string;
@@ -21,7 +25,7 @@ interface Command {
   hidden?: (ctx: SearchContext) => boolean;
 }
 
-const view = (id: View, title: () => string, icon: IconName, words: string): Command => ({
+const view = (id: View, title: () => string, icon: IconName, names: string): Command => ({
   key: `view-${id}`,
   get title() {
     return title();
@@ -33,12 +37,12 @@ const view = (id: View, title: () => string, icon: IconName, words: string): Com
     return t('chip.open');
   },
   icon,
-  words: `${words} view show open ansicht zeigen anzeigen öffnen`,
+  names,
   run: (ctx) => ctx.actions.setView(id),
   hidden: (ctx) => ctx.app.view === id,
 });
 
-const canteen = (id: MensaId, label: string, words: string): Command => ({
+const canteen = (id: MensaId, label: string, names: string): Command => ({
   key: `mensa-${id}`,
   get title() {
     return t('app.showCanteen', { canteen: label });
@@ -50,17 +54,17 @@ const canteen = (id: MensaId, label: string, words: string): Command => ({
     return t('chip.open');
   },
   icon: 'mensa',
-  words: `${words} mensa canteen menu show open speiseplan kantine zeigen anzeigen öffnen`,
+  names: `${names} mensa canteen kantine`,
   run: (ctx) => ctx.actions.openMensa(null, id),
   hidden: (ctx) => ctx.app.view === 'mensa' && getMensaChoice() === id,
 });
 
 const COMMANDS: Command[] = [
-  view('kanban', () => t('app.showKanban'), 'kanban', 'kanban board columns tafel spalten'),
-  view('calendar', () => t('app.showView', { view: t('view.calendar') }), 'calendar-view', 'calendar month kalender monat'),
+  view('kanban', () => t('app.showKanban'), 'kanban', 'kanban board tafel'),
+  view('calendar', () => t('app.showView', { view: t('view.calendar') }), 'calendar-view', 'calendar kalender'),
   view('notes', () => t('app.showView', { view: t('view.notes') }), 'note', 'notes notizen'),
-  view('mensa', () => t('app.showView', { view: t('view.mensa') }), 'mensa', 'mensa canteen menu speiseplan kantine'),
-  ...MENSAS.map((m) => canteen(m.id, m.label, m.id === 'giessberg' ? 'giessberg gießberg uni' : 'htwg konstanz')),
+  view('mensa', () => t('app.showView', { view: t('view.mensa') }), 'mensa', 'mensa canteen kantine'),
+  ...MENSAS.map((m) => canteen(m.id, m.label, m.id === 'giessberg' ? 'giessberg gießberg' : 'htwg')),
   {
     key: 'theme-dark',
     get title() {
@@ -73,7 +77,7 @@ const COMMANDS: Command[] = [
       return t('chip.switch');
     },
     icon: 'moon',
-    words: 'dark night theme appearance dunkel nacht design darstellung',
+    names: 'dark theme dunkel design',
     run: (ctx) => ctx.actions.toggleTheme(),
     hidden: (ctx) => ctx.app.theme === 'dark',
   },
@@ -89,7 +93,7 @@ const COMMANDS: Command[] = [
       return t('chip.switch');
     },
     icon: 'sun',
-    words: 'light day theme appearance hell design darstellung',
+    names: 'light theme hell design',
     run: (ctx) => ctx.actions.toggleTheme(),
     hidden: (ctx) => ctx.app.theme === 'light',
   },
@@ -105,7 +109,7 @@ const COMMANDS: Command[] = [
       return t('chip.lock');
     },
     icon: 'lock',
-    words: 'lock vault logout security sperren sperre tresor abmelden sicherheit',
+    names: 'lock sperren',
     run: (ctx) => ctx.actions.lock(),
   },
 ];
@@ -119,7 +123,7 @@ export const commandsSource: SearchSource = {
     if (words.length === 0 || ctx.query.trim().length < 2) return [];
     return COMMANDS.filter((c) => !c.hidden?.(ctx))
       .filter((c) => {
-        const keys = c.words.split(' ');
+        const keys = [...c.names.split(' '), ...c.title.toLowerCase().split(/[^\p{L}\p{N}]+/u)].filter(Boolean);
         return words.every((t) => keys.some((w) => w.startsWith(t)));
       })
       .map((c) => ({
