@@ -26,8 +26,9 @@ functions. `SearchBar.tsx` only renders; behavior lives in `src/search`.
 - Enter runs `onSelect` and resolves typed slot text to its top candidate (the
   preview shows exactly that; an empty slot is never guessed). Tab applies the
   highlighted row's `fill`; `ghost` is its completion.
-- A `runsBare` command (`note`, `notes`) runs on Enter once its word is typed
-  in full, so its row then comes first (`leads`).
+- A command whose name is typed in full comes first (`leads`), so Enter acts
+  on it: a `runsBare` command (`note`, `notes`) runs, any other becomes its
+  pill.
 - `note`'s course slot also takes a title (`splitCourse` in `args.ts`): only a
   strong course match, or `@`, reads as a course. `notes` ranks with
   `match.ts` (typos, accents, any order, missing words); its preview marks and
