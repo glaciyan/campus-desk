@@ -7,8 +7,9 @@ import type { Command, SearchContext, SearchItem, SearchSource } from '../types'
 /**
  * Commands with arguments while their name is still being typed (`ta` ->
  * task). Choosing one (Tab or Enter), or typing the full name and a space,
- * turns it into the command pill. A `runsBare` command typed in full runs on
- * Enter, so it also comes first.
+ * turns it into the command pill. A command typed in full comes first, so
+ * Enter acts on it (runs a `runsBare` one, otherwise makes the pill) rather
+ * than on a loose match in another group.
  */
 /** The row a command runs while nothing is filled in; undefined unless `runsBare`. */
 function bareRun(command: Command, ctx: SearchContext, pillTokens: Token[]): SearchItem | undefined {
@@ -25,7 +26,7 @@ export const verbsSource: SearchSource = {
     return t('chip.command');
   },
   title: () => t('src.commands'),
-  leads: ({ query }) => COMMANDS.some((c) => c.runsBare && c.aliases.includes(typedWord(query))),
+  leads: ({ query }) => COMMANDS.some((c) => c.aliases.includes(typedWord(query))),
   search(ctx) {
     const { lead } = ctx;
     const q = typedWord(ctx.query);

@@ -121,7 +121,7 @@ export interface SearchSource<Data = undefined> {
   search: (ctx: SearchContext, data: Data) => SearchItem[];
   /** Hide this source while a course scope is set (it has nothing course-specific to offer). */
   hideWhenScoped?: boolean;
-  /** Puts the group above all others for this query (a fully typed command that Enter runs). */
+  /** Puts the group above all others for this query (a fully typed command name). */
   leads?: (ctx: SearchContext) => boolean;
   /** A quick answer shown inline after the query (e.g. a calculation result). */
   answer?: (ctx: SearchContext) => string | null;
