@@ -5,6 +5,7 @@ import * as ops from '../lib/dataOps';
 import { fireConfettiAtCard } from '../lib/confetti';
 import { setMensaChoice } from '../lib/mensa';
 import Board from './Board';
+import BoardPrototype from './prototype/BoardPrototype';
 import type { ColumnAction } from './Column';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
@@ -537,6 +538,7 @@ export default function Workspace({
           />
           <main className="app__main">
             {view === 'kanban' ? (
+              <BoardPrototype>
               <Board
                 tasks={semesterTasks}
                 courseById={courseById}
@@ -548,6 +550,7 @@ export default function Workspace({
                 onPull={pullTask}
                 columnActions={columnActions}
               />
+              </BoardPrototype>
             ) : view === 'notes' ? (
               <Suspense fallback={null}>
                 <NotesView
