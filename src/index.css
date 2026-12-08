@@ -78,6 +78,7 @@
   --diet-fish-bg: #dfeafb;
   /* Shape and type scale: values that repeat across components. */
   --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius: 8px;
   --radius-md: 10px;
@@ -4838,8 +4839,8 @@ button {
   display: inline-flex;
   align-self: center;
   margin-right: 4px;
-  padding: 1px;
-  border-radius: var(--radius-sm);
+  padding: 2px;
+  border-radius: var(--radius-xs);
   background: var(--relevant-soft);
   color: var(--relevant);
 }
