@@ -4717,6 +4717,8 @@ button {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   height: 100%;
+  /* Meets the list's right border; on the grid itself, outside both scrollers. */
+  border-top: 1px solid var(--border);
   color: var(--text);
 }
 
@@ -4748,6 +4750,17 @@ button {
   gap: 6px;
   padding: 14px 12px 8px;
   background: var(--bg);
+}
+
+/* Grouping and sort: they shrink (labels truncate) before the New note button does. */
+.notes__order {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notes__order .select {
+  min-width: 0;
 }
 
 .notes__head .select__trigger {
@@ -4817,6 +4830,21 @@ button {
 .note-row--active:hover {
   background: var(--note-row-active);
   font-weight: 600;
+}
+
+/* The title, after a course dot in the ungrouped list; the dot sits out of the baseline the meta aligns to. */
+.note-row__name {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.note-row__dot {
+  display: flex;
+  flex: none;
+  align-self: center;
 }
 
 .note-row--untitled .note-row__title {

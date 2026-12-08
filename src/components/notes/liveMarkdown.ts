@@ -3,7 +3,7 @@
  * markers show only on the cursor's line. Shared with the search previews; the
  * classes it sets (`nx-*`) are styled in index.css.
  */
-import { Annotation, EditorState, StateEffect, StateField, Transaction, type ChangeDesc, type Extension, type Range, type Text } from '@codemirror/state';
+import { Annotation, EditorSelection, EditorState, StateEffect, StateField, Transaction, type ChangeDesc, type Extension, type Range, type StateCommand, type Text } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
@@ -15,7 +15,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands';
 import { markdownKeymap, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
@@ -376,6 +376,54 @@ function toggleTaskOnLine(view: EditorView): boolean {
   return marker >= 0 && toggleTask(view, marker);
 }
 
+/* ---------- bold and italic (Ctrl/Cmd+B, Ctrl/Cmd+I) ---------- */
+
+/** How many `ch` (up to 3) run back from `pos` (-1) or on from it (1). */
+function markerRun(state: EditorState, pos: number, dir: 1 | -1, ch: string): number {
+  const text = dir === 1 ? state.sliceDoc(pos, pos + 3) : state.sliceDoc(Math.max(0, pos - 3), pos);
+  let n = 0;
+  while (n < text.length && text[dir === 1 ? n : text.length - 1 - n] === ch) n++;
+  return n;
+}
+
+/** Whether `n` markers on both sides make text bold (size 2) or italic (size 1): `***x***` is both. */
+const styledBy = (n: number, size: 1 | 2) => (size === 2 ? n >= 2 : n % 2 === 1);
+
+/**
+ * Toggles bold (`**`, size 2) or italic (`*`, size 1) on every selection, in one undo step. Markers
+ * around the selection or just inside it come off (`_` counts too); otherwise `*` go around it. A
+ * cursor gets empty markers to type into, which the same shortcut takes away again.
+ */
+function toggleEmphasis(size: 1 | 2): StateCommand {
+  return ({ state, dispatch }) => {
+    if (state.readOnly) return false;
+    const changes = state.changeByRange((range) => {
+      // A selection's outer spaces stay outside the markers (`** x**` would not be bold).
+      const text = state.sliceDoc(range.from, range.to);
+      const lead = text.length - text.trimStart().length;
+      const from = text.trim() ? range.from + lead : range.from;
+      const to = text.trim() ? range.to - (text.length - text.trimEnd().length) : range.to;
+      const at = (a: number, b: number) => (range.anchor <= range.head ? EditorSelection.range(a, b) : EditorSelection.range(b, a));
+      for (const ch of ['*', '_']) {
+        if (styledBy(Math.min(markerRun(state, from, -1, ch), markerRun(state, to, 1, ch)), size)) {
+          return { changes: [{ from: from - size, to: from }, { from: to, to: to + size }], range: at(from - size, to - size) };
+        }
+      }
+      for (const ch of to > from ? ['*', '_'] : []) {
+        // Leaves at least one character between the markers.
+        const n = Math.min(markerRun(state, from, 1, ch), markerRun(state, to, -1, ch), Math.floor((to - from - 1) / 2));
+        if (styledBy(n, size)) {
+          return { changes: [{ from, to: from + size }, { from: to - size, to }], range: at(from, to - 2 * size) };
+        }
+      }
+      const marker = '*'.repeat(size);
+      return { changes: [{ from, insert: marker }, { from: to, insert: marker }], range: at(from + size, to + size) };
+    });
+    dispatch(state.update(changes, { scrollIntoView: true, userEvent: 'input.format', annotations: isolateHistory.of('full') }));
+    return true;
+  };
+}
+
 /** Esc leaves the editor (so `/` reaches the search bar and Tab moves on); a selection collapses first. */
 function leaveEditor(view: EditorView): boolean {
   const { ranges, main } = view.state.selection;
@@ -468,6 +516,9 @@ export function editorExtensions(opts: {
     markdownLanguage,
     keymap.of([
       { key: 'Mod-Enter', run: toggleTaskOnLine },
+      // Ahead of defaultKeymap, which binds Mod-i to selectParentSyntax.
+      { key: 'Mod-b', run: toggleEmphasis(2), preventDefault: true },
+      { key: 'Mod-i', run: toggleEmphasis(1), preventDefault: true },
       { key: 'Escape', run: (view) => opts.onEscape() || leaveEditor(view) },
       ...markdownKeymap,
       indentWithTab,
