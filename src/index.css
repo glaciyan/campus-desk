@@ -4826,9 +4826,11 @@ button {
 .note-row__meta {
   display: inline-flex;
   align-items: baseline;
-  gap: 2px;
+  gap: 6px;
   flex: none;
   font-size: var(--fs-12);
+  /* As tall as the relevant badge (12px icon + 2 x 2px), so its "!" centers on the time. */
+  line-height: 16px;
   font-weight: 400;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
@@ -4838,7 +4840,6 @@ button {
 .note-row__relevant {
   display: inline-flex;
   align-self: center;
-  margin-right: 4px;
   padding: 2px;
   border-radius: var(--radius-xs);
   background: var(--relevant-soft);
