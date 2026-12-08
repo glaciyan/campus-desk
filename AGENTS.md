@@ -151,8 +151,12 @@ Read the guide before changing its area:
   `TimerGlyph`; `Logo` is `public/favicon.svg`). Styles in `src/index.css`,
   BEM-ish, every color/radius/font size from a variable (`:root` /
   `[data-theme='dark']`; `--urgent` follows `data-deadline`); shared bases
-  (`.ghost-btn`, `.popover`, `.dot`) before per-component copies. Inline
-  `style` only for runtime values (course colors, positions, progress).
+  (`.ghost-btn`, `.popover`, `.dot`) before per-component copies. New
+  colors follow the OKLCH recipe in the `:root` comment; a fill under white
+  text is a `*-solid` token; a course color renders only through
+  `--course-ink` / `--course-tint` / `--course-dot` (`CoursePill`, `Dot`
+  pass it as `--course-color`). Inline `style` only for runtime values
+  (course colors, positions, progress).
   Descriptions render via `Markdown.tsx` (React nodes); its links stop
   propagation.
 - **Feedback** goes through the island: every status, notice, progress or

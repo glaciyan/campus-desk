@@ -1,57 +1,74 @@
 :root {
   color-scheme: light;
-  /* Light: a cool gray canvas, white surfaces, slate text. Columns sit a
-     shade below the canvas so white cards lift off them. */
-  --bg: #f3f4f6;
+  /* One palette, two lightings. Every value below comes from OKLCH so equal
+     steps look equal: neutrals lean toward the logo's blue (hue 255) at low
+     chroma, and both themes use the same hues, only the lightness flips.
+     Light: white cards on a cool canvas, columns a shade below it. */
+  --bg: #f4f6f8;
   --sidebar-bg: #ffffff;
-  --sidebar-border: #e5e7eb;
+  --sidebar-border: #e4e6ea;
   --panel: #ffffff;
-  --panel-hover: #f9fafb;
-  --hover: #f0f1f4;
+  --panel-hover: #f7f9fc;
+  --hover: #eef1f6;
   --card-bg: #ffffff;
-  --card-foot: #f7f8fa;
-  --column-bg: #e9ebef;
-  --column-border: #e1e4e9;
-  --column-hover: rgba(15, 23, 42, 0.06);
-  --text: #111827;
-  --muted: #555d6b;
-  /* Faint is still text (dates, counts, hints): at least 4.5:1 on cards. */
-  --faint: #6b7280;
-  --border: #e3e5ea;
-  --border-strong: #cbd0d8;
-  /* Blue is the one interactive color: links, selection, focus, primary actions.
-     Orange belongs to Doing Today; amber and red to deadlines. */
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.1);
-  /* Fills under --on-accent text (buttons, selected day, switch): the accent in
-     light, a deeper blue in dark, where the accent is tuned for text. */
+  --card-foot: #f5f7fa;
+  --column-bg: #eceff4;
+  --column-border: #e3e7ec;
+  --column-hover: rgb(23 31 40 / 0.06);
+  /* Text ladder: every step is at least 4.5:1 on every surface it sits on. */
+  --text: #171f28;
+  --muted: #4b535e;
+  --faint: #646b75;
+  --border: #e1e5e9;
+  --border-strong: #ccd1d7;
+  /* The logo's blue is the one interactive color: links, selection, focus,
+     primary actions. Orange is Doing Today, gold and red are deadlines, green
+     is done; nothing else uses those hues. */
+  --accent: #1b6cc7;
+  --accent-hover: #0b5bae;
+  --accent-soft: rgb(27 108 199 / 0.1);
+  /* *-solid: fills that carry white text or glyphs (buttons, selected day,
+     switch, checkmarks, icon tiles); each keeps white at 4.5:1 or better. */
   --accent-solid: var(--accent);
   --accent-solid-hover: var(--accent-hover);
-  --red: #d92d20;
-  --red-soft: rgba(217, 45, 32, 0.08);
+  --red: #c32a28;
+  --red-soft: rgb(195 42 40 / 0.08);
   --red-solid: var(--red);
-  --amber: #b54708;
-  --amber-soft: rgba(220, 104, 3, 0.1);
-  --relevant: #ca8a04;
-  --relevant-soft: rgba(234, 179, 8, 0.2);
-  --green: #067647;
+  /* "amber" is the due-soon gold: hue 75-85, kept clear of Doing Today's orange (50). */
+  --amber: #8b5d00;
+  --amber-soft: rgb(234 181 50 / 0.18);
+  --relevant: #bf8800;
+  --relevant-soft: rgb(234 181 50 / 0.22);
+  --green: #0b7643;
+  --green-solid: #14874e;
+  --gray-solid: #68717c;
+  --orange-solid: #db640e;
   /* The gray statuses step down in weight: To do, then Old, then the Backlog. */
-  --status-backlog: #c4c9d1;
-  --status-todo: #6b7280;
-  --status-in_progress: #f79009;
-  --status-done: #0f9f5b;
-  --status-old: #9ca3af;
+  --status-backlog: #b9bec4;
+  --status-todo: #656d76;
+  --status-in_progress: #ea6e00;
+  --status-done: #1ea662;
+  --status-old: #9a9fa6;
   /* Blue-gray, quieter than the accent; also used for column/day drop targets. */
   --focus-border: color-mix(in srgb, var(--accent) 50%, var(--border-strong));
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus-border) 24%, transparent);
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
-  --shadow-card-hover: 0 4px 12px rgba(16, 24, 40, 0.08), 0 1px 3px rgba(16, 24, 40, 0.06);
-  --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
-  --backdrop: rgb(15 23 42 / 0.32);
-  --orange: #ec8a3c;
+  --shadow-card: 0 1px 2px rgb(23 31 40 / 0.06), 0 1px 3px rgb(23 31 40 / 0.04);
+  --shadow-card-hover: 0 4px 12px rgb(23 31 40 / 0.08), 0 1px 3px rgb(23 31 40 / 0.06);
+  --shadow-pop: 0 12px 32px rgb(23 31 40 / 0.12), 0 2px 6px rgb(23 31 40 / 0.06);
+  --backdrop: rgb(23 31 40 / 0.32);
+  --orange: #ef852e;
+  /* Moodle's brand orange (its search icon); not part of the palette. */
   --orange-strong: #f98012;
   --on-accent: #fff;
+  /* Course colors: CSS keeps a course's hue and chroma but sets the lightness,
+     so every course (palette, imported or from an older palette) has the same
+     weight and its pill text clears 4.5:1. Dots blend 30% of their own lightness
+     back in so a brown stays darker than a yellow. */
+  --course-dot-l: 0.665;
+  --course-pill-l: 0.47;
+  --course-pill-c: 0.8;
+  --course-pill-bg-l: 0.955;
+  --course-pill-bg-c: 0.22;
   /* The island is black in both themes, so its palette is not themed. */
   --island-bg: #0a0a0a;
   --island-line: #262626;
@@ -71,20 +88,21 @@
   --island-text: 84px;
   /* Shrinking: fast start, soft landing, no overshoot. */
   --island-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  --diet-vegan: #2e9e5b;
-  --diet-vegetarian: #7f9c1c;
-  --diet-pork: #d6537f;
-  --diet-beef: #cf5a3a;
-  --diet-veal: #d68a2c;
-  --diet-poultry: #c9a41a;
-  --diet-fish: #3f7fd6;
-  --diet-vegan-bg: #dcf3e5;
-  --diet-vegetarian-bg: #eaf2c6;
-  --diet-pork-bg: #fbe3ec;
-  --diet-beef-bg: #fbe4de;
-  --diet-veal-bg: #fbe9d4;
-  --diet-poultry-bg: #f6edbd;
-  --diet-fish-bg: #dfeafb;
+  /* Mensa diets: one lightness per role (dot 0.60, tag 0.95), hue per diet. */
+  --diet-vegan: #319751;
+  --diet-vegetarian: #768b09;
+  --diet-pork: #bc598c;
+  --diet-beef: #c65b4c;
+  --diet-veal: #b66c00;
+  --diet-poultry: #977e00;
+  --diet-fish: #1f86cd;
+  --diet-vegan-bg: #dcf7e1;
+  --diet-vegetarian-bg: #ebf3d5;
+  --diet-pork-bg: #ffe7f1;
+  --diet-beef-bg: #ffe9e5;
+  --diet-veal-bg: #ffead8;
+  --diet-poultry-bg: #f7efd1;
+  --diet-fish-bg: #e1f1ff;
   /* Shape and type scale: values that repeat across components. */
   --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
   --radius-xs: 4px;
@@ -104,13 +122,14 @@
   --ring-accent: 0 0 0 3px var(--accent-soft);
   /* Notes */
   --note-bg: var(--panel);
-  --note-selection: color-mix(in srgb, #2563eb 20%, transparent);
-  --note-selection-blur: rgba(15, 23, 42, 0.09);
+  --note-selection: color-mix(in srgb, var(--accent) 20%, transparent);
+  --note-selection-blur: rgb(23 31 40 / 0.09);
   /* Translucent: CodeMirror draws the selection behind the text, an opaque fill would hide it. */
-  --note-code-bg: rgba(15, 23, 42, 0.055);
-  --note-code-text: #3b4252;
-  --note-quote: #cbd0d8;
-  --note-hit: rgba(247, 162, 59, 0.28);
+  --note-code-bg: rgb(23 31 40 / 0.055);
+  --note-code-text: #3b434d;
+  --note-quote: var(--border-strong);
+  /* Search hits: a highlighter yellow. */
+  --note-hit: rgb(244 206 35 / 0.4);
   --note-check: var(--accent-solid);
   --note-row-active: var(--accent-soft);
   --note-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
@@ -123,66 +142,77 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #131210;
-  --sidebar-bg: #1d1b18;
-  --sidebar-border: #302c26;
-  --panel: #23211d;
-  --panel-hover: #282621;
-  --hover: #2f2c26;
-  --card-bg: #322f29;
-  --card-foot: var(--hover);
+  /* Dark: the same hues at night. Cool blue-charcoal surfaces step up toward
+     the reader (canvas, sidebar, column, card), so cards lift by lightness. */
+  --bg: #101419;
+  --sidebar-bg: #151a1f;
+  --sidebar-border: #292e35;
+  --panel: #1c2127;
+  --panel-hover: #20252b;
+  --hover: #252b32;
+  --card-bg: #292e35;
+  --card-foot: #24292f;
   --column-bg: var(--panel);
-  --column-border: var(--border);
+  --column-border: #2c3137;
   --column-hover: var(--hover);
-  --text: #ece8e1;
-  --muted: #bdb4a9;
-  --faint: #a0968b;
-  --border: #3b3730;
-  --border-strong: #4d4840;
-  --accent: #4f9bf7;
-  --accent-hover: #3d8bef;
-  --accent-soft: rgba(79, 155, 247, 0.16);
-  --accent-solid: #2b6cd4;
-  --accent-solid-hover: #2560c4;
-  --red: #f5806f;
-  --red-soft: rgba(245, 128, 111, 0.12);
-  --red-solid: #c13a2e;
-  --amber: #f7a23b;
-  --amber-soft: rgba(247, 162, 59, 0.13);
-  --relevant: #facc15;
-  --relevant-soft: rgba(250, 204, 21, 0.16);
-  --green: #47b181;
-  --status-backlog: #5c554d;
-  --status-todo: #a39a90;
-  --status-in_progress: #fb923c;
-  --status-done: #47b181;
-  --status-old: #716860;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22);
-  --shadow-card-hover: 0 2px 8px rgba(0, 0, 0, 0.30);
-  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --backdrop: rgb(0 0 0 / 0.45);
-  --diet-vegan: #47b181;
-  --diet-vegetarian: #b2cc4a;
-  --diet-pork: #f08cb0;
-  --diet-beef: #f2917a;
-  --diet-veal: #f0b265;
-  --diet-poultry: #e6cb55;
-  --diet-fish: #7fb0f2;
-  --diet-vegan-bg: #17351f;
-  --diet-vegetarian-bg: #2f3414;
-  --diet-pork-bg: #45202f;
-  --diet-beef-bg: #4a231b;
-  --diet-veal-bg: #44301f;
-  --diet-poultry-bg: #3b3516;
-  --diet-fish-bg: #1f3152;
-  --note-bg: #191815;
-  --note-selection: color-mix(in srgb, #4f9bf7 34%, transparent);
-  --note-selection-blur: rgba(236, 232, 225, 0.12);
-  --note-code-bg: rgba(236, 232, 225, 0.07);
-  --note-code-text: #e3d9cc;
-  --note-quote: #57514a;
-  --note-hit: rgba(247, 162, 59, 0.3);
-  --note-row-active: rgba(236, 232, 225, 0.07);
+  --text: #eaedf1;
+  --muted: #b8bec7;
+  --faint: #9ea5af;
+  --border: #32373e;
+  --border-strong: #434a52;
+  --accent: #73aef8;
+  --accent-hover: #8bbeff;
+  --accent-soft: rgb(115 174 248 / 0.16);
+  --accent-solid: #1f6fca;
+  --accent-solid-hover: #1762b6;
+  --red: #f47b74;
+  --red-soft: rgb(244 123 116 / 0.13);
+  --red-solid: #c53732;
+  --amber: #eebb58;
+  --amber-soft: rgb(245 174 57 / 0.15);
+  --relevant: #f4c947;
+  --relevant-soft: rgb(244 201 71 / 0.16);
+  --green: #65c98c;
+  --green-solid: #1c7f4c;
+  --gray-solid: #5c646f;
+  --orange-solid: #c95b0a;
+  --status-backlog: #4b5058;
+  --status-todo: #9ea5af;
+  --status-in_progress: #fd923e;
+  --status-done: #55c483;
+  --status-old: #696f77;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.24);
+  --shadow-card-hover: 0 2px 8px rgb(0 0 0 / 0.32);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.4);
+  --backdrop: rgb(4 7 10 / 0.55);
+  --orange: #f99549;
+  --course-dot-l: 0.74;
+  --course-pill-l: 0.84;
+  --course-pill-c: 0.55;
+  --course-pill-bg-l: 0.33;
+  --course-pill-bg-c: 0.4;
+  --diet-vegan: #6fd087;
+  --diet-vegetarian: #acc455;
+  --diet-pork: #f990c4;
+  --diet-beef: #ff9686;
+  --diet-veal: #f4a34b;
+  --diet-poultry: #d3b63b;
+  --diet-fish: #71bfff;
+  --diet-vegan-bg: #1a3520;
+  --diet-vegetarian-bg: #2b3113;
+  --diet-pork-bg: #412331;
+  --diet-beef-bg: #44241f;
+  --diet-veal-bg: #3f2810;
+  --diet-poultry-bg: #362d0d;
+  --diet-fish-bg: #163045;
+  --note-bg: #171b21;
+  --note-selection: color-mix(in srgb, var(--accent) 34%, transparent);
+  --note-selection-blur: rgb(234 237 241 / 0.12);
+  --note-code-bg: rgb(234 237 241 / 0.07);
+  --note-code-text: #d2d8df;
+  --note-quote: #474e56;
+  --note-hit: rgb(244 206 35 / 0.28);
+  --note-row-active: rgb(234 237 241 / 0.07);
 }
 
 /* A deadline state (data-deadline="soon" | "overdue", set from lib/dates.ts) hands its colors to whatever sits inside. */
@@ -877,13 +907,33 @@ button {
   box-shadow: var(--shadow-pop);
 }
 
+/* A course color becomes ink (pill text), tint (pill fill) and dot at the theme's
+   lightness (--course-* in :root); only its hue and chroma survive. */
+.card__course,
+.sheet__course,
+.linkman__input--course,
+.calendar__chip,
+.dot--course,
+.colorpicker__trigger,
+.colorpicker__swatch {
+  --course-ink: oklch(from var(--course-color, var(--faint)) var(--course-pill-l) calc(c * var(--course-pill-c)) h);
+  --course-tint: oklch(from var(--course-color, var(--faint)) var(--course-pill-bg-l) calc(c * var(--course-pill-bg-c)) h);
+  --course-dot: oklch(from var(--course-color, var(--faint)) calc(var(--course-dot-l) * 0.7 + l * 0.3) c h);
+}
+
+.dot--course,
+.colorpicker__trigger,
+.colorpicker__swatch {
+  background: var(--course-dot);
+}
+
 .card__course {
   --course-color: var(--accent);
   display: inline-block;
   font-size: var(--fs-12);
   font-weight: 700;
-  color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
-  background: color-mix(in srgb, var(--course-color) 10%, transparent);
+  color: var(--course-ink);
+  background: var(--course-tint);
   padding: 3px 9px;
   border-radius: var(--radius);
   margin-bottom: 6px;
@@ -1995,7 +2045,7 @@ button {
   min-width: 0;
   padding: 3px 8px;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--course-color) 15%, var(--panel));
+  background: var(--course-tint);
   font-size: var(--fs-135);
   line-height: 19px;
   font-weight: 500;
@@ -2010,7 +2060,7 @@ button {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--course-color);
+  background: var(--course-dot);
   flex: none;
 }
 
@@ -3425,8 +3475,8 @@ button {
 .linkman__input--course {
   flex: 1;
   font-weight: 700;
-  color: color-mix(in srgb, oklch(from var(--course-color) l calc(c * 1.5) h) 50%, var(--text));
-  background: color-mix(in srgb, var(--course-color) 10%, transparent);
+  color: var(--course-ink);
+  background: var(--course-tint);
   border-radius: var(--radius);
   padding: 3px 9px;
 }
@@ -3503,15 +3553,15 @@ button {
 }
 
 .linkman__nav-icon--general {
-  background: var(--faint);
+  background: var(--gray-solid);
 }
 
 .linkman__nav-icon--semester {
-  background: var(--orange-strong);
+  background: var(--orange-solid);
 }
 
 .linkman__nav-icon--import {
-  background: var(--status-done);
+  background: var(--green-solid);
 }
 
 
@@ -3557,9 +3607,9 @@ button {
 }
 
 .linkman__input--course:focus {
-  background: color-mix(in srgb, var(--course-color) 14%, transparent);
-  border-color: var(--course-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--course-color) 16%, transparent);
+  background: var(--course-tint);
+  border-color: var(--course-dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--course-dot) 22%, transparent);
 }
 
 .linkman__input--invalid:focus {
@@ -4445,7 +4495,8 @@ button {
 }
 
 .subtask--done .subtask__check {
-  background: var(--status-done);
+  border-color: var(--green-solid);
+  background: var(--green-solid);
 }
 
 .subtask__title,
@@ -4521,8 +4572,8 @@ button {
 }
 
 .sheet__course {
-  color: color-mix(in srgb, oklch(from var(--course-color, var(--faint)) l calc(c * 1.5) h) 50%, var(--text));
-  background: color-mix(in srgb, var(--course-color, var(--faint)) 12%, transparent);
+  color: var(--course-ink);
+  background: var(--course-tint);
   font-weight: 700;
 }
 

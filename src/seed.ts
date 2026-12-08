@@ -1,26 +1,29 @@
 import { t } from './i18n';
 import type { AppData, Course, Semester, Task } from './types';
 
-/** Course colors in pick order (nextCourseColor, the demo courses): the first
- * picks stay clear of the hues that already mean something on a card (orange
- * Doing Today, amber/red deadlines, green Done). */
+/** Course colors in pick order (nextCourseColor, the demo courses): 16 hues
+ * 22.5 degrees apart at one OKLCH lightness (0.665, chroma 0.15; hues near yellow up to
+ * 0.10 lighter so they don't turn olive). The first picks are hues no status
+ * or deadline uses (orange Doing Today, gold/red deadlines, green Done).
+ * The CSS redraws any course color at the theme's lightness (index.css,
+ * --course-*), so colors saved from an older palette still match. */
 export const COURSE_COLORS = [
-  '#3b82f6', // blue
-  '#a855f7', // violet
-  '#ec4899', // pink
-  '#06b6d4', // cyan
-  '#6366f1', // indigo
-  '#f97316', // orange
-  '#10b981', // green
-  '#eab308', // amber
-  '#14b8a6', // teal
-  '#ef4444', // red
-  '#84cc16', // lime
-  '#d946ef', // fuchsia
-  '#0ea5e9', // sky
-  '#f43f5e', // rose
-  '#a16207', // brown
-  '#64748b', // slate
+  '#9880e7', // violet  292.5
+  '#00ab96', // teal    180
+  '#cd6cb4', // pink    337.5
+  '#00a3cd', // sky     225
+  '#708cef', // indigo  270
+  '#dd713c', // orange  45
+  '#74b749', // green   135
+  '#d7ab00', // gold    90
+  '#00a8b2', // cyan    202.5
+  '#e16968', // red     22.5
+  '#b3ba00', // lime    112.5
+  '#b674d2', // fuchsia 315
+  '#3799ea', // blue    247.5
+  '#db6890', // rose    0
+  '#1dae6e', // emerald 157.5
+  '#e38d00', // amber   67.5
 ];
 
 export function uid(prefix: string): string {

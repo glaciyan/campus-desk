@@ -1,6 +1,7 @@
 import confetti from 'canvas-confetti';
 
-const CONFETTI_COLORS = ['#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ef4444'];
+// Course palette hues (src/seed.ts) plus Doing Today's orange: celebration in the app's own colors.
+const CONFETTI_COLORS = ['#3799ea', '#9880e7', '#00ab96', '#d7ab00', '#ea6e00', '#cd6cb4'];
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
