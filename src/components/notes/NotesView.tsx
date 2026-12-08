@@ -12,22 +12,33 @@ import IconButton from '../IconButton';
 import Select from '../Select';
 import NoteEditor, { type NoteEditorHandle, type NoteFind, type OpenNote } from './NoteEditor';
 
-type Sort = 'created' | 'edited';
-type Group = { key: string; label: string; color?: string; notes: Note[] };
+/**
+ * How the list is laid out: grouped by course (semester order) with the newest
+ * created or edited first, grouped with the course of the latest edit on top,
+ * or one list by last edit with a course dot per row.
+ */
+type Sort = 'created' | 'edited' | 'recent' | 'flat';
+/** No label: the one group of the 'flat' list. */
+type Group = { key: string; label?: string; color?: string; notes: Note[] };
 
+const SORTS: Sort[] = ['created', 'edited', 'recent', 'flat'];
 const SORT_KEY = 'study-kanban.notesSort';
 const MINUTE = 60_000;
 
-const sortTime = (note: Note, sort: Sort) => (sort === 'created' ? note.createdAt : note.updatedAt);
+const readSort = (): Sort => SORTS.find((s) => s === storageGet(SORT_KEY)) ?? 'created';
 
-/** Each course with notes in semester order, then the ones without a course. */
-function groupNotes(notes: Note[], courses: Course[], sort: Sort): Group[] {
-  const live = notes.filter((n) => !n.trashedAt).sort((a, b) => sortTime(b, sort) - sortTime(a, sort));
+/** Each course with notes in semester order, then General; 'recent' puts the group with the newest `time` first, 'flat' makes one group. */
+function groupNotes(notes: Note[], courses: Course[], sort: Sort, time: (note: Note) => number): Group[] {
+  const live = notes.filter((n) => !n.trashedAt).sort((a, b) => time(b) - time(a));
+  if (sort === 'flat') return live.length ? [{ key: 'all', notes: live }] : [];
   const known = new Set(courses.map((c) => c.id));
-  return [
+  const groups = [
     ...courses.map((c) => ({ key: c.id, label: c.name, color: c.color, notes: live.filter((n) => n.courseId === c.id) })),
     { key: 'general', label: t('notes.general'), notes: live.filter((n) => !known.has(n.courseId)) },
   ].filter((g) => g.notes.length > 0);
+  // Stable: groups whose newest note ties keep semester order.
+  if (sort === 'recent') groups.sort((a, b) => time(b.notes[0]) - time(a.notes[0]));
+  return groups;
 }
 
 /** "5 min", "3 h", "12 d"; null within the last minute. */
@@ -37,6 +48,15 @@ function elapsed(time: number): string | null {
   if (minutes < 60) return t('notes.minutes', { count: minutes });
   if (minutes < 24 * 60) return t('notes.hours', { count: Math.round(minutes / 60) });
   return t('notes.days', { count: Math.round(minutes / (24 * 60)) });
+}
+
+/** The 'flat' list's mark of a note's course: its color, gray for General; named on hover. */
+function CourseDot({ course }: { course?: Course }) {
+  return (
+    <span className="note-row__dot" title={course?.name ?? t('notes.general')}>
+      <Dot size="sm" color={course?.color} />
+    </span>
+  );
 }
 
 function edited(time: number): string {
@@ -62,12 +82,26 @@ interface Props {
 /** The active semester's notes: the grouped list, and the open note beside it. */
 export default function NotesView({ notes, courses, open, onOpen, onNew, onChange, onTrash, onRestore, onDelete }: Props) {
   const lang = useLang();
-  const [sort, setSort] = useState<Sort>(() => (storageGet(SORT_KEY) === 'edited' ? 'edited' : 'created'));
+  const [sort, setSort] = useState<Sort>(readSort);
   const [trashOpen, setTrashOpen] = useState(false);
   const [find, setFind] = useState<NoteFind | null>(null);
   const editor = useRef<NoteEditorHandle>(null);
 
-  const groups = useMemo(() => groupNotes(notes, courses, sort), [notes, courses, sort, lang]);
+  // The open note keeps the place it had when it was opened, so typing in it
+  // doesn't move its row (or its group) under the pointer; leaving it re-sorts.
+  const held = useRef<{ id: string; updatedAt: number } | null>(null);
+  if (open?.id !== held.current?.id) {
+    const opened = open && notes.find((n) => n.id === open.id);
+    held.current = opened ? { id: opened.id, updatedAt: opened.updatedAt } : null;
+  }
+  const heldId = held.current?.id;
+  const heldAt = held.current?.updatedAt;
+
+  const groups = useMemo(() => {
+    const time = (n: Note) => (sort === 'created' ? n.createdAt : n.id === heldId && heldAt !== undefined ? heldAt : n.updatedAt);
+    return groupNotes(notes, courses, sort, time);
+  }, [notes, courses, sort, heldId, heldAt, lang]);
+  const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const trash = useMemo(() => notes.filter((n) => n.trashedAt).sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0)), [notes]);
   const note = open && notes.find((n) => n.id === open.id && !n.trashedAt);
 
@@ -94,6 +128,8 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
             options={[
               { value: 'created', label: t('notes.sortCreated') },
               { value: 'edited', label: t('notes.sortEdited') },
+              { value: 'recent', label: t('notes.sortRecent') },
+              { value: 'flat', label: t('notes.sortFlat') },
             ]}
           />
           <IconButton icon="plus" label={t('notes.new')} look="box" onClick={onNew} />
@@ -102,10 +138,12 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
         <div className="notes__groups">
           {groups.map((g) => (
             <section key={g.key} className="notes__group">
-              <p className="notes__group-label">
-                {g.color && <Dot color={g.color} />}
-                <span className="truncate">{g.label}</span>
-              </p>
+              {g.label !== undefined && (
+                <p className="notes__group-label">
+                  {g.color && <Dot color={g.color} />}
+                  <span className="truncate">{g.label}</span>
+                </p>
+              )}
               {g.notes.map((n) => (
                 <button
                   key={n.id}
@@ -114,8 +152,11 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                   className={cx('note-row', n === note && 'note-row--active', isUntitled(n) && 'note-row--untitled')}
                   onClick={() => onOpen(n.id)}
                 >
-                  <span className="note-row__title truncate">{noteLabel(n)}</span>
-                  <span className="note-row__meta">{elapsed(sortTime(n, sort)) ?? t('notes.now')}</span>
+                  <span className="note-row__name">
+                    {sort === 'flat' && <CourseDot course={courseById.get(n.courseId)} />}
+                    <span className="note-row__title truncate">{noteLabel(n)}</span>
+                  </span>
+                  <span className="note-row__meta">{elapsed(sort === 'created' ? n.createdAt : n.updatedAt) ?? t('notes.now')}</span>
                 </button>
               ))}
             </section>
