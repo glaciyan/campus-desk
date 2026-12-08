@@ -1,62 +1,63 @@
 :root {
   color-scheme: light;
-  /* One palette, two lightings. Every value below comes from OKLCH so equal
-     steps look equal: neutrals lean toward the logo's blue (hue 255) at low
-     chroma, and both themes use the same hues, only the lightness flips.
-     Light: white cards on a cool canvas, columns a shade below it. */
-  --bg: #f4f6f8;
-  --sidebar-bg: #ffffff;
-  --sidebar-border: #e4e6ea;
+  /* One warm palette, two lightings. Every value below comes from OKLCH so
+     equal steps look equal: neutrals are linen (hue 75) in light and espresso
+     (hue 62) in dark at low chroma, and both themes use the same hues, only
+     the lightness flips. Light: white cards on a linen canvas, columns sand. */
+  --bg: #f7f3ed;
+  --sidebar-bg: #fdfbf7;
+  --sidebar-border: #e6e1da;
   --panel: #ffffff;
-  --panel-hover: #f7f9fc;
-  --hover: #eef1f6;
+  --panel-hover: #faf7f3;
+  --hover: #f2ece5;
   --card-bg: #ffffff;
-  --card-foot: #f5f7fa;
-  --column-bg: #eceff4;
-  --column-border: #e3e7ec;
-  --column-hover: rgb(23 31 40 / 0.06);
+  --card-foot: #f9f5f0;
+  --column-bg: #f0eae2;
+  --column-border: #e7e0d7;
+  --column-hover: rgb(37 32 25 / 0.06);
   /* Text ladder: every step is at least 4.5:1 on every surface it sits on. */
-  --text: #171f28;
-  --muted: #4b535e;
-  --faint: #646b75;
-  --border: #e1e5e9;
-  --border-strong: #ccd1d7;
-  /* The logo's blue is the one interactive color: links, selection, focus,
-     primary actions. Orange is Doing Today, gold and red are deadlines, green
-     is done; nothing else uses those hues. */
-  --accent: #1b6cc7;
-  --accent-hover: #0b5bae;
-  --accent-soft: rgb(27 108 199 / 0.1);
+  --text: #252019;
+  --muted: #5b544b;
+  --faint: #706960;
+  --border: #e6e0d9;
+  --border-strong: #d0c9c0;
+  /* The logo's clay (hue 45) is the one interactive color: links, selection,
+     focus, primary actions, and Doing Today ("what you're on"). The deadlines
+     sit on either side of it, crimson (10) for overdue and ochre gold (90) for
+     due soon; green (152) is done. Each pair is at least 0.1 apart in OKLab. */
+  --accent: #af4803;
+  --accent-hover: #973c00;
+  --accent-soft: rgb(175 72 3 / 0.1);
   /* *-solid: fills that carry white text or glyphs (buttons, selected day,
      switch, checkmarks, icon tiles); each keeps white at 4.5:1 or better. */
   --accent-solid: var(--accent);
   --accent-solid-hover: var(--accent-hover);
-  --red: #c32a28;
-  --red-soft: rgb(195 42 40 / 0.08);
+  --red: #a30624;
+  --red-soft: rgb(163 6 36 / 0.07);
   --red-solid: var(--red);
-  /* "amber" is the due-soon gold: hue 75-85, kept clear of Doing Today's orange (50). */
-  --amber: #8b5d00;
-  --amber-soft: rgb(234 181 50 / 0.18);
-  --relevant: #bf8800;
-  --relevant-soft: rgb(234 181 50 / 0.22);
-  --green: #0b7643;
-  --green-solid: #14874e;
-  --gray-solid: #68717c;
-  --orange-solid: #db640e;
+  /* "amber" is the due-soon gold: hue 90, kept clear of the clay (45). */
+  --amber: #7a5b00;
+  --amber-soft: rgb(239 188 75 / 0.2);
+  --relevant: #bc8d00;
+  --relevant-soft: rgb(236 189 74 / 0.24);
+  --green: #2f7346;
+  --green-solid: #34814e;
+  --gray-solid: #756d64;
+  --orange-solid: #bf7118;
   /* The gray statuses step down in weight: To do, then Old, then the Backlog. */
-  --status-backlog: #b9bec4;
-  --status-todo: #656d76;
-  --status-in_progress: #ea6e00;
-  --status-done: #1ea662;
-  --status-old: #9a9fa6;
-  /* Blue-gray, quieter than the accent; also used for column/day drop targets. */
+  --status-backlog: #c2bdb5;
+  --status-todo: #706960;
+  --status-in_progress: #d6682f;
+  --status-done: #499e64;
+  --status-old: #a49d95;
+  /* Clay-gray, quieter than the accent; also used for column/day drop targets. */
   --focus-border: color-mix(in srgb, var(--accent) 50%, var(--border-strong));
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus-border) 24%, transparent);
-  --shadow-card: 0 1px 2px rgb(23 31 40 / 0.06), 0 1px 3px rgb(23 31 40 / 0.04);
-  --shadow-card-hover: 0 4px 12px rgb(23 31 40 / 0.08), 0 1px 3px rgb(23 31 40 / 0.06);
-  --shadow-pop: 0 12px 32px rgb(23 31 40 / 0.12), 0 2px 6px rgb(23 31 40 / 0.06);
-  --backdrop: rgb(23 31 40 / 0.32);
-  --orange: #ef852e;
+  --shadow-card: 0 1px 2px rgb(37 32 25 / 0.06), 0 1px 3px rgb(37 32 25 / 0.04);
+  --shadow-card-hover: 0 4px 12px rgb(37 32 25 / 0.08), 0 1px 3px rgb(37 32 25 / 0.06);
+  --shadow-pop: 0 12px 32px rgb(37 32 25 / 0.12), 0 2px 6px rgb(37 32 25 / 0.06);
+  --backdrop: rgb(37 32 25 / 0.32);
+  --orange: #e48233;
   /* Moodle's brand orange (its search icon); not part of the palette. */
   --orange-strong: #f98012;
   --on-accent: #fff;
@@ -64,11 +65,11 @@
      so every course (palette, imported or from an older palette) has the same
      weight and its pill text clears 4.5:1. Dots blend 30% of their own lightness
      back in so a brown stays darker than a yellow. */
-  --course-dot-l: 0.665;
+  --course-dot-l: 0.65;
   --course-pill-l: 0.47;
   --course-pill-c: 0.8;
-  --course-pill-bg-l: 0.955;
-  --course-pill-bg-c: 0.22;
+  --course-pill-bg-l: 0.952;
+  --course-pill-bg-c: 0.24;
   /* The island is black in both themes, so its palette is not themed. */
   --island-bg: #0a0a0a;
   --island-line: #262626;
@@ -123,10 +124,10 @@
   /* Notes */
   --note-bg: var(--panel);
   --note-selection: color-mix(in srgb, var(--accent) 20%, transparent);
-  --note-selection-blur: rgb(23 31 40 / 0.09);
+  --note-selection-blur: rgb(37 32 25 / 0.09);
   /* Translucent: CodeMirror draws the selection behind the text, an opaque fill would hide it. */
-  --note-code-bg: rgb(23 31 40 / 0.055);
-  --note-code-text: #3b434d;
+  --note-code-bg: rgb(37 32 25 / 0.055);
+  --note-code-text: #443f37;
   --note-quote: var(--border-strong);
   /* Search hits: a highlighter yellow. */
   --note-hit: rgb(244 206 35 / 0.4);
@@ -142,50 +143,50 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  /* Dark: the same hues at night. Cool blue-charcoal surfaces step up toward
-     the reader (canvas, sidebar, column, card), so cards lift by lightness. */
-  --bg: #101419;
-  --sidebar-bg: #151a1f;
-  --sidebar-border: #292e35;
-  --panel: #1c2127;
-  --panel-hover: #20252b;
-  --hover: #252b32;
-  --card-bg: #292e35;
-  --card-foot: #24292f;
+  /* Dark: the same hues at night. Espresso surfaces step up toward the
+     reader (canvas, sidebar, column, card), so cards lift by lightness. */
+  --bg: #15120f;
+  --sidebar-bg: #1b1714;
+  --sidebar-border: #302c28;
+  --panel: #231f1b;
+  --panel-hover: #28231f;
+  --hover: #2d2824;
+  --card-bg: #312c28;
+  --card-foot: #2c2723;
   --column-bg: var(--panel);
-  --column-border: #2c3137;
+  --column-border: #342f2b;
   --column-hover: var(--hover);
-  --text: #eaedf1;
-  --muted: #b8bec7;
-  --faint: #9ea5af;
-  --border: #32373e;
-  --border-strong: #434a52;
-  --accent: #73aef8;
-  --accent-hover: #8bbeff;
-  --accent-soft: rgb(115 174 248 / 0.16);
-  --accent-solid: #1f6fca;
-  --accent-solid-hover: #1762b6;
-  --red: #f47b74;
-  --red-soft: rgb(244 123 116 / 0.13);
-  --red-solid: #c53732;
-  --amber: #eebb58;
-  --amber-soft: rgb(245 174 57 / 0.15);
-  --relevant: #f4c947;
-  --relevant-soft: rgb(244 201 71 / 0.16);
-  --green: #65c98c;
-  --green-solid: #1c7f4c;
-  --gray-solid: #5c646f;
-  --orange-solid: #c95b0a;
-  --status-backlog: #4b5058;
-  --status-todo: #9ea5af;
-  --status-in_progress: #fd923e;
-  --status-done: #55c483;
-  --status-old: #696f77;
+  --text: #f1ece7;
+  --muted: #c4bcb5;
+  --faint: #aba39c;
+  --border: #3b3531;
+  --border-strong: #4e4843;
+  --accent: #ec9e6b;
+  --accent-hover: #f5b183;
+  --accent-soft: rgb(236 158 107 / 0.16);
+  --accent-solid: #b2511e;
+  --accent-solid-hover: #9f4718;
+  --red: #ff6f7c;
+  --red-soft: rgb(255 111 124 / 0.11);
+  --red-solid: #ba343c;
+  --amber: #f8c769;
+  --amber-soft: rgb(237 179 69 / 0.14);
+  --relevant: #f5cc58;
+  --relevant-soft: rgb(245 204 88 / 0.16);
+  --green: #7cc991;
+  --green-solid: #35794b;
+  --gray-solid: #69625c;
+  --orange-solid: #b26615;
+  --status-backlog: #554e49;
+  --status-todo: #aba39c;
+  --status-in_progress: #ed9352;
+  --status-done: #73bf88;
+  --status-old: #746d68;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.24);
   --shadow-card-hover: 0 2px 8px rgb(0 0 0 / 0.32);
   --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.4);
-  --backdrop: rgb(4 7 10 / 0.55);
-  --orange: #f99549;
+  --backdrop: rgb(5 3 2 / 0.55);
+  --orange: #ed9658;
   --course-dot-l: 0.74;
   --course-pill-l: 0.84;
   --course-pill-c: 0.55;
@@ -205,14 +206,14 @@
   --diet-veal-bg: #3f2810;
   --diet-poultry-bg: #362d0d;
   --diet-fish-bg: #163045;
-  --note-bg: #171b21;
+  --note-bg: #1b1815;
   --note-selection: color-mix(in srgb, var(--accent) 34%, transparent);
-  --note-selection-blur: rgb(234 237 241 / 0.12);
-  --note-code-bg: rgb(234 237 241 / 0.07);
-  --note-code-text: #d2d8df;
-  --note-quote: #474e56;
+  --note-selection-blur: rgb(241 236 231 / 0.12);
+  --note-code-bg: rgb(241 236 231 / 0.07);
+  --note-code-text: #d6d0ca;
+  --note-quote: #524c46;
   --note-hit: rgb(244 206 35 / 0.28);
-  --note-row-active: rgb(234 237 241 / 0.07);
+  --note-row-active: rgb(241 236 231 / 0.07);
 }
 
 /* A deadline state (data-deadline="soon" | "overdue", set from lib/dates.ts) hands its colors to whatever sits inside. */
