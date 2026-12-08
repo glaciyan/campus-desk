@@ -1,9 +1,11 @@
 :root {
   color-scheme: light;
-  /* One palette, two lightings. Every value below comes from OKLCH so equal
-     steps look equal: neutrals lean toward the logo's blue (hue 255) at low
-     chroma, and both themes use the same hues, only the lightness flips.
-     Light: white cards on a cool canvas, columns a shade below it. */
+  /* Two palettes (cool, the default, and warm below) in two lightings: four
+     blocks, and a new color token needs a value in each. Every value comes
+     from OKLCH so equal steps look equal. Cool: neutrals lean toward the
+     logo's blue (hue 255) at low chroma, and both themes use the same hues,
+     only the lightness flips. Light: white cards on a cool canvas, columns a
+     shade below it. */
   --bg: #f4f6f8;
   --sidebar-bg: #ffffff;
   --sidebar-border: #e4e6ea;
@@ -60,11 +62,16 @@
   /* Moodle's brand orange (its search icon); not part of the palette. */
   --orange-strong: #f98012;
   --on-accent: #fff;
+  /* Each palette's logo color, not themed: the Colors setting shows both. */
+  --logo-cool: #519af2;
+  --logo-warm: #db693a;
   /* Course colors: CSS keeps a course's hue and chroma but sets the lightness,
      so every course (palette, imported or from an older palette) has the same
      weight and its pill text clears 4.5:1. Dots blend 30% of their own lightness
-     back in so a brown stays darker than a yellow. */
+     back in so a brown stays darker than a yellow. The *-c values scale the
+     stored chroma (the warm palette draws courses earthier). */
   --course-dot-l: 0.665;
+  --course-dot-c: 1;
   --course-pill-l: 0.47;
   --course-pill-c: 0.8;
   --course-pill-bg-l: 0.955;
@@ -168,7 +175,7 @@
   --red: #f47b74;
   --red-soft: rgb(244 123 116 / 0.13);
   --red-solid: #c53732;
-  --amber: #eebb58;
+  --amber: #eac266;
   --amber-soft: rgb(245 174 57 / 0.15);
   --relevant: #f4c947;
   --relevant-soft: rgb(244 201 71 / 0.16);
@@ -178,7 +185,7 @@
   --orange-solid: #c95b0a;
   --status-backlog: #4b5058;
   --status-todo: #9ea5af;
-  --status-in_progress: #fd923e;
+  --status-in_progress: #fd9320;
   --status-done: #55c483;
   --status-old: #696f77;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.24);
@@ -213,6 +220,110 @@
   --note-quote: #474e56;
   --note-hit: rgb(244 206 35 / 0.28);
   --note-row-active: rgb(234 237 241 / 0.07);
+}
+
+[data-palette='warm']:not([data-theme='dark']) {
+  /* The warm palette (Settings > Colors, `data-palette` on <html>): the same
+     OKLCH recipe with linen neutrals (hue 75) and a clay accent (hue 45), the
+     logo's hue in favicon-warm.svg. Doing Today shares the clay ("what you're
+     on"); the deadlines sit on either side of it, crimson (22) for overdue and
+     ochre gold (86) for due soon; green (152) is done. Each pair is at least
+     0.1 apart in OKLab. Only values that differ from the cool palette above. */
+  --bg: #f7f3ed;
+  --sidebar-bg: #fdfbf7;
+  --sidebar-border: #e6e1da;
+  --panel-hover: #faf7f3;
+  --hover: #f2ece5;
+  --card-foot: #f9f5f0;
+  --column-bg: #f0eae2;
+  --column-border: #e7e0d7;
+  --column-hover: rgb(37 32 25 / 0.06);
+  --text: #252019;
+  --muted: #5b544b;
+  --faint: #706960;
+  --border: #e6e0d9;
+  --border-strong: #d0c9c0;
+  --accent: #af4803;
+  --accent-hover: #973c00;
+  --accent-soft: rgb(175 72 3 / 0.1);
+  --red: #a30624;
+  --red-soft: rgb(163 6 36 / 0.07);
+  --amber: #7a5b00;
+  --amber-soft: rgb(239 188 75 / 0.2);
+  --relevant: #bc8d00;
+  --relevant-soft: rgb(236 189 74 / 0.24);
+  --green: #2f7346;
+  --green-solid: #34814e;
+  --gray-solid: #756d64;
+  --orange-solid: #bf7118;
+  --status-backlog: #c2bdb5;
+  --status-todo: #706960;
+  --status-in_progress: #d6682f;
+  --status-done: #499e64;
+  --status-old: #a49d95;
+  --shadow-card: 0 1px 2px rgb(37 32 25 / 0.06), 0 1px 3px rgb(37 32 25 / 0.04);
+  --shadow-card-hover: 0 4px 12px rgb(37 32 25 / 0.08), 0 1px 3px rgb(37 32 25 / 0.06);
+  --shadow-pop: 0 12px 32px rgb(37 32 25 / 0.12), 0 2px 6px rgb(37 32 25 / 0.06);
+  --backdrop: rgb(37 32 25 / 0.32);
+  --orange: #e48233;
+  --course-dot-l: 0.65;
+  --course-pill-bg-l: 0.952;
+  --note-selection-blur: rgb(37 32 25 / 0.09);
+  --note-code-bg: rgb(37 32 25 / 0.055);
+  --note-code-text: #443f37;
+  --course-dot-c: 0.833;
+  --course-pill-c: 0.667;
+  --course-pill-bg-c: 0.2;
+}
+
+[data-palette='warm'][data-theme='dark'] {
+  /* Warm at night: espresso surfaces (hue 62) stepping up toward the reader. */
+  --bg: #15120f;
+  --sidebar-bg: #1b1714;
+  --sidebar-border: #302c28;
+  --panel: #231f1b;
+  --panel-hover: #28231f;
+  --hover: #2d2824;
+  --card-bg: #312c28;
+  --card-foot: #2c2723;
+  --column-border: #342f2b;
+  --text: #f1ece7;
+  --muted: #c4bcb5;
+  --faint: #aba39c;
+  --border: #3b3531;
+  --border-strong: #4e4843;
+  --accent: #ec9e6b;
+  --accent-hover: #f5b183;
+  --accent-soft: rgb(236 158 107 / 0.16);
+  --accent-solid: #b2511e;
+  --accent-solid-hover: #9f4718;
+  --red: #ff6f7c;
+  --red-soft: rgb(255 111 124 / 0.11);
+  --red-solid: #ba343c;
+  --amber: #f8c769;
+  --amber-soft: rgb(237 179 69 / 0.14);
+  --relevant: #f5cc58;
+  --relevant-soft: rgb(245 204 88 / 0.16);
+  --green: #7cc991;
+  --green-solid: #35794b;
+  --gray-solid: #69625c;
+  --orange-solid: #b26615;
+  --status-backlog: #554e49;
+  --status-todo: #aba39c;
+  --status-in_progress: #ed9352;
+  --status-done: #73bf88;
+  --status-old: #746d68;
+  --backdrop: rgb(5 3 2 / 0.55);
+  --orange: #ed9658;
+  --note-bg: #1b1815;
+  --note-selection-blur: rgb(241 236 231 / 0.12);
+  --note-code-bg: rgb(241 236 231 / 0.07);
+  --note-code-text: #d6d0ca;
+  --note-quote: #524c46;
+  --note-row-active: rgb(241 236 231 / 0.07);
+  --course-dot-c: 0.833;
+  --course-pill-c: 0.458;
+  --course-pill-bg-c: 0.333;
 }
 
 /* A deadline state (data-deadline="soon" | "overdue", set from lib/dates.ts) hands its colors to whatever sits inside. */
@@ -918,7 +1029,7 @@ button {
 .colorpicker__swatch {
   --course-ink: oklch(from var(--course-color, var(--faint)) var(--course-pill-l) calc(c * var(--course-pill-c)) h);
   --course-tint: oklch(from var(--course-color, var(--faint)) var(--course-pill-bg-l) calc(c * var(--course-pill-bg-c)) h);
-  --course-dot: oklch(from var(--course-color, var(--faint)) calc(var(--course-dot-l) * 0.7 + l * 0.3) c h);
+  --course-dot: oklch(from var(--course-color, var(--faint)) calc(var(--course-dot-l) * 0.7 + l * 0.3) calc(c * var(--course-dot-c)) h);
 }
 
 .dot--course,

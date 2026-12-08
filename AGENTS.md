@@ -74,7 +74,7 @@ src/
     importParse.ts exportTasks.ts importPrompt.ts
     links.ts mensa.ts chime.ts confetti.ts debug.ts text.ts cx.ts storage.ts
                      (storage*: blocked-safe local/sessionStorage; use it, not raw)
-    hooks: useEscape useOutsideClick useTimeout useTheme usePopover
+    hooks: useEscape useOutsideClick useTimeout useTheme (+ palette) usePopover
 shared/              protocol.ts (wire format for browser AND worker), mensa.ts
 worker/              index.ts (router, CSRF), http.ts, auth.ts, vault.ts,
                      mensa.ts (24 h D1-cached feed per canteen), ratelimit.ts, migrations/
@@ -148,9 +148,12 @@ Read the guide before changing its area:
   `IconButton`, `HoldButton` (held down until its bar fills, for deliberate
   actions), `Field`, `Dot`, `CoursePill`; hooks `useEscape`,
   `useOutsideClick`, `useTimeout`. Icons only in `Icons.tsx` (except the live
-  `TimerGlyph`; `Logo` is `public/favicon.svg`). Styles in `src/index.css`,
-  BEM-ish, every color/radius/font size from a variable (`:root` /
-  `[data-theme='dark']`; `--urgent` follows `data-deadline`); shared bases
+  `TimerGlyph`; `Logo` is `public/favicon.svg`, `favicon-warm.svg` for the
+  warm palette). Styles in `src/index.css`, BEM-ish, every color/radius/font
+  size from a variable. Colors come in four blocks, palette (cool, warm;
+  `data-palette`) × theme: `:root`, `[data-theme='dark']` and the two
+  `[data-palette='warm']` overrides; a new color token needs a value in
+  each. `--urgent` follows `data-deadline`. Shared bases
   (`.ghost-btn`, `.popover`, `.dot`) before per-component copies. New
   colors follow the OKLCH recipe in the `:root` comment; a fill under white
   text is a `*-solid` token; a course color renders only through

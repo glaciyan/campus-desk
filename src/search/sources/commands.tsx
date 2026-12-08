@@ -2,10 +2,11 @@ import { MENSAS, type MensaId } from '../../../shared/mensa';
 import Icon, { type IconName } from '../../components/Icons';
 import { t } from '../../i18n';
 import { getMensaChoice } from '../../lib/mensa';
+import { getPalette, type Palette } from '../../lib/useTheme';
 import type { View } from '../../types';
 import type { SearchContext, SearchSource } from '../types';
 
-/** Navigation and app commands: `table`, `calendar`, `dark`, `lock`, … */
+/** Navigation and app commands: `table`, `calendar`, `dark`, `warm`, `lock`, … */
 
 interface Command {
   key: string;
@@ -59,6 +60,23 @@ const canteen = (id: MensaId, label: string, names: string): Command => ({
   hidden: (ctx) => ctx.app.view === 'mensa' && getMensaChoice() === id,
 });
 
+const palette = (id: Palette, title: () => string, names: string): Command => ({
+  key: `palette-${id}`,
+  get title() {
+    return title();
+  },
+  get subtitle() {
+    return t('app.appearance');
+  },
+  get chip() {
+    return t('chip.switch');
+  },
+  icon: 'palette',
+  names: `${names} colors palette farben`,
+  run: (ctx) => ctx.actions.setPalette(id),
+  hidden: () => getPalette() === id,
+});
+
 const COMMANDS: Command[] = [
   view('kanban', () => t('app.showKanban'), 'kanban', 'kanban board tafel'),
   view('calendar', () => t('app.showView', { view: t('view.calendar') }), 'calendar-view', 'calendar kalender'),
@@ -97,6 +115,8 @@ const COMMANDS: Command[] = [
     run: (ctx) => ctx.actions.toggleTheme(),
     hidden: (ctx) => ctx.app.theme === 'light',
   },
+  palette('warm', () => t('app.warm'), 'warm'),
+  palette('cool', () => t('app.cool'), 'cool cold kühl kalt'),
   {
     key: 'lock',
     get title() {

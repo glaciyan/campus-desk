@@ -55,6 +55,7 @@ import {
 import { applyUndo, diffAppData } from '../lib/sync';
 import { inDays } from '../lib/dateParse';
 import { wakeAudio } from '../lib/chime';
+import { setPalette } from '../lib/useTheme';
 import { locale, t } from '../i18n';
 
 const VIEW_LABELS: Record<View, () => string> = {
@@ -300,6 +301,7 @@ export default function Workspace({
     },
     openNote,
     toggleTheme: onToggleTheme,
+    setPalette,
     openGuide: () => setGuideOpen(true),
     lock,
     openMensa: (date, mensa) => {

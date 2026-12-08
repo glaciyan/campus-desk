@@ -1,3 +1,4 @@
+import type { Palette } from '../lib/useTheme';
 import type { ReactNode } from 'react';
 import type { IconName } from '../components/Icons';
 import type { MensaId } from '../../shared/mensa';
@@ -61,6 +62,7 @@ export interface SearchActions {
   /** Opens a note in the Notes view; with `find`, the cursor lands before the first match and all matches flash. */
   openNote: (id: string, find?: string) => void;
   toggleTheme: () => void;
+  setPalette: (palette: Palette) => void;
   openGuide: () => void;
   lock: () => void;
   /** Starts a countdown in the search bar's island (src/jobs); several can run. */
