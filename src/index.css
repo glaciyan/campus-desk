@@ -4859,24 +4859,26 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* A relevant note's "!" (display only; marked in the open note). */
+/* A relevant note's "!" (display only; marked in the open note). A text
+   character, not an icon: the SVG's dot vanished on some devices. */
 .note-row__relevant {
   display: inline-block;
   /* An inline-block with hidden overflow sits on its bottom edge: raised so its
      center meets the middle of the time's digits (half a cap height above the
      baseline) whatever line metrics the browser reads from the font.
-     8px = half the badge (12px icon + 2 x 2px padding). */
+     8px = half the badge. */
   overflow: hidden;
   vertical-align: calc(0.5cap - 8px);
+  width: 16px;
+  height: 16px;
   margin-right: 6px;
-  padding: 2px;
   border-radius: var(--radius-xs);
   background: var(--relevant-soft);
   color: var(--relevant);
-}
-
-.note-row__relevant svg {
-  display: block;
+  font-size: var(--fs-11);
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
 }
 
 /* Trash */
@@ -5050,12 +5052,25 @@ button {
   min-width: 0;
 }
 
-/* The relevant toggle: a rounded square, muted grey when off, yellow when on. */
+/* The relevant toggle: a rounded square holding a text "!", muted grey when
+   off, yellow when on. */
 .note__relevant {
-  padding: 3px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
   border-radius: var(--radius-xs);
   background: var(--hover);
   color: var(--muted);
+  font-size: var(--fs-13);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Centers the "!" by its cap height, not its line box (where supported). */
+.note__relevant span {
+  text-box: trim-both cap alphabetic;
 }
 
 .note__relevant:hover {
