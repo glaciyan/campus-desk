@@ -5016,7 +5016,19 @@ button {
   min-width: 0;
 }
 
-/* The relevant toggle: muted when off, yellow on a soft yellow when on. */
+/* The relevant toggle: a rounded square, muted grey when off, yellow when on. */
+.note__relevant {
+  padding: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--hover);
+  color: var(--muted);
+}
+
+.note__relevant:hover {
+  background: var(--relevant-soft);
+  color: var(--relevant);
+}
+
 .note__relevant--on,
 .note__relevant--on:hover {
   background: var(--relevant-soft);

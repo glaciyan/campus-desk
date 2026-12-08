@@ -89,9 +89,9 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
   "New note" button.
 - Editor header: title field (always editable, placeholder when empty), course
   picker (own semester's courses + "No course"), trash button. No Save button.
-  The meta line ends with the relevant toggle (`!`: muted when off, yellow on
-  a soft yellow badge when on); a relevant note shows the same small yellow
-  badge beside its time in the list.
+  The meta line ends with the relevant toggle (`!` in a rounded square:
+  muted grey when off, yellow on soft yellow when on); a relevant note shows
+  a small yellow badge beside its time in the list.
 - Cursor: opening a note puts it at the **start**; from content search it stays
   **before** the best hit (no selection), scrolled to center, all hits flash briefly, that one stronger.
 - The results row counts the body's matches (from 2). In the note, "7 / 12" stays
