@@ -25,6 +25,8 @@
   --red-soft: rgba(217, 45, 32, 0.08);
   --amber: #b54708;
   --amber-soft: rgba(220, 104, 3, 0.1);
+  --relevant: #ca8a04;
+  --relevant-soft: rgba(234, 179, 8, 0.2);
   --green: #067647;
   --status-backlog: #c4c9d1;
   --status-todo: #9ca3af;
@@ -134,6 +136,8 @@
   --red-soft: rgba(245, 128, 111, 0.12);
   --amber: #f7a23b;
   --amber-soft: rgba(247, 162, 59, 0.13);
+  --relevant: #facc15;
+  --relevant-soft: rgba(250, 204, 21, 0.16);
   --green: #47b181;
   --status-backlog: #5c554d;
   --status-todo: #8c837a;
@@ -4833,7 +4837,11 @@ button {
 .note-row__relevant {
   display: inline-flex;
   align-self: center;
-  color: var(--accent);
+  margin-right: 4px;
+  padding: 1px;
+  border-radius: var(--radius-sm);
+  background: var(--relevant-soft);
+  color: var(--relevant);
 }
 
 /* Trash */
@@ -5007,14 +5015,15 @@ button {
   min-width: 0;
 }
 
-/* The relevant toggle: muted when off, accent when on. */
+/* The relevant toggle: muted when off, yellow on a soft yellow when on. */
 .note__relevant--on,
 .note__relevant--on:hover {
-  color: var(--accent);
+  background: var(--relevant-soft);
+  color: var(--relevant);
 }
 
 .note__relevant--on:hover {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--relevant) 28%, transparent);
 }
 
 /* Empty pane */
