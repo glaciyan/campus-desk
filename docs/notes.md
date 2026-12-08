@@ -103,6 +103,10 @@ cursor line.
   under the item's text), `- [ ]`
   clickable checkboxes, links (clickable, open in new tab), blockquotes,
   fenced code (monospace, no highlighting), horizontal rules.
+- Typed symbols: off the cursor line, `->` `<-` `<->` `=>` `<=>` `<=` `>=`
+  `!=` show as → ← ↔ ⇒ ⇔ ≤ ≥ ≠ (a widget, so the Markdown stays as typed and
+  the UI font stays Figtree, which has no such ligatures). Not in code, link
+  addresses, HTML or after `\`, nor inside longer runs (`-->`, `!==`).
 - Out: LaTeX, tables, images/attachments, embeds, `[[wikilinks]]`, syntax
   highlighting.
 - Must be easy to read: test line length, size and contrast in both themes.

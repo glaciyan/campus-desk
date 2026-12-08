@@ -94,6 +94,49 @@ class BulletWidget extends WidgetType {
   }
 }
 
+/* ---------- typed symbols (`->` as →) ---------- */
+
+/** Character pairs drawn as one symbol off the cursor's line, like a font's ligatures (the note keeps them as typed). */
+const SYMBOLS: Record<string, string> = {
+  '<->': '↔',
+  '<=>': '⇔',
+  '->': '→',
+  '<-': '←',
+  '=>': '⇒',
+  '<=': '≤',
+  '>=': '≥',
+  '!=': '≠',
+};
+/** Longest first; not part of a longer run like `-->`, `!==` or `<<-`. */
+const SYMBOL_RE = /(?<![-=<>!])(?:<->|<=>|->|<-|=>|<=|>=|!=)(?![-=<>])/g;
+/** Where pairs stay as typed: code, addresses, HTML, quote marks and escapes. */
+const LITERAL = /^(InlineCode|CodeText|FencedCode|CodeBlock|URL|Autolink|HTMLTag|HTMLBlock|Comment|CommentBlock|ProcessingInstruction|QuoteMark|Escape)$/;
+
+class SymbolWidget extends WidgetType {
+  constructor(readonly symbol: string) {
+    super();
+  }
+  eq(other: SymbolWidget) {
+    return other.symbol === this.symbol;
+  }
+  toDOM() {
+    const el = document.createElement('span');
+    el.className = 'nx-sym';
+    el.textContent = this.symbol;
+    return el;
+  }
+}
+
+const symbolDecos = Object.fromEntries(Object.entries(SYMBOLS).map(([pair, symbol]) => [pair, Decoration.replace({ widget: new SymbolWidget(symbol) })]));
+
+/** Whether the text at `pos` is literal (code, an address, ...), where pairs are not symbols. */
+function isLiteral(view: EditorView, pos: number): boolean {
+  for (let node: SyntaxNode | null = syntaxTree(view.state).resolveInner(pos, 1); node; node = node.parent) {
+    if (LITERAL.test(node.name)) return true;
+  }
+  return false;
+}
+
 const hidden = Decoration.replace({});
 const dimMark = Decoration.mark({ class: 'nx-mark' });
 const href = Decoration.mark({ class: 'nx-href' });
@@ -282,6 +325,15 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
         }
       },
     });
+    for (let pos = from; pos <= to; ) {
+      const l = doc.lineAt(pos);
+      pos = l.to + 1;
+      if (active.has(l.number)) continue;
+      for (const m of l.text.matchAll(SYMBOL_RE)) {
+        const at = l.from + m.index;
+        if (!isLiteral(view, at)) decos.push(symbolDecos[m[0]].range(at, at + m[0].length));
+      }
+    }
   }
   return Decoration.set(decos, true);
 }
