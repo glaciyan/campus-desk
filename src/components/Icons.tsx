@@ -39,6 +39,7 @@ export type IconName =
   | 'cloud-off'
   | 'refresh'
   | 'alert'
+  | 'exclamation'
   | 'volume'
   | 'checklist';
 
@@ -202,6 +203,8 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
   'cloud-off': <path d="M2 2l20 20M5.8 8.3A6 6 0 0 0 7 20h10M21 15.5A4.5 4.5 0 0 0 17.5 9h-.7A7 7 0 0 0 10 4.2" />,
   refresh: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />,
+  // A relevant note.
+  exclamation: <path d="M12 4.5v10m0 5h.01" />,
   alert: <path d="M12 8v5m0 3.5h.01M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z" />,
   // Three waves; the cross (hidden here) is for muted. VolumeSlider shows them by level in CSS.
   volume: (

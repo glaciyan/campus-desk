@@ -32,6 +32,8 @@ export default defineMessages(
     'notes.restore': 'Restore',
     'notes.delete': 'Hold to delete permanently',
     'notes.emptyTrash': 'Hold to empty the Trash',
+    'notes.markRelevant': 'Mark as relevant',
+    'notes.relevant': 'Relevant',
   },
   {
     'view.notes': 'Notizen',
@@ -64,5 +66,7 @@ export default defineMessages(
     'notes.restore': 'Wiederherstellen',
     'notes.delete': 'Zum endgültigen Löschen gedrückt halten',
     'notes.emptyTrash': 'Zum Leeren des Papierkorbs gedrückt halten',
+    'notes.markRelevant': 'Als relevant markieren',
+    'notes.relevant': 'Relevant',
   }
 );

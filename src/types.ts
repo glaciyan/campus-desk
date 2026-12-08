@@ -69,6 +69,8 @@ export type Note = {
   updatedAt: number;
   /** Present only while the note is in the Trash. */
   trashedAt?: number;
+  /** A relevant note: marked to look at again; purely visual. Absent when off. */
+  relevant?: true;
 };
 
 export type NotePatch = Partial<Pick<Note, 'title' | 'body' | 'courseId'>>;

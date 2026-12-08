@@ -56,6 +56,12 @@ _Avoid_: Memo, page, document
 **Notes view**:
 The view for browsing, reading and writing the active semester's notes.
 
+**Relevant note**:
+A note the user marked with the "!" toggle as one to look at again from time
+to time. Purely visual: it changes no order, grouping or search, and marking
+it is not an edit.
+_Avoid_: Starred, favourite, pinned (pinned is the pinned course)
+
 **Trash**:
 Where deleted notes wait until the user restores them or deletes them
 permanently; they never leave it on their own.

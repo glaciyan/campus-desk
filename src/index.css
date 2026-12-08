@@ -25,6 +25,8 @@
   --red-soft: rgba(217, 45, 32, 0.08);
   --amber: #b54708;
   --amber-soft: rgba(220, 104, 3, 0.1);
+  --relevant: #ca8a04;
+  --relevant-soft: rgba(234, 179, 8, 0.2);
   --green: #067647;
   --status-backlog: #c4c9d1;
   --status-todo: #9ca3af;
@@ -76,6 +78,7 @@
   --diet-fish-bg: #dfeafb;
   /* Shape and type scale: values that repeat across components. */
   --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius: 8px;
   --radius-md: 10px;
@@ -134,6 +137,8 @@
   --red-soft: rgba(245, 128, 111, 0.12);
   --amber: #f7a23b;
   --amber-soft: rgba(247, 162, 59, 0.13);
+  --relevant: #facc15;
+  --relevant-soft: rgba(250, 204, 21, 0.16);
   --green: #47b181;
   --status-backlog: #5c554d;
   --status-todo: #8c837a;
@@ -4854,6 +4859,26 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* A relevant note's "!" (display only; marked in the open note). */
+.note-row__relevant {
+  display: inline-block;
+  /* An inline-block with hidden overflow sits on its bottom edge: raised so its
+     center meets the middle of the time's digits (half a cap height above the
+     baseline) whatever line metrics the browser reads from the font.
+     8px = half the badge (12px icon + 2 x 2px padding). */
+  overflow: hidden;
+  vertical-align: calc(0.5cap - 8px);
+  margin-right: 6px;
+  padding: 2px;
+  border-radius: var(--radius-xs);
+  background: var(--relevant-soft);
+  color: var(--relevant);
+}
+
+.note-row__relevant svg {
+  display: block;
+}
+
 /* Trash */
 
 .notes__trash {
@@ -5023,6 +5048,29 @@ button {
 
 .note__meta .select__trigger {
   min-width: 0;
+}
+
+/* The relevant toggle: a rounded square, muted grey when off, yellow when on. */
+.note__relevant {
+  padding: 3px;
+  border-radius: var(--radius-xs);
+  background: var(--hover);
+  color: var(--muted);
+}
+
+.note__relevant:hover {
+  background: var(--relevant-soft);
+  color: var(--relevant);
+}
+
+.note__relevant--on,
+.note__relevant--on:hover {
+  background: var(--relevant-soft);
+  color: var(--relevant);
+}
+
+.note__relevant--on:hover {
+  background: color-mix(in srgb, var(--relevant) 28%, transparent);
 }
 
 /* Empty pane */
