@@ -103,6 +103,10 @@ cursor line.
   under the item's text), `- [ ]`
   clickable checkboxes, links (clickable, open in new tab), blockquotes,
   fenced code (monospace, no highlighting), horizontal rules.
+- Ctrl/Cmd+B and Ctrl/Cmd+I toggle `**bold**` and `*italic*` on every
+  selection (markers around or just inside it come off, `_` too; outer spaces
+  stay outside). A bare cursor gets empty markers to type into; the same key
+  again removes them. One undo step.
 - Out: LaTeX, tables, images/attachments, embeds, `[[wikilinks]]`, syntax
   highlighting.
 - Must be easy to read: test line length, size and contrast in both themes.
