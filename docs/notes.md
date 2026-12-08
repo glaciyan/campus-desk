@@ -79,13 +79,15 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
 - Shows the active semester's notes. Left: list in groups: each course with
   notes (semester order, color dot), then General, then a collapsed Trash.
   Right: the open note.
-- Header: sort `Select` (per device via `lib/storage`, default Created) and a
-  "New note" button. Its options, all newest first:
-  - **Created** / **Last edited**: the groups above, in semester order.
-  - **Recent course first**: the same groups, by last edit, the group with
-    the newest edit on top (General like any course; the Trash stays last).
-  - **No groups**: one list by last edit; each row has its course's dot
-    (gray for General, the course name on hover).
+- Header: two `Select`s, each per device via `lib/storage`, and a "New note"
+  button.
+  - **Grouping** (default By course): **By course** (the groups above, in
+    semester order), **Recent course** (the same groups, the one with the
+    newest note by the sort on top; General like any course, the Trash stays
+    last), **No groups** (one list; each row has its course's dot, gray for
+    General, the course name on hover).
+  - **Sort** (default Created): **Created** / **Last edited**, newest first,
+    within each group (or the one list).
 - The open note keeps the place it had when it was opened (typing doesn't
   move its row or group under the pointer); the list re-sorts when it is
   left.

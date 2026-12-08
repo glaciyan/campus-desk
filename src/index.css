@@ -4745,6 +4745,17 @@ button {
   background: var(--bg);
 }
 
+/* Grouping and sort: they shrink (labels truncate) before the New note button does. */
+.notes__order {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notes__order .select {
+  min-width: 0;
+}
+
 .notes__head .select__trigger {
   min-width: 0;
   border-color: transparent;
@@ -4814,7 +4825,7 @@ button {
   font-weight: 600;
 }
 
-/* The title, after a course dot in the 'No groups' list; the dot sits out of the baseline the meta aligns to. */
+/* The title, after a course dot in the ungrouped list; the dot sits out of the baseline the meta aligns to. */
 .note-row__name {
   display: flex;
   flex: 1;
