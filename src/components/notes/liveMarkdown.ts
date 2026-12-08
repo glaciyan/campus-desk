@@ -3,7 +3,7 @@
  * markers show only on the cursor's line. Shared with the search previews; the
  * classes it sets (`nx-*`) are styled in index.css.
  */
-import { Annotation, EditorState, StateEffect, StateField, Transaction, type ChangeDesc, type Extension, type Range } from '@codemirror/state';
+import { Annotation, EditorState, StateEffect, StateField, Transaction, type ChangeDesc, type Extension, type Range, type Text } from '@codemirror/state';
 import {
   Decoration,
   EditorView,
@@ -101,6 +101,80 @@ const openHref = Decoration.mark({ class: 'nx-href nx-href--open' });
 const linkText = Decoration.mark({ class: 'nx-link' });
 const line = (cls: string) => Decoration.line({ class: cls });
 
+/* ---------- hanging indent of list items ---------- */
+
+/** Widths of text in the editor's font, measured on a canvas: at once, so they can go into decorations. */
+class TextWidths {
+  private readonly ctx = document.createElement('canvas').getContext('2d');
+  private readonly widths = new Map<string, number>();
+  private font = '';
+
+  constructor(private readonly view: EditorView) {}
+
+  /** Forgets every width, once a font has loaded. */
+  reset() {
+    this.font = '';
+    this.widths.clear();
+  }
+
+  /** The width of `text` drawn from the start of a line, a tab reaching the next tab stop. */
+  of(text: string): number {
+    const parts = text.split('\t');
+    const stop = this.view.state.tabSize * this.measure(' ');
+    let x = this.measure(parts[0]);
+    for (const part of parts.slice(1)) x = (Math.floor(x / stop + 1e-6) + 1) * stop + this.measure(part);
+    return x;
+  }
+
+  private measure(text: string): number {
+    if (!text || !this.ctx) return 0;
+    if (!this.font) {
+      const style = getComputedStyle(this.view.contentDOM);
+      if (!style.fontFamily) return 0; // not in the page yet
+      this.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      this.ctx.font = this.font;
+    }
+    let width = this.widths.get(text);
+    if (width === undefined) {
+      width = this.ctx.measureText(text).width;
+      this.widths.set(text, width);
+    }
+    return width;
+  }
+}
+
+/** Keeps tabs in front of a list marker their full width: with the hanging indent, the line's tab stops count from its text. */
+const ownTabStops = Decoration.mark({ class: 'nx-tabs' });
+
+/** What stands in front of a list item's text: its marker as typed, a bullet, or a checkbox. */
+type Marker = 'text' | 'bullet' | 'check';
+
+/**
+ * Wrapped lines of a list item start under its text, not at the left edge: `--nx-hang` is the
+ * width of the text in front of it; a bullet or checkbox adds its own size in CSS (`.nx-li`).
+ */
+function listIndent(doc: Text, widths: TextWidths, mark: SyntaxNode, task: SyntaxNode | null, marker: Marker): Range<Decoration>[] {
+  const l = doc.lineAt(mark.from);
+  const lead = doc.sliceString(l.from, mark.from);
+  // In a quote, or a second marker on the line (`- - item`): the line is not the item's alone.
+  if (!/^[ \t]*$/.test(lead)) return [];
+  const end = task?.to ?? mark.to;
+  const rest = doc.sliceString(end, l.to);
+  const start = end + rest.length - rest.trimStart().length; // of the item's text
+  const width = (from: number, to: number) => widths.of(doc.sliceString(from, Math.max(from, to)));
+  const hang =
+    marker === 'bullet'
+      ? width(l.from, mark.from) + width(mark.to, start)
+      : marker === 'check' && task
+        ? width(l.from, mark.from) + width(mark.to + 1, task.from) + width(task.to, start) // `- ` hidden, `[ ]` a checkbox
+        : width(l.from, start);
+  const indent = Decoration.line({
+    class: marker === 'text' ? 'nx-li' : `nx-li nx-li--${marker}`,
+    attributes: { style: `--nx-hang: ${hang.toFixed(2)}px` },
+  }).range(l.from);
+  return lead.includes('\t') ? [indent, ownTabStops.range(l.from, mark.from)] : [indent];
+}
+
 /** Lines the cursor/selection touches (only while focused): their markers show. */
 function activeLines(view: EditorView, showActive: boolean): Set<number> {
   const active = new Set<number>();
@@ -119,7 +193,7 @@ function linkUrl(link: SyntaxNode | null | undefined): SyntaxNode | null {
   return link?.name === 'Link' ? link.getChild('URL') : null;
 }
 
-function build(view: EditorView, showActive: boolean): DecorationSet {
+function build(view: EditorView, showActive: boolean, widths: TextWidths): DecorationSet {
   const { doc } = view.state;
   const decos: Range<Decoration>[] = [];
   const active = activeLines(view, showActive);
@@ -185,13 +259,19 @@ function build(view: EditorView, showActive: boolean): DecorationSet {
             conceal(node.from, node.to);
           }
         } else if (name === 'ListMark') {
-          const item = node.node.parent;
-          const isTask = item?.getChild('Task') != null;
+          const task = node.node.parent?.getChild('Task')?.getChild('TaskMarker') ?? null;
           const bullet = /[-*+]/.test(doc.sliceString(node.from, node.to));
+          let marker: Marker = 'text';
           if (!isActive(node.from)) {
-            if (isTask) conceal(node.from, node.to + 1);
-            else if (bullet) decos.push(Decoration.replace({ widget: new BulletWidget() }).range(node.from, node.to));
+            if (task) {
+              conceal(node.from, node.to + 1);
+              marker = 'check';
+            } else if (bullet) {
+              decos.push(Decoration.replace({ widget: new BulletWidget() }).range(node.from, node.to));
+              marker = 'bullet';
+            }
           } else decos.push(dimMark.range(node.from, node.to));
+          decos.push(...listIndent(doc, widths, node.node, task, marker));
         } else if (name === 'TaskMarker') {
           const checked = /x/i.test(doc.sliceString(node.from, node.to));
           if (!isActive(node.from)) {
@@ -206,17 +286,37 @@ function build(view: EditorView, showActive: boolean): DecorationSet {
   return Decoration.set(decos, true);
 }
 
+/** Builds the live styling again, with widths measured anew (a font has loaded). */
+const remeasure = StateEffect.define<null>();
+
 function livePlugin(showActive: boolean) {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
-      constructor(view: EditorView) {
-        this.decorations = build(view, showActive);
+      widths: TextWidths;
+      constructor(readonly view: EditorView) {
+        this.widths = new TextWidths(view);
+        this.decorations = build(view, showActive, this.widths);
+        document.fonts.addEventListener('loadingdone', this.fontsLoaded);
       }
+      fontsLoaded = () => {
+        this.widths.reset();
+        this.view.dispatch({ effects: remeasure.of(null) });
+      };
       update(u: ViewUpdate) {
-        if (u.docChanged || u.viewportChanged || u.selectionSet || u.focusChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) {
-          this.decorations = build(u.view, showActive);
+        if (
+          u.docChanged ||
+          u.viewportChanged ||
+          u.selectionSet ||
+          u.focusChanged ||
+          syntaxTree(u.startState) !== syntaxTree(u.state) ||
+          u.transactions.some((tr) => tr.effects.some((e) => e.is(remeasure)))
+        ) {
+          this.decorations = build(u.view, showActive, this.widths);
         }
+      }
+      destroy() {
+        document.fonts.removeEventListener('loadingdone', this.fontsLoaded);
       }
     },
     { decorations: (v) => v.decorations }

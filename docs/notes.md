@@ -99,7 +99,8 @@ themed from CSS variables. Live styling: syntax markers dim/hide off the
 cursor line.
 
 - In: headings `#`–`###`, bold, italic, strikethrough, inline code, bullet and
-  numbered lists with nesting (Enter continues, Tab indents), `- [ ]`
+  numbered lists with nesting (Enter continues, Tab indents, wrapped lines hang
+  under the item's text), `- [ ]`
   clickable checkboxes, links (clickable, open in new tab), blockquotes,
   fenced code (monospace, no highlighting), horizontal rules.
 - Out: LaTeX, tables, images/attachments, embeds, `[[wikilinks]]`, syntax
