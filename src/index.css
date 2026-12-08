@@ -15,26 +15,35 @@
   --column-hover: rgba(15, 23, 42, 0.06);
   --text: #111827;
   --muted: #555d6b;
-  --faint: #8b929e;
+  /* Faint is still text (dates, counts, hints): at least 4.5:1 on cards. */
+  --faint: #6b7280;
   --border: #e3e5ea;
   --border-strong: #cbd0d8;
+  /* Blue is the one interactive color: links, selection, focus, primary actions.
+     Orange belongs to Doing Today; amber and red to deadlines. */
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-soft: rgba(37, 99, 235, 0.1);
+  /* Fills under --on-accent text (buttons, selected day, switch): the accent in
+     light, a deeper blue in dark, where the accent is tuned for text. */
+  --accent-solid: var(--accent);
+  --accent-solid-hover: var(--accent-hover);
   --red: #d92d20;
   --red-soft: rgba(217, 45, 32, 0.08);
+  --red-solid: var(--red);
   --amber: #b54708;
   --amber-soft: rgba(220, 104, 3, 0.1);
   --relevant: #ca8a04;
   --relevant-soft: rgba(234, 179, 8, 0.2);
   --green: #067647;
+  /* The gray statuses step down in weight: To do, then Old, then the Backlog. */
   --status-backlog: #c4c9d1;
-  --status-todo: #9ca3af;
+  --status-todo: #6b7280;
   --status-in_progress: #f79009;
-  --status-done: #17b26a;
-  --status-old: #a1a7b0;
-  /* Gray with a touch of orange; also used for column/day drop targets. */
-  --focus-border: color-mix(in srgb, var(--orange) 45%, var(--faint));
+  --status-done: #0f9f5b;
+  --status-old: #9ca3af;
+  /* Blue-gray, quieter than the accent; also used for column/day drop targets. */
+  --focus-border: color-mix(in srgb, var(--accent) 50%, var(--border-strong));
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus-border) 24%, transparent);
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.04);
   --shadow-card-hover: 0 4px 12px rgba(16, 24, 40, 0.08), 0 1px 3px rgba(16, 24, 40, 0.06);
@@ -102,7 +111,7 @@
   --note-code-text: #3b4252;
   --note-quote: #cbd0d8;
   --note-hit: rgba(247, 162, 59, 0.28);
-  --note-check: var(--accent);
+  --note-check: var(--accent-solid);
   --note-row-active: var(--accent-soft);
   --note-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
   --note-title-size: 28px;
@@ -126,22 +135,25 @@
   --column-border: var(--border);
   --column-hover: var(--hover);
   --text: #ece8e1;
-  --muted: #a9a096;
-  --faint: #7d746a;
+  --muted: #b3aa9f;
+  --faint: #9a9085;
   --border: #3b3730;
   --border-strong: #4d4840;
   --accent: #4f9bf7;
   --accent-hover: #3d8bef;
   --accent-soft: rgba(79, 155, 247, 0.16);
+  --accent-solid: #2b6cd4;
+  --accent-solid-hover: #2560c4;
   --red: #f5806f;
   --red-soft: rgba(245, 128, 111, 0.12);
+  --red-solid: #c13a2e;
   --amber: #f7a23b;
   --amber-soft: rgba(247, 162, 59, 0.13);
   --relevant: #facc15;
   --relevant-soft: rgba(250, 204, 21, 0.16);
   --green: #47b181;
   --status-backlog: #5c554d;
-  --status-todo: #8c837a;
+  --status-todo: #a39a90;
   --status-in_progress: #fb923c;
   --status-done: #47b181;
   --status-old: #716860;
@@ -706,14 +718,14 @@ button {
 }
 
 .btn--primary {
-  background: var(--accent);
+  background: var(--accent-solid);
   border-color: transparent;
   color: var(--on-accent);
   font-weight: 600;
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--accent-solid-hover);
   border-color: transparent;
 }
 
@@ -1185,13 +1197,13 @@ button {
 }
 
 .datepicker__day--selected {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--on-accent);
   font-weight: 600;
 }
 
 .datepicker__day--selected:hover {
-  background: var(--accent-hover);
+  background: var(--accent-solid-hover);
 }
 
 .datepicker__foot {
@@ -2107,12 +2119,12 @@ button {
   border-radius: var(--radius-sm);
   align-items: center;
   justify-content: center;
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--on-accent);
 }
 
 .finder__icon--command {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--on-accent);
 }
 
@@ -2430,7 +2442,7 @@ button {
 }
 
 .finder__icon--link {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--on-accent);
 }
 
@@ -3451,19 +3463,15 @@ button {
 
 /* Filled destructive button (the outlined .btn--danger is for inline actions). */
 .btn--danger-solid {
-  background: var(--red);
-  border-color: var(--red);
+  background: var(--red-solid);
+  border-color: var(--red-solid);
   color: var(--on-accent);
 }
 
 .btn--danger-solid:hover:not(:disabled) {
-  background: var(--red);
-  border-color: var(--red);
+  background: var(--red-solid);
+  border-color: var(--red-solid);
   filter: brightness(0.92);
-}
-
-[data-theme='dark'] .btn--danger-solid {
-  color: var(--bg);
 }
 
 .linkman__delete {
@@ -3543,9 +3551,9 @@ button {
 
 .finder__bar--open,
 .finder__bar:focus-within {
-  border-color: var(--orange);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 22%, transparent);
-  color: var(--orange);
+  border-color: var(--accent);
+  box-shadow: var(--ring-accent);
+  color: var(--accent);
 }
 
 .linkman__input--course:focus {
@@ -3763,7 +3771,7 @@ button {
 }
 
 .mensa__tab--today.mensa__tab--active .mensa__tab-num {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: var(--on-accent);
 }
 
@@ -4127,7 +4135,7 @@ button {
 }
 
 .switch[aria-checked='true'] {
-  background: var(--accent);
+  background: var(--accent-solid);
 }
 
 .switch:focus-visible {
@@ -4270,7 +4278,7 @@ button {
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(var(--v) * 100%);
-  background: var(--accent);
+  background: var(--accent-solid);
   transition: width 0.14s ease;
 }
 

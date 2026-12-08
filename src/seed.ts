@@ -1,21 +1,24 @@
 import { t } from './i18n';
 import type { AppData, Course, Semester, Task } from './types';
 
+/** Course colors in pick order (nextCourseColor, the demo courses): the first
+ * picks stay clear of the hues that already mean something on a card (orange
+ * Doing Today, amber/red deadlines, green Done). */
 export const COURSE_COLORS = [
-  '#f97316', // orange
   '#3b82f6', // blue
   '#a855f7', // violet
-  '#10b981', // green
-  '#eab308', // amber
   '#ec4899', // pink
   '#06b6d4', // cyan
+  '#6366f1', // indigo
+  '#f97316', // orange
+  '#10b981', // green
+  '#eab308', // amber
+  '#14b8a6', // teal
   '#ef4444', // red
   '#84cc16', // lime
-  '#6366f1', // indigo
-  '#14b8a6', // teal
-  '#f43f5e', // rose
   '#d946ef', // fuchsia
   '#0ea5e9', // sky
+  '#f43f5e', // rose
   '#a16207', // brown
   '#64748b', // slate
 ];
