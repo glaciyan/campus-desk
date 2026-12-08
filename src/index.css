@@ -5154,21 +5154,30 @@ button {
   border-top: 1px solid var(--border-strong);
 }
 
+/* Bullet and checkbox sizes: a list item's hanging indent adds them up (.nx-li). */
+.nx-editor,
+.note-preview {
+  --nx-bullet: 1.1em;
+  --nx-bullet-pull: 0.15em;
+  --nx-check: 1em;
+  --nx-check-gap: 0.4em;
+}
+
 .nx-bullet {
   display: inline-block;
-  width: 1.1em;
+  width: var(--nx-bullet);
   color: var(--faint);
   font-weight: 700;
   text-align: center;
-  margin-left: -0.15em;
+  margin-left: calc(-1 * var(--nx-bullet-pull));
 }
 
 .nx-check {
   position: relative;
   display: inline-block;
-  width: 1em;
-  height: 1em;
-  margin-right: 0.4em;
+  width: var(--nx-check);
+  height: var(--nx-check);
+  margin-right: var(--nx-check-gap);
   vertical-align: -0.14em;
   border: 1.5px solid var(--border-strong);
   border-radius: var(--note-radius-check);
@@ -5191,6 +5200,19 @@ button {
   transition: transform 0.18s var(--note-ease);
 }
 .nx-check--on::after { transform: rotate(45deg) scale(1); }
+
+/* Hanging indent: a list item's wrapped lines start under its text. --nx-hang is the width of
+   the text in front of it (liveMarkdown.ts); a bullet or checkbox shown there adds its own. */
+.nx-li {
+  --nx-indent: var(--nx-hang);
+  padding-left: var(--nx-indent) !important;
+  text-indent: calc(-1 * var(--nx-indent));
+}
+.nx-li--bullet { --nx-indent: calc(var(--nx-hang) + var(--nx-bullet) - var(--nx-bullet-pull)); }
+.nx-li--check { --nx-indent: calc(var(--nx-hang) + var(--nx-check) + var(--nx-check-gap)); }
+/* text-indent is inherited, and the bullet and checkbox are blocks of their own. */
+.nx-li * { text-indent: 0; }
+.nx-tabs { display: inline-block; }
 
 .nx-hit {
   border-radius: var(--note-radius-hit);
