@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { t } from '../i18n';
 import { usePopoverAnchor } from '../lib/usePopover';
 import { COURSE_COLORS } from '../seed';
+import { courseStyle } from './CoursePill';
 import Popover from './Popover';
 
 interface Props {
@@ -22,7 +23,7 @@ export default function ColorPicker({ color, onChange }: Props) {
         type="button"
         ref={anchor.triggerRef}
         className="colorpicker__trigger"
-        style={{ background: color }}
+        style={courseStyle(color)}
         onClick={() => setOpen((o) => !o)}
         aria-label={t('color.change')}
         title={t('color.change')}
@@ -35,7 +36,7 @@ export default function ColorPicker({ color, onChange }: Props) {
               type="button"
               key={c}
               className={`colorpicker__swatch${c === color ? ' colorpicker__swatch--selected' : ''}`}
-              style={{ background: c }}
+              style={courseStyle(c)}
               onClick={() => {
                 onChange(c);
                 close();

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LANGS, getLang, setLang, t, type Lang } from '../../i18n';
 import { cardSound, getCardSounds, setCardSounds } from '../../lib/chime';
+import { PALETTES, setPalette, usePalette, type Palette } from '../../lib/useTheme';
 import Icon from '../Icons';
 import Select from '../Select';
 import Switch from '../Switch';
@@ -29,6 +30,19 @@ function CardSoundsSwitch() {
   );
 }
 
+/** Cool or warm, each palette shown by its logo color. */
+function PaletteSelect() {
+  const palette = usePalette();
+  return (
+    <Select
+      compact
+      value={palette}
+      options={PALETTES.map((p) => ({ value: p, label: t(`settings.${p}`), color: `var(--logo-${p})` }))}
+      onChange={(p) => setPalette(p as Palette)}
+    />
+  );
+}
+
 export default function GeneralPane({ theme, onToggleTheme, onLock }: SettingsProps) {
   return (
     <>
@@ -38,6 +52,9 @@ export default function GeneralPane({ theme, onToggleTheme, onLock }: SettingsPr
             <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={13} />
             {theme === 'dark' ? t('settings.dark') : t('settings.light')}
           </button>
+        </SettingRow>
+        <SettingRow title={t('settings.palette')} hint={t('settings.paletteHint')}>
+          <PaletteSelect />
         </SettingRow>
         <SettingRow title={t('settings.language')} hint={t('settings.languageHint')}>
           <Select compact value={getLang()} options={LANGS.map((l) => ({ value: l.id, label: l.label }))} onChange={(lang) => setLang(lang as Lang)} />

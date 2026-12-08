@@ -148,6 +148,8 @@ export default defineMessages(
     'app.appearance': 'Appearance',
     'app.dark': 'Switch to dark theme',
     'app.light': 'Switch to light theme',
+    'app.warm': 'Switch to warm colors',
+    'app.cool': 'Switch to cool colors',
     'app.lock': 'Lock',
     'app.lockSub': 'Clear the vault key from this device',
 
@@ -294,6 +296,8 @@ export default defineMessages(
     'app.appearance': 'Darstellung',
     'app.dark': 'Zum dunklen Design wechseln',
     'app.light': 'Zum hellen Design wechseln',
+    'app.warm': 'Zu warmen Farben wechseln',
+    'app.cool': 'Zu kühlen Farben wechseln',
     'app.lock': 'Sperren',
     'app.lockSub': 'Entfernt den Tresorschlüssel von diesem Gerät',
 

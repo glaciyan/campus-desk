@@ -1,8 +1,8 @@
 # Campus Desk
 
 University todo app with an Airtable-inspired Kanban board (To do / Doing Today /
-Done), drag & drop, semester-based course management, deadline highlighting, a
-light/dark theme, a command-style search bar, calendar view, the
+Done), drag & drop, semester-based course management, deadline highlighting,
+light and dark themes in cool or warm colors, a command-style search bar, calendar view, the
 canteen menu, confetti when a task is completed,
 and multi-user accounts with end-to-end encrypted, tamper-evident sync to a
 Cloudflare Worker backed by D1.
@@ -72,7 +72,8 @@ accounts are device profiles and nothing is sent anywhere.
 **Around the board**
 
 - Sidebar with the Agenda (overdue, due today and Doing Today tasks) and
-  today's Mensa menu; light/dark theme.
+  today's Mensa menu; light/dark theme, each in cool (blue) or warm (clay)
+  colors.
 - Search bar (`/` or Ctrl/Cmd+K) that finds links, courses, tasks and Mensa
   dishes and runs every action; see [Search bar](#search-bar).
 - Calendar view (tasks by deadline) and Mensa view (HTWG or Giessberg menu,
@@ -142,7 +143,7 @@ sheet, and open the full **Search guide** from there.
 | `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
 | `focus` / `pomodoro` + task ⇥ work ⇥ pause | pomodoro on a task, cycling work and pause (25 and 5 min default); mark it done from the island |
 | `@course`                              | pins a course: results and new tasks and notes are limited to it        |
-| `calendar`, `dark`, `lock`, … | app commands (German: `kalender`, `dunkel`, `sperren`, …)      |
+| `calendar`, `dark`, `warm`, `lock`, … | app commands (German: `kalender`, `dunkel`, `kühl`, `sperren`, …) |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
 | `overdue`, `today`, `this week`, `done` | task counts, with the matching tasks listed                  |
 

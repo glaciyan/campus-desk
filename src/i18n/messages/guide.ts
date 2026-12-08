@@ -201,8 +201,8 @@ export default defineMessages(
     'guide.app.title': 'App commands',
     'guide.app.viewC': 'kanban · calendar · notes · mensa',
     'guide.app.view': 'Switch the view. The current view is hidden.',
-    'guide.app.themeC': 'dark · light',
-    'guide.app.theme': 'Switch the theme. Hidden when it is already active.',
+    'guide.app.themeC': 'dark · light · warm · cool',
+    'guide.app.theme': 'Switch the theme or the colors. Hidden when it is already active.',
     'guide.app.lockC': 'lock',
     'guide.app.lock': 'Clears the vault key from this device; your password is needed next time.',
     'guide.app.p':
@@ -447,8 +447,8 @@ export default defineMessages(
     'guide.app.title': 'App-Befehle',
     'guide.app.viewC': 'kanban · kalender · notizen · mensa',
     'guide.app.view': 'Wechselt die Ansicht. Die aktuelle Ansicht ist ausgeblendet.',
-    'guide.app.themeC': 'dunkel · hell',
-    'guide.app.theme': 'Wechselt das Design. Ausgeblendet, wenn es schon aktiv ist.',
+    'guide.app.themeC': 'dunkel · hell · warm · kühl',
+    'guide.app.theme': 'Wechselt Design oder Farben. Ausgeblendet, wenn es schon aktiv ist.',
     'guide.app.lockC': 'sperren',
     'guide.app.lock': 'Entfernt den Tresorschlüssel von diesem Gerät; beim nächsten Mal wird dein Passwort benötigt.',
     'guide.app.p':
