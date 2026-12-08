@@ -5,7 +5,7 @@ Status: shipped. Decisions made 2026-11-24.
 Today, notes live in Notepad and get pasted into a task titled "notes" (course
 set, no deadline). Notes become their own thing: written quickly from the
 search bar, in an editor that styles Markdown as you type (a lighter Obsidian),
-browsed in a Notes view. Terms: **Note**, **Notes view**, **Trash** in
+browsed in a Notes view. Terms: **Note**, **Notes view**, **Trash**, **Relevant note** in
 `GLOSSARY.md`. Editor choice: `docs/adr/0001-codemirror-for-the-note-editor.md`.
 
 ## Data model
@@ -20,6 +20,7 @@ type Note = {
   createdAt: number;
   updatedAt: number;   // any edit (title, course, body)
   trashedAt?: number;  // present = in the Trash
+  relevant?: true;     // present = marked relevant (purely visual)
 };
 
 type AppData = {
@@ -50,6 +51,10 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
   Nothing expires.
 - Undo of a deleted course or semester keeps later typing and never brings
   back a note deleted for good since (`applyUndo`).
+- Relevant: the "!" toggle in the open note's meta line sets or clears
+  `relevant` (`setNoteRelevant`); not an edit, so `updatedAt` stays and the
+  "Last edited" sort doesn't move. Survives Trash and restore. No filter,
+  sort or search token for it (yet).
 - `removeCourse`: its notes get `courseId: ''` (become general), like links.
 - `removeSemester`: its notes are deleted with its tasks and links.
 
@@ -84,6 +89,8 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
   "New note" button.
 - Editor header: title field (always editable, placeholder when empty), course
   picker (own semester's courses + "No course"), trash button. No Save button.
+  The meta line ends with the relevant toggle (`!`, muted off, accent on); a
+  relevant note shows a small accent `!` beside its time in the list.
 - Cursor: opening a note puts it at the **start**; from content search it stays
   **before** the best hit (no selection), scrolled to center, all hits flash briefly, that one stronger.
 - The results row counts the body's matches (from 2). In the note, "7 / 12" stays

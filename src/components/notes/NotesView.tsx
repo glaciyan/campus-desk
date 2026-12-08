@@ -55,12 +55,14 @@ interface Props {
   onChange: (id: string, patch: NotePatch) => void;
   onTrash: (note: Note) => void;
   onRestore: (id: string) => void;
+  /** Marks or unmarks a relevant note. */
+  onRelevant: (id: string, on: boolean) => void;
   /** For good. */
   onDelete: (ids: string[]) => void;
 }
 
 /** The active semester's notes: the grouped list, and the open note beside it. */
-export default function NotesView({ notes, courses, open, onOpen, onNew, onChange, onTrash, onRestore, onDelete }: Props) {
+export default function NotesView({ notes, courses, open, onOpen, onNew, onChange, onTrash, onRestore, onRelevant, onDelete }: Props) {
   const lang = useLang();
   const [sort, setSort] = useState<Sort>(() => (storageGet(SORT_KEY) === 'edited' ? 'edited' : 'created'));
   const [trashOpen, setTrashOpen] = useState(false);
@@ -115,7 +117,14 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                   onClick={() => onOpen(n.id)}
                 >
                   <span className="note-row__title truncate">{noteLabel(n)}</span>
-                  <span className="note-row__meta">{elapsed(sortTime(n, sort)) ?? t('notes.now')}</span>
+                  <span className="note-row__meta">
+                    {n.relevant && (
+                      <span className="note-row__relevant" role="img" aria-label={t('notes.relevant')} title={t('notes.relevant')}>
+                        <Icon name="exclamation" size={12} />
+                      </span>
+                    )}
+                    {elapsed(sortTime(n, sort)) ?? t('notes.now')}
+                  </span>
                 </button>
               ))}
             </section>
@@ -203,6 +212,14 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
               <span>{t('notes.created', { day: noteDay(note.createdAt) })}</span>
               <span aria-hidden="true">·</span>
               <span>{edited(note.updatedAt)}</span>
+              <IconButton
+                icon="exclamation"
+                size={14}
+                label={t('notes.markRelevant')}
+                aria-pressed={!!note.relevant}
+                className={cx('note__relevant', note.relevant && 'note__relevant--on')}
+                onClick={() => onRelevant(note.id, !note.relevant)}
+              />
             </div>
             {find && find.count > 1 && (
               <div className="note__find-bar">

@@ -4819,11 +4819,21 @@ button {
 }
 
 .note-row__meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
   flex: none;
   font-size: var(--fs-12);
   font-weight: 400;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
+}
+
+/* A relevant note's "!" (display only; marked in the open note). */
+.note-row__relevant {
+  display: inline-flex;
+  align-self: center;
+  color: var(--accent);
 }
 
 /* Trash */
@@ -4995,6 +5005,16 @@ button {
 
 .note__meta .select__trigger {
   min-width: 0;
+}
+
+/* The relevant toggle: muted when off, accent when on. */
+.note__relevant--on,
+.note__relevant--on:hover {
+  color: var(--accent);
+}
+
+.note__relevant--on:hover {
+  background: var(--accent-soft);
 }
 
 /* Empty pane */

@@ -159,6 +159,10 @@ export const trashNote = (d: AppData, id: string): AppData => mapNote(d, id, (n)
 export const restoreNote = (d: AppData, id: string): AppData =>
   mapNote(d, id, ({ trashedAt: _, ...n }) => n);
 
+/** Marks or unmarks a relevant note (not an edit: `updatedAt` stays). */
+export const setNoteRelevant = (d: AppData, id: string, on: boolean): AppData =>
+  mapNote(d, id, ({ relevant: _, ...n }) => (on ? { ...n, relevant: true } : n));
+
 /** For good: deletes permanently, empties the Trash, discards an empty note. */
 export const removeNotes = (d: AppData, ids: Set<string>): AppData => ({ ...d, notes: (d.notes ?? []).filter((n) => !ids.has(n.id)) });
 

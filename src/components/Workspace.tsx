@@ -278,6 +278,8 @@ export default function Workspace({
 
   const restoreNote = (id: string) => update((d) => ops.restoreNote(d, id));
 
+  const markNoteRelevant = (id: string, on: boolean) => update((d) => ops.setNoteRelevant(d, id, on));
+
   // No Undo: holding the button is the confirmation.
   const deleteNotes = (ids: string[]) => update((d) => ops.removeNotes(d, new Set(ids)));
 
@@ -559,6 +561,7 @@ export default function Workspace({
                   onChange={updateNote}
                   onTrash={trashNote}
                   onRestore={restoreNote}
+                  onRelevant={markNoteRelevant}
                   onDelete={deleteNotes}
                 />
               </Suspense>
