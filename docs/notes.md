@@ -98,7 +98,7 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
   left.
 - Editor header: title field (always editable, placeholder when empty), course
   picker (own semester's courses + "No course"), trash button. No Save button.
-  The meta line ends with the relevant toggle (`!` in a rounded square:
+  The meta line ends with the relevant toggle (a text `!`, not an icon, in a rounded square:
   muted grey when off, yellow on soft yellow when on); a relevant note shows
   a small yellow badge beside its time in the list.
 - Cursor: opening a note puts it at the **start**; from content search it stays

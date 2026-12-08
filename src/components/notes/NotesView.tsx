@@ -181,7 +181,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                   <span className="note-row__meta">
                     {n.relevant && (
                       <span className="note-row__relevant" role="img" aria-label={t('notes.relevant')} title={t('notes.relevant')}>
-                        <Icon name="exclamation" size={12} />
+                        !
                       </span>
                     )}
                     {elapsed(sort === 'created' ? n.createdAt : n.updatedAt) ?? t('notes.now')}
@@ -273,14 +273,17 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
               <span>{t('notes.created', { day: noteDay(note.createdAt) })}</span>
               <span aria-hidden="true">·</span>
               <span>{edited(note.updatedAt)}</span>
-              <IconButton
-                icon="exclamation"
-                size={14}
-                label={t('notes.markRelevant')}
+              {/* A text "!", not an icon: the SVG's dot (a zero-length stroke) vanished on some devices. */}
+              <button
+                type="button"
+                aria-label={t('notes.markRelevant')}
+                title={t('notes.markRelevant')}
                 aria-pressed={!!note.relevant}
-                className={cx('note__relevant', note.relevant && 'note__relevant--on')}
+                className={cx('ghost-btn note__relevant', note.relevant && 'note__relevant--on')}
                 onClick={() => onRelevant(note.id, !note.relevant)}
-              />
+              >
+                <span aria-hidden="true">!</span>
+              </button>
             </div>
             {find && find.count > 1 && (
               <div className="note__find-bar">
