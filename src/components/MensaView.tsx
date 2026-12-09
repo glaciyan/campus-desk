@@ -11,35 +11,36 @@ import CoursePill from './CoursePill';
 import Dot from './Dot';
 import IconButton from './IconButton';
 import Icon from './Icons';
+import { MensaPrototype, PrototypeSwitcher, usePrototypeVariant } from './MensaView.prototype';
 
 // Dates are plain yyyy-mm-dd strings in Europe/Berlin; calendar math runs in UTC.
-const toUtc = (date: string) => new Date(`${date}T00:00:00Z`).getTime();
-const fromUtc = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export const toUtc = (date: string) => new Date(`${date}T00:00:00Z`).getTime();
+export const fromUtc = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-function mondayOf(date: string): string {
+export function mondayOf(date: string): string {
   const ms = toUtc(date);
   return fromUtc(ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY_MS);
 }
 
-function isoWeek(date: string): number {
+export function isoWeek(date: string): number {
   const thursday = toUtc(mondayOf(date)) + 3 * DAY_MS;
   const yearStart = Date.UTC(new Date(thursday).getUTCFullYear(), 0, 1);
   return Math.floor((thursday - yearStart) / (7 * DAY_MS)) + 1;
 }
 
-const utcFormat = (date: string, options: Intl.DateTimeFormatOptions) =>
+export const utcFormat = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(toUtc(date)).toLocaleDateString(locale(), { timeZone: 'UTC', ...options });
 
-const longDate = (date: string) => utcFormat(date, { weekday: 'long', day: 'numeric', month: 'long' });
+export const longDate = (date: string) => utcFormat(date, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** "19–23 Oct", or "29 Sep – 2 Oct" across a month change. */
-function weekRange(monday: string): string {
+export function weekRange(monday: string): string {
   const friday = fromUtc(toUtc(monday) + 4 * DAY_MS);
   return new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', day: 'numeric', month: 'short' }).formatRange(new Date(toUtc(monday)), new Date(toUtc(friday)));
 }
 
 /** "today 08:14" for a fetch from today (Berlin), else the date. */
-function updatedLabel(fetchedAt: number): string {
+export function updatedLabel(fetchedAt: number): string {
   const at = new Date(fetchedAt);
   const berlin = { timeZone: 'Europe/Berlin' };
   if (at.toLocaleDateString('en-CA', berlin) === berlinToday()) {
@@ -51,10 +52,10 @@ function updatedLabel(fetchedAt: number): string {
 /** How long the "feed unreachable" notice stays in the island. */
 const STALE_NOTICE_MS = 6000;
 
-const euro = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
+export const euro = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`;
 
 /** Vegan counts as vegetarian (see `matchesDiet`); an empty list matches every dish. */
-const FILTERS: { id: string; label: MessageKey; diets: DietKey[] }[] = [
+export const FILTERS: { id: string; label: MessageKey; diets: DietKey[] }[] = [
   { id: 'all', label: 'mensa.filterAll', diets: [] },
   { id: 'vegetarian', label: 'mensa.filterVegetarian', diets: ['vegetarian'] },
   { id: 'vegan', label: 'mensa.filterVegan', diets: ['vegan'] },
@@ -62,11 +63,11 @@ const FILTERS: { id: string; label: MessageKey; diets: DietKey[] }[] = [
   { id: 'fish', label: 'mensa.filterFish', diets: ['fish'] },
 ];
 
-type Filter = (typeof FILTERS)[number];
+export type Filter = (typeof FILTERS)[number];
 
-const passes = (dish: MensaDish, filter: Filter) => filter.diets.length === 0 || matchesDiet(dish, filter.diets);
+export const passes = (dish: MensaDish, filter: Filter) => filter.diets.length === 0 || matchesDiet(dish, filter.diets);
 
-const hasKoeriwerk = (dishes: MensaDay['dishes']) =>
+export const hasKoeriwerk = (dishes: MensaDay['dishes']) =>
   dishes.some((d) => /\[koeri\]\s*werk/i.test(d.title));
 
 function dietOf(dishes: MensaDish[]): DietKey[] {
@@ -75,11 +76,11 @@ function dietOf(dishes: MensaDish[]): DietKey[] {
 }
 
 /** "Sättigung II" -> "Sättigung": numbered lines of one kind share a group. */
-const sideGroup = (category: string) => category.replace(/\s+[IVX]+$/, '') || t('mensa.sideOther');
+export const sideGroup = (category: string) => category.replace(/\s+[IVX]+$/, '') || t('mensa.sideOther');
 
-const dietColor = (diet: DietKey) => `var(--diet-${diet})`;
+export const dietColor = (diet: DietKey) => `var(--diet-${diet})`;
 
-function initialDate(days: MensaDay[]): string {
+export function initialDate(days: MensaDay[]): string {
   const today = berlinToday();
   return days.find((d) => d.date >= today)?.date ?? days[days.length - 1]?.date ?? today;
 }
@@ -92,6 +93,7 @@ interface Props {
 
 export default function MensaView({ selected, onSelect }: Props) {
   const { result, refresh } = useMensa();
+  const variant = usePrototypeVariant(); // PROTOTYPE
   if (result.state === 'idle' || result.state === 'loading') return <MensaSkeleton />;
   if (result.state === 'error') {
     return (
@@ -106,11 +108,21 @@ export default function MensaView({ selected, onSelect }: Props) {
       </div>
     );
   }
-  return <MensaMenuView menu={result.menu} selected={selected} onSelect={onSelect} />;
+  // PROTOTYPE (mensa redesigns): ?variant=B|C|D swaps the layout; A is the current page.
+  return (
+    <>
+      {variant === 'A' ? (
+        <MensaMenuView menu={result.menu} selected={selected} onSelect={onSelect} />
+      ) : (
+        <MensaPrototype menu={result.menu} selected={selected} onSelect={onSelect} />
+      )}
+      <PrototypeSwitcher />
+    </>
+  );
 }
 
 /** Picks the canteen; the whole app follows it (page, sidebar menu, search). */
-function MensaSwitch() {
+export function MensaSwitch() {
   const mensa = useMensaChoice();
   return (
     <div className="mensa__seg" role="group" aria-label={t('mensa.canteen')}>
