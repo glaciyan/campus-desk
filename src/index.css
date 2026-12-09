@@ -3730,26 +3730,27 @@ button {
 
 /* ---------- mensa ---------- */
 
-.diet-bg--vegan { background: var(--diet-vegan-bg); }
-.diet-bg--vegetarian { background: var(--diet-vegetarian-bg); }
-.diet-bg--pork { background: var(--diet-pork-bg); }
-.diet-bg--beef { background: var(--diet-beef-bg); }
-.diet-bg--veal { background: var(--diet-veal-bg); }
-.diet-bg--poultry { background: var(--diet-poultry-bg); }
-.diet-bg--fish { background: var(--diet-fish-bg); }
-
+/* The menu board: the day as a printed menu, the rail of days beside it. */
 .mensa {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  max-width: 1010px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: start;
+  gap: 32px;
+  max-width: 1080px;
   padding: 14px 20px 28px;
 }
 
-.mensa__head {
+.mensa__main {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.mensa__top {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px 16px;
 }
@@ -3788,23 +3789,16 @@ button {
   color: var(--muted);
 }
 
+.mensa__filter {
+  min-width: 150px;
+}
+
 .mensa__label {
   margin: 0;
   font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
-}
-
-.mensa__weeknav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.mensa__legend {
-  font-size: var(--fs-125);
   color: var(--muted);
 }
 
@@ -3815,182 +3809,70 @@ button {
   font-size: var(--fs-14);
 }
 
-.mensa__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+/* ---- the day ---- */
 
-.mensa__chip {
-  display: inline-flex;
+.mensa__day {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 12px;
-  font: inherit;
-  font-size: var(--fs-13);
-  font-weight: 600;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
+  gap: 16px;
+  padding-bottom: 14px;
+  text-align: center;
+  border-bottom: 2px solid var(--text);
 }
 
-.mensa__chip:hover {
-  background: var(--panel-hover);
-}
-
-.mensa__chip--on {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.mensa__chip-n {
+.mensa__rel {
+  margin: 0;
   font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.mensa__rel--past {
   color: var(--faint);
 }
 
-.mensa__chip--on .mensa__chip-n {
-  color: inherit;
+.mensa__date {
+  margin: 2px 0 0;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
-.mensa__days {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.mensa__tab {
-  min-height: 76px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  text-align: left;
-  font: inherit;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.mensa__tab:hover:not(:disabled) {
-  background: var(--panel-hover);
-}
-
-.mensa__tab:disabled {
-  cursor: default;
-}
-
-.mensa__tab--dim {
-  opacity: 0.5;
-}
-
-.mensa__tab--active {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.mensa__tab-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mensa__tab-num {
-  height: 30px;
-  /* The circle (today) bleeds into the tab's padding so the digits line up with the dots below. */
-  margin-left: -6px;
-  padding: 0 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-pill);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.mensa__tab-name {
-  font-size: var(--fs-12);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.mensa__legend {
+  margin: 4px 0 0;
+  font-size: var(--fs-125);
   color: var(--muted);
 }
 
-.mensa__tab--active .mensa__tab-name {
-  color: inherit;
-}
-
-/* Today is the number in a filled circle; the selected day is the tinted tab. */
-.mensa__tab--today .mensa__tab-num {
-  background: var(--text);
-  color: var(--bg);
-}
-
-.mensa__tab--today.mensa__tab--active .mensa__tab-num {
-  background: var(--accent-solid);
-  color: var(--on-accent);
-}
-
-.mensa__koeri {
-  margin: 0;
-}
-
-/* Every tab's dots start at the same height; the [koeri] pill wraps below them in a narrow tab. */
-.mensa__tab-dots {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  min-height: 22px;
-}
-
-.mensa__tab-note {
-  font-size: var(--fs-115);
-  color: var(--faint);
-}
-
-.mensa__section,
-.mensa__sides {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.mensa__dayhead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-}
-
-.mensa__cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+.mensa__list {
+  margin: -6px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .mensa__dish {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px 18px 12px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px dashed var(--border-strong);
 }
 
-.mensa__dish-top {
+.mensa__emoji {
+  font-size: 22px;
+  line-height: 1.6;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mensa__dish-body {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 
 .mensa__cat {
@@ -3998,80 +3880,104 @@ button {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--faint);
   overflow-wrap: anywhere;
 }
 
-.mensa__dish-diet {
+.mensa__dish-line {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 5px;
-}
-
-.mensa__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 9px 0 8px;
-  font-size: var(--fs-12);
-  font-weight: 600;
-  border-radius: var(--radius-pill);
+  align-items: baseline;
+  gap: 8px;
 }
 
 .mensa__dish-title {
   margin: 0;
   font-size: 18px;
-  font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
+/* The dotted leader from the dish to its price, as on a printed menu. */
+.mensa__leader {
+  flex: 1;
+  min-width: 24px;
+  border-bottom: 2px dotted var(--border-strong);
+  transform: translateY(-4px);
+}
+
+.mensa__price {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .mensa__dish-with {
-  margin: -4px 0 0;
+  margin: 0;
   font-size: var(--fs-14);
+  font-style: italic;
   line-height: 1.4;
   color: var(--muted);
 }
 
-.mensa__codes {
-  margin: 0;
-  padding: 8px 10px;
-  font-size: var(--fs-125);
-  color: var(--muted);
-  background: var(--hover);
-  border-radius: var(--radius);
-}
-
-.mensa__dish-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
-
-.mensa__price {
-  font-size: 17px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .mensa__allergens {
-  align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 0;
   font: inherit;
-  font-size: var(--fs-125);
-  font-weight: 600;
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  text-align: left;
+  color: var(--faint);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.mensa__allergens:hover,
+.mensa__allergens[aria-expanded='true'] {
   color: var(--muted);
 }
 
-.mensa__allergens[aria-expanded='true'] svg {
-  transform: rotate(180deg);
+.mensa__allergens:hover {
+  text-decoration: underline;
+}
+
+.mensa__sides {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--hover);
+  border-radius: var(--radius-lg);
+}
+
+.mensa__sides .mensa__label {
+  margin-bottom: 4px;
+}
+
+.mensa__side-price {
+  margin-left: 10px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--faint);
+}
+
+.mensa__side-row {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.mensa__side-row b {
+  margin-right: 8px;
+  color: var(--text);
+}
+
+.mensa__side + .mensa__side::before {
+  content: ' · ';
 }
 
 .mensa__empty {
@@ -4104,53 +4010,6 @@ button {
   padding: 22px 18px;
 }
 
-.mensa__skeleton {
-  min-height: 84px;
-  background: var(--hover);
-  border-color: transparent;
-  box-shadow: none;
-}
-
-.mensa__cards .mensa__skeleton {
-  min-height: 120px;
-}
-
-.mensa__sides {
-  padding: 16px 18px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.mensa__sides-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 14px 20px;
-}
-
-.mensa__side-name {
-  margin: 0 0 7px;
-  font-size: var(--fs-125);
-  font-weight: 600;
-  color: var(--faint);
-}
-
-.mensa__side-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.mensa__side {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  font-size: var(--fs-13);
-  background: var(--hover);
-  border-radius: var(--radius-pill);
-}
-
 .mensa__disclaimer {
   margin: 0;
   font-size: var(--fs-12);
@@ -4158,32 +4017,170 @@ button {
   color: var(--faint);
 }
 
+/* ---- the rail of days ---- */
+
+.mensa__rail {
+  position: sticky;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mensa__week {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mensa__week .mensa__label {
+  margin: 0 0 6px 11px;
+}
+
+.mensa__railday {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.mensa__railday:hover {
+  background: var(--hover);
+}
+
+.mensa__railday--on,
+.mensa__railday--on:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.mensa__railday--dim:not(.mensa__railday--on) {
+  opacity: 0.5;
+}
+
+.mensa__railhead {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  color: var(--muted);
+}
+
+.mensa__railhead b {
+  color: var(--text);
+}
+
+.mensa__railtoday {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.mensa__koeri {
+  flex: none;
+  margin: 0 0 0 auto;
+}
+
+.mensa__railpeek {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mensa__raildots {
+  display: flex;
+  gap: 3px;
+}
+
+.mensa__skeleton {
+  background: var(--hover);
+  border-radius: var(--radius-md);
+}
+
+.mensa__skeleton--head {
+  height: 86px;
+}
+
+.mensa__skeleton--row {
+  height: 76px;
+}
+
+.mensa__skeleton--day {
+  height: 62px;
+}
+
+/* Narrow: the rail becomes a strip of days above the menu. */
+@media (max-width: 900px) {
+  .mensa {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .mensa__rail {
+    position: static;
+    order: -1;
+    flex-direction: row;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .mensa__week {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .mensa__week .mensa__label {
+    display: none;
+  }
+
+  .mensa__railday {
+    flex: none;
+    width: 176px;
+    border-color: var(--border);
+  }
+
+  .mensa__skeleton--day {
+    flex: none;
+    width: 176px;
+  }
+}
+
 @media (max-width: 720px) {
   .mensa {
     padding: 14px 16px 28px;
   }
 
-  .mensa__days,
-  .mensa__chips {
-    overflow-x: auto;
+  .mensa__day {
+    gap: 8px;
   }
 
-  .mensa__days {
-    grid-template-columns: repeat(5, minmax(96px, 1fr));
-    padding-bottom: 4px;
+  .mensa__date {
+    font-size: 21px;
   }
 
-  .mensa__chips {
-    flex-wrap: nowrap;
+  .mensa__dish {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 8px;
   }
 
-  .mensa__chip {
-    flex: none;
-    height: 40px;
+  .mensa__emoji {
+    font-size: 18px;
   }
 
-  .mensa__cards {
-    grid-template-columns: minmax(0, 1fr);
+  .mensa__dish-title,
+  .mensa__price {
+    font-size: 16px;
   }
 }
 
