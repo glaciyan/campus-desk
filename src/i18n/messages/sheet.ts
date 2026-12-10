@@ -16,12 +16,6 @@ export default defineMessages(
     'sheet.deadline': 'Deadline',
     'sheet.addDeadline': 'Add a deadline',
 
-    'deleteReason.title': 'Delete task',
-    'deleteReason.label': 'Why are you deleting it?',
-    'deleteReason.placeholder': 'Reason for deleting',
-    'deleteReason.cancel': 'Cancel',
-    'deleteReason.delete': 'Delete',
-
     'subtasks.title': 'Subtasks',
     'subtasks.add': 'Add a subtask',
     'subtasks.one': 'Subtask',
@@ -67,12 +61,6 @@ export default defineMessages(
     'sheet.editDescription': 'Beschreibung, zum Bearbeiten klicken oder Enter drücken',
     'sheet.deadline': 'Frist',
     'sheet.addDeadline': 'Frist hinzufügen',
-
-    'deleteReason.title': 'Aufgabe löschen',
-    'deleteReason.label': 'Warum löschst du sie?',
-    'deleteReason.placeholder': 'Grund für das Löschen',
-    'deleteReason.cancel': 'Abbrechen',
-    'deleteReason.delete': 'Löschen',
 
     'subtasks.title': 'Teilaufgaben',
     'subtasks.add': 'Teilaufgabe hinzufügen',

@@ -96,13 +96,6 @@
   /* Shrinking: fast start, soft landing, no overshoot. */
   --island-ease: cubic-bezier(0.32, 0.72, 0, 1);
   /* Mensa diets: one lightness per role (dot 0.60, tag 0.95), hue per diet. */
-  --diet-vegan: #319751;
-  --diet-vegetarian: #768b09;
-  --diet-pork: #bc598c;
-  --diet-beef: #c65b4c;
-  --diet-veal: #b66c00;
-  --diet-poultry: #977e00;
-  --diet-fish: #1f86cd;
   --diet-vegan-bg: #dcf7e1;
   --diet-vegetarian-bg: #ebf3d5;
   --diet-pork-bg: #ffe7f1;
@@ -198,13 +191,6 @@
   --course-pill-c: 0.55;
   --course-pill-bg-l: 0.33;
   --course-pill-bg-c: 0.4;
-  --diet-vegan: #6fd087;
-  --diet-vegetarian: #acc455;
-  --diet-pork: #f990c4;
-  --diet-beef: #ff9686;
-  --diet-veal: #f4a34b;
-  --diet-poultry: #d3b63b;
-  --diet-fish: #71bfff;
   --diet-vegan-bg: #1a3520;
   --diet-vegetarian-bg: #2b3113;
   --diet-pork-bg: #412331;
@@ -554,6 +540,19 @@ button {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* A dish gets two lines: names often differ only at the end. */
+.today__item--dish {
+  align-items: flex-start;
+  white-space: normal;
+  line-height: 1.3;
+}
+
+.today__item--dish .today__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .today__tag,
@@ -1719,21 +1718,6 @@ button {
 
 /* ---------- import dialog ---------- */
 
-.import-format {
-  margin: 0 0 10px;
-  font-size: var(--fs-125);
-  color: var(--muted);
-  line-height: 1.55;
-}
-
-.import-format code {
-  background: var(--hover);
-  border-radius: 5px;
-  padding: 1px 6px;
-  font-size: var(--fs-115);
-  color: var(--text);
-}
-
 .import-textarea {
   width: 100%;
   background: var(--bg);
@@ -2453,7 +2437,7 @@ button {
   min-width: 0;
 }
 
-.finder__sub--wrap {
+.finder__sub.finder__sub--wrap {
   white-space: normal;
   line-height: 1.4;
 }
@@ -2995,6 +2979,36 @@ button {
 .island__control--primary {
   background: color-mix(in srgb, var(--job-color) 30%, var(--island-bg));
   color: var(--job-color);
+}
+
+.island__control--labelled {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  gap: 8px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+
+/* A choice with long labels: the message, then its buttons (they wrap on narrow screens). */
+.island__choice {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0 4px;
+}
+
+.island__choice .island__controls {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.island__choice .island__message-text {
+  white-space: normal;
 }
 
 .island__status {
@@ -3783,12 +3797,6 @@ button {
   box-shadow: var(--shadow-card);
 }
 
-.mensa__sub {
-  margin: 8px 0 0;
-  font-size: var(--fs-13);
-  color: var(--muted);
-}
-
 .mensa__filter {
   min-width: 150px;
 }
@@ -3839,12 +3847,6 @@ button {
   font-size: 26px;
   line-height: 1.2;
   letter-spacing: -0.01em;
-}
-
-.mensa__legend {
-  margin: 4px 0 0;
-  font-size: var(--fs-125);
-  color: var(--muted);
 }
 
 .mensa__list {
@@ -4097,11 +4099,6 @@ button {
   text-overflow: ellipsis;
 }
 
-.mensa__raildots {
-  display: flex;
-  gap: 3px;
-}
-
 .mensa__skeleton {
   background: var(--hover);
   border-radius: var(--radius-md);
@@ -4181,99 +4178,6 @@ button {
   .mensa__dish-title,
   .mensa__price {
     font-size: 16px;
-  }
-}
-
-/* ---------- search guide ---------- */
-
-.guide {
-  font-size: var(--fs-135);
-  line-height: 1.6;
-  color: var(--muted);
-  padding-bottom: 8px;
-}
-
-.guide h3 {
-  margin: 22px 0 6px;
-  font-size: var(--fs-12);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--faint);
-}
-
-.guide p {
-  margin: 0 0 10px;
-}
-
-.guide ul {
-  margin: 0 0 10px;
-  padding-left: 20px;
-}
-
-.guide li {
-  margin-bottom: 5px;
-}
-
-.guide strong,
-.guide em {
-  color: var(--text);
-}
-
-.guide code,
-.guide kbd {
-  font-family: var(--mono);
-  font-size: var(--fs-12);
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--hover);
-  color: var(--text);
-}
-
-.guide kbd {
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  background: var(--bg);
-  color: var(--faint);
-}
-
-.guide__table {
-  margin: 8px 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--panel);
-  overflow: hidden;
-}
-
-.guide__ex {
-  display: grid;
-  grid-template-columns: minmax(150px, 40%) 1fr;
-  gap: 14px;
-  align-items: baseline;
-  padding: 9px 12px;
-}
-
-.guide__ex + .guide__ex {
-  border-top: 1px solid var(--border);
-}
-
-.guide__ex > code {
-  justify-self: start;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
-
-.guide__note {
-  padding: 9px 12px;
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  color: var(--text);
-}
-
-@media (max-width: 700px) {
-  .guide__ex {
-    grid-template-columns: 1fr;
-    gap: 4px;
   }
 }
 
@@ -4765,21 +4669,6 @@ button {
 .sheet__deadline:is([data-deadline='soon'], [data-deadline='overdue']) {
   background: color-mix(in srgb, var(--urgent) 9%, var(--card-bg));
   color: var(--urgent);
-}
-
-/* ---------- delete reason dialog ---------- */
-
-.delete-reason__task {
-  margin: 0 0 14px;
-  color: var(--muted);
-  font-size: var(--fs-13);
-  overflow-wrap: anywhere;
-}
-
-.delete-reason__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 /* ---------- note results in the search bar (notes command) ---------- */

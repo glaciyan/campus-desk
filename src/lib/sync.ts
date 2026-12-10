@@ -214,6 +214,21 @@ export function overlaps(a: VaultDelta | null, b: VaultDelta[]): boolean {
   return false;
 }
 
+/** Titles of the tasks, semesters, links and notes both deltas touch, as found in `states` (first wins). */
+export function clashingNames(a: VaultDelta | null, b: VaultDelta | null, ...states: AppData[]): string[] {
+  if (!a || !b) return [];
+  const names = new Map<string, string>();
+  for (const s of states) {
+    const add = (key: string, name: string) => !names.has(key) && names.set(key, name);
+    for (const x of s.tasks) add(`task:${x.id}`, x.title);
+    for (const x of s.semesters) add(`semester:${x.id}`, x.name);
+    for (const x of s.links ?? []) add(`link:${x.id}`, x.title || x.url);
+    for (const x of s.notes ?? []) add(`note:${x.id}`, noteLabel(x));
+  }
+  const theirs = touchedKeys(b);
+  return [...touchedKeys(a)].flatMap((key) => (theirs.has(key) ? (names.get(key) ?? []) : []));
+}
+
 /** How many entities a delta adds, edits or removes (what "N changes waiting" counts). */
 export function changeCount(delta: VaultDelta): number {
   if (delta.snapshot) return 0;

@@ -1,7 +1,6 @@
 import type { DietKey, MensaDay, MensaDish } from '../../shared/mensa';
 import { DIET_LABELS } from '../components/DietIcon';
 import { berlinToday } from '../lib/mensa';
-import { scoreFields } from './score';
 import { DAY_MS } from '../lib/dates';
 
 /**
@@ -14,7 +13,8 @@ import { DAY_MS } from '../lib/dates';
  *   mensa veg / vegan / fish / fleisch  -> only those dishes
  *   mensa fri vegan curry              -> rules and free text combine
  *
- * Without "mensa" the words are plain text matched against upcoming dishes.
+ * Without "mensa" the words are plain text, matched closely (no loose
+ * abbreviations) against upcoming dishes: an ordinary search rarely finds food.
  * To add a new keyword, add a rule; nothing else needs to change.
  */
 
@@ -125,6 +125,26 @@ function dishFields(dish: MensaDish) {
   ];
 }
 
+/** A word counts where a menu word starts with it, or (from 4 letters) contains it: "wurst" finds "Currywurst". */
+function scoreWord(text: string, word: string): number {
+  const menuWords = text.toLowerCase().split(/[^\p{L}\p{N}&]+/u);
+  if (menuWords.includes(word)) return 100;
+  if (word.length >= 3 && menuWords.some((w) => w.startsWith(word))) return 60;
+  return word.length >= 4 && menuWords.some((w) => w.includes(word)) ? 40 : 0;
+}
+
+/** Every word must match the dish; null when one doesn't. */
+function scoreDish(words: string[], dish: MensaDish): number | null {
+  const fields = dishFields(dish);
+  let total = 0;
+  for (const word of words) {
+    const best = Math.max(...fields.map((f) => scoreWord(f.text, word) * f.weight));
+    if (best === 0) return null;
+    total += best;
+  }
+  return total;
+}
+
 export function searchMensa(tokens: string[], allDays: MensaDay[]): MensaSearchResult {
   const today = berlinToday();
   const upcoming = allDays.filter((d) => d.date >= today);
@@ -158,17 +178,18 @@ export function searchMensa(tokens: string[], allDays: MensaDay[]): MensaSearchR
       target?.dishes.forEach((dish, i) => {
         if (dish.side) return;
         if (diets.length > 0 && !matchesDiet(dish, diets)) return;
-        if (text.length > 0 && scoreFields(text, dishFields(dish)) === null) return;
+        if (text.length > 0 && scoreDish(text, dish) === null) return;
         hits.push(hit(dish, target, i, 1000 - i)); // keep feed order
       });
       return { hits, listing: true };
     }
   }
 
+  const words = tokens.filter((t) => !MENSA_WORDS.has(t));
   const hits: MensaHit[] = [];
   for (const day of upcoming) {
     day.dishes.forEach((dish, i) => {
-      const score = scoreFields(tokens, [...dishFields(dish), { text: 'mensa', weight: 0.5 }]);
+      const score = scoreDish(words, dish);
       if (score !== null) hits.push(hit(dish, day, i, score));
     });
   }

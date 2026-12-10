@@ -48,7 +48,7 @@ const runNote = (ctx: SearchContext, at: number) =>
         icon: <Icon name="note" size={15} />,
         title: title ? t('cmd.note.create', { title }) : t('cmd.note.blank'),
         subtitle: problem || (course ? t('cmd.note.inCourse', { course: course.name }) : t('cmd.note.general')),
-        chip: t('chip.create'),
+        enterLabel: t('enter.create'),
         onSelect: () => ctx.actions.createNote({ title, courseId: course?.id ?? '' }),
       };
     },
@@ -60,9 +60,6 @@ export const noteCommand: Command = {
   aliases: ['note', 'notiz'],
   get title() {
     return t('cmd.note.title');
-  },
-  get usage() {
-    return t('cmd.note.usage');
   },
   icon: 'note',
   params: PARAMS,

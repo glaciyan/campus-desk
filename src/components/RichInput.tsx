@@ -29,7 +29,7 @@ interface Props {
   tabHint: boolean;
   /** Placeholders for missing arguments, after the ghost. */
   hint: HintPart[];
-  /** Gray tag at the end (a quick answer or the selected row's outcome). */
+  /** Gray tag at the end (a quick answer). */
   tag: string | null;
   onChange: (tokens: Token[]) => void;
   onKeyDown: (e: KeyboardEvent) => void;

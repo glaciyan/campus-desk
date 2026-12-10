@@ -50,6 +50,7 @@ export default function SemesterPane(props: SettingsProps & { semester: Semester
   return (
     <>
       <p className="linkman__group-title">{t('semester.courses')}</p>
+      {semester.courses.length > 0 && <p className="linkman__hint">{t('semester.hint')}</p>}
       <ul className="linkman__list">
         {semester.courses.map((c) => {
           const idInvalid = !!c.moodleId && !isMoodleId(c.moodleId);

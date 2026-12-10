@@ -23,9 +23,6 @@ export const timerCommand: Command = {
   get title() {
     return t('cmd.timer.title');
   },
-  get usage() {
-    return t('cmd.timer.usage');
-  },
   icon: 'timer',
   params: PARAMS,
   run: (ctx, at) =>
@@ -58,7 +55,7 @@ export const timerCommand: Command = {
               </span>
             </span>
           ),
-          chip: t('chip.start'),
+          enterLabel: t('enter.start'),
           onSelect: () => ctx.actions.startTimer(ms, label),
         };
       },

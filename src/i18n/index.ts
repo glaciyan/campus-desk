@@ -1,8 +1,6 @@
-import { createElement, Fragment, useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore } from 'react';
 import { storageGet, storageSet } from '../lib/storage';
 import { CATALOGS, type MessageKey } from './catalog';
-
-export { registerMessages } from './catalog';
 
 /**
  * UI language. English is the source language; German is complete too. The
@@ -89,24 +87,3 @@ export const t = (key: MessageKey, params?: Params): string => fill(template(key
  * lower case there ("no course matches …"), German nouns keep their capital.
  */
 export const inText = (word: string): string => (current === 'de' ? word : word.toLowerCase());
-
-const TAGS = { b: 'strong', em: 'em', code: 'code', kbd: 'kbd' } as const;
-const TAG_RE = /<(b|em|code|kbd)>([\s\S]*?)<\/\1>/g;
-
-function parse(source: string, params?: Params): ReactNode[] {
-  const out: ReactNode[] = [];
-  let last = 0;
-  for (const m of source.matchAll(TAG_RE)) {
-    if (m.index > last) out.push(fill(source.slice(last, m.index), params));
-    out.push(createElement(TAGS[m[1] as keyof typeof TAGS], { key: m.index }, ...parse(m[2], params)));
-    last = m.index + m[0].length;
-  }
-  if (last < source.length) out.push(fill(source.slice(last), params));
-  return out;
-}
-
-/**
- * Like `t()`, for messages with `<b>`, `<em>`, `<code>` and `<kbd>`. Tags come
- * from the message only; `params` are always plain text, never markup.
- */
-export const rich = (key: MessageKey, params?: Params): ReactNode => createElement(Fragment, null, ...parse(template(key, params), params));

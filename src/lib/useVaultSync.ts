@@ -19,6 +19,7 @@ import { ChainBreakError, openChain } from './chain';
 import {
   applyDelta,
   changeCount,
+  clashingNames,
   describeDelta,
   describeSnapshot,
   diffAppData,
@@ -270,7 +271,7 @@ export function useVaultSync({ remoteEnabled, onSessionExpired }: { remoteEnable
           `mine ${mine ? summarizeDelta(mine) : '(none)'},`,
           `server ${server ? summarizeDelta(server) : '(none)'}`
         );
-        setConflict({ reason: 'overlap', head: opened.head, theirs });
+        setConflict({ reason: 'overlap', head: opened.head, theirs, names: clashingNames(mine, server, local, theirs, base) });
         return;
       }
       // Disjoint edits: fast-forward the base to the server state and replay

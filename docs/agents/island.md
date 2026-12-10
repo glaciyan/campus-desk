@@ -11,7 +11,8 @@ field errors.
   `finished`, `expiresAt`, `holds`, `priority`) and an `Expanded` component
   (`state`, `now`, `job.update/end/fold`; shell ≥ 70 px).
 - Build expanded content from `jobs/ui.tsx` (`IslandButton(s)`,
-  `IslandClock`, `IslandMessage`). App data via `useJobApp()` (tasks, courses,
+  `IslandClock`, `IslandMessage`); a button whose icon could be misread (undo,
+  conflict) is `labelled`. App data via `useJobApp()` (tasks, courses,
   openTask, updateTask, retrySync, resolveConflict); persisted jobs store ids
   only. Colors come from `ISLAND` (CSS tokens).
 - New job: a kind in `src/jobs`, added to `KINDS`, started from an action, or
@@ -53,5 +54,5 @@ changes only through these.
 Destructive changes go through `undoable()`: apply, then `notifyUndo` with
 `diffAppData(after, before)` (restored by `applyDelta`). `window.confirm` is
 only for the irreversible (account deletion, signing out with unsynced
-edits). Deleting one task from the Large Task is the exception: `HoldButton`
-+ `DeleteReasonDialog` confirm it, and it has no undo.
+edits). Deleting one task from the Large Task is the exception: holding its
+`HoldButton` confirms it, and it has no undo.

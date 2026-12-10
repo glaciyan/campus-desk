@@ -2,7 +2,7 @@ import { t } from '../../i18n';
 import { deadlineState } from '../../lib/dates';
 import { toLocalISO, inDays } from '../../lib/dateParse';
 import { STATUS_LABELS, type Task } from '../../types';
-import { statusDot } from '../commands/shared';
+import { statusDot, taskSubtitle } from '../commands/shared';
 import type { SearchContext, SearchSource } from '../types';
 
 /**
@@ -51,8 +51,8 @@ export const isCountQuery = (ctx: SearchContext) => find(ctx) !== null;
 
 export const countsSource: SearchSource = {
   id: 'counts',
-  get chip() {
-    return t('chip.edit');
+  get enterLabel() {
+    return t('enter.open');
   },
   title: (ctx) => find(ctx)?.count.title() ?? t('src.tasks'),
   answer: (ctx) => {
@@ -72,7 +72,7 @@ export const countsSource: SearchSource = {
           score: 1,
           icon: statusDot(task),
           title: task.title,
-          subtitle: task.deadline ? t('src.taskSub', { status: STATUS_LABELS[task.status], date: task.deadline }) : STATUS_LABELS[task.status],
+          subtitle: taskSubtitle(task),
           meta: course && <span className="finder__tag">{course.name}</span>,
           onSelect: () => ctx.actions.openTask(task),
         };

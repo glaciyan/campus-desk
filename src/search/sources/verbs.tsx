@@ -22,9 +22,6 @@ const typedWord = (query: string) => query.trim().toLowerCase();
 
 export const verbsSource: SearchSource = {
   id: 'verbs',
-  get chip() {
-    return t('chip.command');
-  },
   title: () => t('src.commands'),
   leads: ({ query }) => COMMANDS.some((c) => c.aliases.includes(typedWord(query))),
   search(ctx) {
@@ -44,9 +41,9 @@ export const verbsSource: SearchSource = {
           iconClass: 'finder__icon--command',
           barIcon: command.icon,
           title: alias,
-          subtitle: t('src.verbSub', { title: command.title, alias, usage: command.usage }),
+          subtitle: command.title,
           fill,
-          ...(bare?.onSelect && { onSelect: bare.onSelect, chip: bare.chip, clickFills: true }),
+          ...(bare?.onSelect && { onSelect: bare.onSelect, enterLabel: bare.enterLabel, clickFills: true }),
         },
       ];
     }).sort((a, b) => b.score - a.score);

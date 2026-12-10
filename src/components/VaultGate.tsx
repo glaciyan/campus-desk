@@ -93,13 +93,7 @@ export default function VaultGate({
       <form className="gate__card" onSubmit={submit}>
         <Logo size={44} className="gate__logo" />
         <h1>{signup ? t('gate.createTitle') : 'Campus Desk'}</h1>
-        <p className="gate__hint">
-          {signup
-            ? remoteEnabled
-              ? t('gate.hintRemote')
-              : t('gate.hintLocal')
-            : t('gate.hintSignin')}
-        </p>
+        {signup && <p className="gate__hint">{remoteEnabled ? t('gate.hintRemote') : t('gate.hintLocal')}</p>}
         {notice && <p className="gate__notice">{notice}</p>}
         {signup && (
           <p className="gate__warning">{t('gate.noRecovery')}</p>

@@ -80,7 +80,6 @@ export default function HistoryDialog({ history, onClose, onRestore }: Props) {
                 className="btn btn--small"
                 disabled={!row.verified || restoring !== null}
                 onClick={() => void restore(row.seq)}
-                title={t('history.restoreTitle')}
               >
                 {restoring === row.seq ? t('history.restoring') : t('history.restore')}
               </button>

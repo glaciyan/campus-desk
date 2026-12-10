@@ -33,9 +33,6 @@ function statusCommand(id: string, status: Status, aliases: string[], title: Mes
     get title() {
       return t(title);
     },
-    get usage() {
-      return t('cmd.status.usage');
-    },
     icon,
     params: PARAMS,
     run: (ctx, at) =>
@@ -55,7 +52,7 @@ function statusCommand(id: string, status: Status, aliases: string[], title: Mes
             icon: statusDot(task),
             title: markTitle(status, task.title),
             preview: taskPreview(ctx, task, `${STATUS_LABELS[task.status]} → ${STATUS_LABELS[status]}`, { status }),
-            chip: t(`chip.${status === 'old' ? 'done' : status}`),
+            enterLabel: t(`enter.${status === 'old' ? 'done' : status}`),
             onSelect: () => ctx.actions.updateTask(task.id, { status }),
           };
         },

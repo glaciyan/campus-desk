@@ -42,7 +42,6 @@ src/
     SecurityDialog   password, lock, sign out, delete; HistoryDialog: versions
     SearchBar.tsx    renders src/search results; keyboard + pill state
     RichInput.tsx    the bar's contenteditable (tokens, ghost, slots)
-    SearchGuide.tsx  hand-written search docs (keep in sync)
     Island.tsx       the island behind the bar
     VaultGate.tsx    sign-in / sign-up
     Select/DatePicker/ColorPicker/VolumeSlider/Switch   custom controls

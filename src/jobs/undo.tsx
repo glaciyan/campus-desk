@@ -52,16 +52,16 @@ export const undoJob: JobKind<UndoState> = {
               <div className="island__task-card island__task-card--gone">
                 <CardView task={s.task} course={s.course ?? undefined} />
               </div>
-              <IslandButton label={t('undo.undo')} primary onClick={undo}>
-                <Icon name="undo" size={22} />
+              <IslandButton label={t('undo.undo')} labelled primary onClick={undo}>
+                <Icon name="undo" size={18} />
               </IslandButton>
             </div>
           </>
         ) : (
-          <div className="island__task-row">
+          <div className="island__task-row island__task-row--wide">
             <IslandMessage heading={s.heading} message={s.message} />
-            <IslandButton label={t('undo.undo')} primary onClick={undo}>
-              <Icon name="undo" size={22} />
+            <IslandButton label={t('undo.undo')} labelled primary onClick={undo}>
+              <Icon name="undo" size={18} />
             </IslandButton>
           </div>
         )}

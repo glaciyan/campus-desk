@@ -138,8 +138,8 @@ export function useSearch(input: SearchInput, tokens: Token[], active: boolean):
       live[i]
         ? [
             withIds({ id: source.id, title: source.title(ctx), items: source.search(ctx, data[i]) }, (item) => {
-              const withChip = { ...item, chip: item.chip ?? source.chip };
-              return answer ? withChip : withTitleGhost(withChip, query, lead);
+              const labelled = { ...item, enterLabel: item.enterLabel ?? source.enterLabel };
+              return answer ? labelled : withTitleGhost(labelled, query, lead);
             }),
           ]
         : []

@@ -27,9 +27,6 @@ export const moveCommand: Command = {
   get title() {
     return t('cmd.move.title');
   },
-  get usage() {
-    return t('cmd.move.usage');
-  },
   icon: 'arrow-right',
   params: PARAMS,
   run: (ctx, at) =>
@@ -55,7 +52,7 @@ export const moveCommand: Command = {
           icon: statusDot(task),
           title: t('cmd.move.to', { title: task.title, date: formatDeadline(deadline) }),
           preview: taskPreview(ctx, task, t('cmd.move.change', { from, to: formatDeadline(deadline) }), { deadline }),
-          chip: t('chip.moveTo', { date: formatDeadline(deadline) }),
+          enterLabel: t('enter.moveTo', { date: formatDeadline(deadline) }),
           onSelect: () => ctx.actions.updateTask(task.id, { deadline }),
         };
       },

@@ -11,7 +11,7 @@ export default function TopBar({ viewLabel, semesterName, search }: Props) {
     <header className="topbar">
       <div className="topbar__title">
         <h1>{viewLabel}</h1>
-        <span className="topbar__area">{semesterName}</span>
+        {semesterName && <span className="topbar__area">{semesterName}</span>}
       </div>
       <div className="topbar__search">{search}</div>
     </header>

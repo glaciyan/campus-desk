@@ -18,12 +18,10 @@ const MensaView = lazy(() => import('./MensaView'));
 const SettingsDialog = lazy(() => import('./SettingsDialog'));
 const SecurityDialog = lazy(() => import('./SecurityDialog'));
 const HistoryDialog = lazy(() => import('./HistoryDialog'));
-const SearchGuide = lazy(() => import('./SearchGuide'));
 import type { ChainHead } from '../../shared/protocol';
 import type { ParsedTask } from '../lib/importParse';
 import { downloadTasks } from '../lib/exportTasks';
 import SearchBar from './SearchBar';
-import DeleteReasonDialog from './DeleteReasonDialog';
 import TaskSheet from './TaskSheet';
 import { createTask } from '../lib/tasks';
 import { createNote, isEmptyNote, noteLabel } from '../lib/notes';
@@ -88,6 +86,8 @@ export interface ConflictInfo {
   reason: ConflictReason;
   head: ChainHead;
   theirs: AppData | null;
+  /** overlap: what both sides edited, by title. */
+  names?: string[];
 }
 
 export interface HistoryRow {
@@ -165,7 +165,6 @@ export default function Workspace({
   const [sheetTaskId, setSheetTaskId] = useState<string | null>(null);
   const openTask = (t: Task) => setSheetTaskId(t.id);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -302,7 +301,6 @@ export default function Workspace({
     openNote,
     toggleTheme: onToggleTheme,
     setPalette,
-    openGuide: () => setGuideOpen(true),
     lock,
     openMensa: (date, mensa) => {
       if (mensa) setMensaChoice(mensa);
@@ -339,7 +337,7 @@ export default function Workspace({
   // Sync trouble and conflicts show in the island for as long as they last. Being offline must be
   // noticed: it announces itself, then waits behind timers.
   useStatusJob(syncJob, syncTrouble, { ephemeral: true, show: 'announce' });
-  useStatusJob(conflictJob, conflict && { reason: conflict.reason, canLoadTheirs: conflict.theirs !== null }, { ephemeral: true, show: 'expanded' });
+  useStatusJob(conflictJob, conflict && { reason: conflict.reason, canLoadTheirs: conflict.theirs !== null, names: conflict.names ?? [] }, { ephemeral: true, show: 'expanded' });
 
   const importTasks = (tasks: ParsedTask[]) => {
     update((d) => ops.importTasks(d, tasks));
@@ -348,10 +346,10 @@ export default function Workspace({
 
   // Moves every Done task of the active semester into the Old column.
   const archiveDone = () => {
-    const count = semesterTasks.filter((t) => t.status === 'done').length;
-    if (count === 0) return;
-    const done = new Set(semesterTasks.filter((t) => t.status === 'done').map((t) => t.id));
-    undoable((d) => ops.patchTasks(d, done, { status: 'old' }), { icon: 'archive', heading: t('workspace.archived', { count }), message: t('workspace.archivedNote', { semester: activeSemester?.name ?? t('workspace.thisSemester') }) });
+    const done = semesterTasks.filter((t) => t.status === 'done');
+    if (done.length === 0) return;
+    const ids = new Set(done.map((t) => t.id));
+    undoable((d) => ops.patchTasks(d, ids, { status: 'old' }), { icon: 'archive', heading: t('workspace.archived', { count: done.length }), message: titles(done) });
   };
 
   // Deletes every archived (Old) task of the active semester.
@@ -429,11 +427,7 @@ export default function Workspace({
     if (task.status === 'done' && prev?.status !== 'done') fireConfettiAtCard(task.id);
   };
 
-  // The task whose delete button was held to the end, now being asked why.
-  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
-  const deletingTask = data.tasks.find((t) => t.id === deletingTaskId);
-
-  // No Undo: holding the button and giving a reason is the confirmation (see DeleteReasonDialog).
+  // No Undo: holding the button is the confirmation.
   const deleteTask = (id: string) => update((d) => ops.removeTasks(d, new Set([id])));
 
   const moveTask = (taskId: string, target: Status, overTaskId?: string, insertAfter = false) =>
@@ -524,7 +518,7 @@ export default function Workspace({
         <div className="app__body">
           <TopBar
             viewLabel={VIEW_LABELS[view]()}
-            semesterName={activeSemester?.name ?? ''}
+            semesterName={view === 'mensa' ? '' : (activeSemester?.name ?? '')}
             search={
               <SearchBar
                 links={links}
@@ -535,7 +529,6 @@ export default function Workspace({
                 courseById={courseById}
                 actions={searchActions}
                 app={{ view, theme }}
-                onOpenSettings={() => setSettingsOpen(true)}
               />
             }
           />
@@ -592,26 +585,9 @@ export default function Workspace({
             task={sheetTask}
             courses={activeSemesterCourses}
             onSave={saveTask}
-            onDelete={() => setDeletingTaskId(sheetTask.id)}
+            onDelete={() => deleteTask(sheetTask.id)}
             onClose={() => setSheetTaskId(null)}
           />
-        )}
-
-        {deletingTask && (
-          <DeleteReasonDialog
-            task={deletingTask}
-            onDelete={() => {
-              setDeletingTaskId(null);
-              deleteTask(deletingTask.id);
-            }}
-            onClose={() => setDeletingTaskId(null)}
-          />
-        )}
-
-        {guideOpen && (
-          <Suspense fallback={null}>
-            <SearchGuide onClose={() => setGuideOpen(false)} />
-          </Suspense>
         )}
 
         {settingsOpen && (

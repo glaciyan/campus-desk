@@ -39,9 +39,6 @@ export const taskCommand: Command = {
   get title() {
     return t('cmd.task.title');
   },
-  get usage() {
-    return t('cmd.task.usage');
-  },
   icon: 'plus',
   params: PARAMS,
   run: (ctx, at) =>
@@ -69,7 +66,7 @@ export const taskCommand: Command = {
               />
             </span>
           ),
-          chip: t('chip.create'),
+          enterLabel: t('enter.create'),
           onSelect: () => ctx.actions.createTask({ title, courseId: course?.id ?? '', deadline, status }),
         };
       },

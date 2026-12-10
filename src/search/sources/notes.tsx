@@ -14,8 +14,8 @@ function scoreTitle(title: string, query: string, words: string[]): number | nul
 /** Notes by title only (untitled ones never show); the `notes` command also searches what they say. */
 export const notesSource: SearchSource = {
   id: 'notes',
-  get chip() {
-    return t('chip.open');
+  get enterLabel() {
+    return t('enter.open');
   },
   title: () => t('view.notes'),
   search({ query, words, notes, courseById, actions }) {

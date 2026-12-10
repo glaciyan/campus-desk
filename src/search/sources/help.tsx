@@ -21,10 +21,10 @@ interface Topic {
   keywords: string;
 }
 
-/** The topics in the UI language; their text is in i18n/messages/guide.ts. */
+/** The topics in the UI language; their text is in i18n/messages/help.ts. */
 const topics = (): Topic[] => {
   const word = (id: 'task' | 'done' | 'move' | 'note' | 'notes' | 'timer' | 'focus') => t(`help.word.${id}`);
-  const topic = (id: 'find' | 'commands' | 'add' | 'status' | 'move' | 'note' | 'notes' | 'timer' | 'focus' | 'scope' | 'pills' | 'calc' | 'dates' | 'counts' | 'app' | 'keys', tokens?: Token[]): Topic => ({
+  const topic = (id: 'find' | 'commands' | 'add' | 'status' | 'move' | 'note' | 'notes' | 'timer' | 'focus' | 'scope' | 'calc' | 'dates' | 'counts' | 'app' | 'keys', tokens?: Token[]): Topic => ({
     title: t(`help.${id}.title`),
     text: t(`help.${id}.text`),
     example: t(`help.${id}.example`),
@@ -43,7 +43,6 @@ const topics = (): Topic[] => {
     topic('timer', [pill(commandPill('timer', word('timer'))), input('duration', t('param.duration'), '25')]),
     topic('focus', [pill(commandPill('focus', word('focus'))), input('task', t('param.task'), tutorial)]),
     topic('scope'),
-    topic('pills', [pill(commandPill('task', word('task'))), pill(textPill('title', 'abc')), input('date', t('param.date'), t('help.pills.sample'))]),
     topic('calc'),
     topic('dates'),
     topic('counts'),
@@ -56,27 +55,13 @@ export const HELP_QUERY = /^\s*(?:\?|help\b|hilfe\b)/i;
 
 export const helpSource: SearchSource = {
   id: 'help',
-  get chip() {
-    return t('chip.try');
+  get enterLabel() {
+    return t('enter.try');
   },
   title: () => t('src.help'),
-  search({ query, actions }) {
+  search({ query }) {
     if (!HELP_QUERY.test(query)) return [];
     const tokens = query.replace(HELP_QUERY, '').toLowerCase().split(/\s+/).filter(Boolean);
-    const guide = {
-      key: 'guide',
-      score: 1000,
-      icon: <Icon name="book" size={15} />,
-      title: t('help.guide'),
-      preview: (
-        <span className="finder__help">
-          <span className="finder__title">{t('help.guide')}</span>
-          <span className="finder__sub finder__sub--wrap">{t('help.guideText')}</span>
-        </span>
-      ),
-      chip: t('chip.open'),
-      onSelect: () => actions.openGuide(),
-    };
     const found = topics().flatMap((topic, i) => {
       // Plain substring matching: fuzzy letter matching would pull in unrelated topics.
       const haystack = `${topic.title} ${topic.keywords} ${topic.text}`.toLowerCase();
@@ -98,9 +83,9 @@ export const helpSource: SearchSource = {
         ),
         // Typing the example into the bar lets the user try it right away.
         fill: topic.tokens ?? (topic.example ? [text(topic.example)] : undefined),
-        chip: topic.example ? t('chip.try') : undefined,
+        enterLabel: topic.example ? t('enter.try') : undefined,
       };
     }).sort((a, b) => b.score - a.score);
-    return [guide, ...found];
+    return found;
   },
 };

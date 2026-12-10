@@ -20,8 +20,8 @@ interface Command {
    */
   names: string;
   run: (ctx: SearchContext) => void;
-  /** Outcome chip shown while selected. */
-  chip: string;
+  /** What Enter does, for the footer. */
+  enterLabel: string;
   /** Hide when it would do nothing (already in that view / theme). */
   hidden?: (ctx: SearchContext) => boolean;
 }
@@ -34,8 +34,8 @@ const view = (id: View, title: () => string, icon: IconName, names: string): Com
   get subtitle() {
     return t('app.switchView');
   },
-  get chip() {
-    return t('chip.open');
+  get enterLabel() {
+    return t('enter.open');
   },
   icon,
   names,
@@ -51,8 +51,8 @@ const canteen = (id: MensaId, label: string, names: string): Command => ({
   get subtitle() {
     return t('app.switchCanteen');
   },
-  get chip() {
-    return t('chip.open');
+  get enterLabel() {
+    return t('enter.open');
   },
   icon: 'mensa',
   names: `${names} mensa canteen kantine`,
@@ -68,8 +68,8 @@ const palette = (id: Palette, title: () => string, names: string): Command => ({
   get subtitle() {
     return t('app.appearance');
   },
-  get chip() {
-    return t('chip.switch');
+  get enterLabel() {
+    return t('enter.switch');
   },
   icon: 'palette',
   names: `${names} colors palette farben`,
@@ -91,8 +91,8 @@ const COMMANDS: Command[] = [
     get subtitle() {
       return t('app.appearance');
     },
-    get chip() {
-      return t('chip.switch');
+    get enterLabel() {
+      return t('enter.switch');
     },
     icon: 'moon',
     names: 'dark theme dunkel design',
@@ -107,8 +107,8 @@ const COMMANDS: Command[] = [
     get subtitle() {
       return t('app.appearance');
     },
-    get chip() {
-      return t('chip.switch');
+    get enterLabel() {
+      return t('enter.switch');
     },
     icon: 'sun',
     names: 'light theme hell design',
@@ -125,8 +125,8 @@ const COMMANDS: Command[] = [
     get subtitle() {
       return t('app.lockSub');
     },
-    get chip() {
-      return t('chip.lock');
+    get enterLabel() {
+      return t('enter.lock');
     },
     icon: 'lock',
     names: 'lock sperren',
@@ -154,7 +154,7 @@ export const commandsSource: SearchSource = {
         barIcon: c.icon,
         title: c.title,
         subtitle: c.subtitle,
-        chip: c.chip,
+        enterLabel: c.enterLabel,
         onSelect: () => c.run(ctx),
       }));
   },

@@ -9,8 +9,8 @@ import type { SearchContext, SearchSource } from '../types';
 export function answerSource(id: string, title: () => string, icon: IconName, answerOf: (ctx: SearchContext) => string | null): SearchSource {
   return {
     id,
-    get chip() {
-      return t('chip.copy');
+    get enterLabel() {
+      return t('enter.copy');
     },
     title,
     answer: answerOf,

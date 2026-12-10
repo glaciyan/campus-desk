@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t, useLang } from '../../i18n';
-import { isUntitled, noteDay, noteLabel, untitledLabel } from '../../lib/notes';
+import { isUntitled, noteLabel, untitledLabel } from '../../lib/notes';
 import { requestFlush } from '../../lib/saveBeat';
 import { cx } from '../../lib/cx';
 import { storageGet, storageSet } from '../../lib/storage';
@@ -270,8 +270,6 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                 onChange={(courseId) => courseId !== note.courseId && onChange(note.id, { courseId })}
                 options={[{ value: '', label: t('sheet.noCourse') }, ...courses.map((c) => ({ value: c.id, label: c.name, color: c.color }))]}
               />
-              <span>{t('notes.created', { day: noteDay(note.createdAt) })}</span>
-              <span aria-hidden="true">·</span>
               <span>{edited(note.updatedAt)}</span>
               {/* A text "!", not an icon: the SVG's dot (a zero-length stroke) vanished on some devices. */}
               <button
@@ -305,7 +303,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
         ) : (
           <div className="notes__blank">
             <Icon name="note" size={28} />
-            <p>{t('notes.pick')}</p>
+            <p>{notes.some((n) => !n.trashedAt) ? t('notes.pick') : t('notes.empty')}</p>
             <button type="button" className="notes__new" onClick={onNew}>
               <Icon name="plus" size={14} /> {t('notes.new')}
             </button>

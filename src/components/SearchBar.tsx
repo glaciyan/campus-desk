@@ -23,7 +23,6 @@ interface Props {
   courseById: Map<string, Course>;
   actions: SearchActions;
   app: SearchAppState;
-  onOpenSettings: () => void;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -42,7 +41,7 @@ function isTyping(target: EventTarget | null): boolean {
  *
  * Cmd/Ctrl+K or "/" focuses it from anywhere.
  */
-export default function SearchBar({ links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, onOpenSettings }: Props) {
+export default function SearchBar({ links, semesters, activeSemesterId, tasks, notes, courseById, actions, app }: Props) {
   const [tokens, setRawTokens] = useState<Token[]>([]);
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -141,11 +140,8 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
     }
   };
 
-  const hasText = tokens.some((t) => t.type === 'text' && t.text.trim());
   const ghostRest = !answer && row?.ghost ? row.ghost : '';
-  // What Enter would do, as a gray tag after the text (a quick answer takes precedence).
-  const outcome = !ghostRest && hasText && row && !row.disabled ? row.chip : undefined;
-  const tag = answer ? `= ${answer}` : outcome ? `— ${outcome}` : null;
+  const tag = answer ? `= ${answer}` : null;
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const atEnd = inputRef.current?.caretAtEnd() ?? false;
@@ -259,14 +255,23 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
             {groups.map(renderGroup)}
             {flat.length === 0 && (
               <p className="finder__empty">
-                {query ? t('search.nothing', { query }) : hasLinks ? t('search.noLinksSemester') : t('search.noLinks')}
+                {answer ?? (query ? t('search.nothing', { query }) : hasLinks ? t('search.noLinksSemester') : t('search.noLinks'))}
               </p>
             )}
           </div>
           <div className="finder__foot">
             <span className="finder__hints">
-              <kbd>↑</kbd>
-              <kbd>↓</kbd> {t('search.navigate')} <kbd>↵</kbd> {row?.onSelect ? t('search.run') : t('search.choose')}{' '}
+              {row && (
+                <>
+                  <kbd>↑</kbd>
+                  <kbd>↓</kbd> {t('search.navigate')}{' '}
+                </>
+              )}
+              {row && !row.disabled && (
+                <>
+                  <kbd>↵</kbd> {row.enterLabel ?? (row.onSelect ? t('search.run') : t('search.choose'))}{' '}
+                </>
+              )}
               {row?.fill && (
                 <>
                   <kbd>tab</kbd> {row.tabLabel ?? t('search.complete')}{' '}
@@ -285,17 +290,6 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
               >
                 <Icon name="help" size={13} />
                 {t('search.help')}
-              </button>
-              <button
-                type="button"
-                className="btn btn--medium"
-                onClick={() => {
-                  setOpen(false);
-                  onOpenSettings();
-                }}
-              >
-                <Icon name="sliders" size={13} />
-                {t('sidebar.settings')}
               </button>
             </span>
           </div>

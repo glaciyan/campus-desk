@@ -76,7 +76,7 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
   at one fixed height (112 px), hits highlighted, bottom faded. If the best
   hit (as typed, else the densest passage) lies below that, the preview starts
   at the hit's paragraph and fades at the top too.
-- Keep `SearchGuide.tsx` and `docs/agents/search-bar.md` in sync.
+- Keep `docs/agents/search-bar.md` in sync.
 
 ## Notes view
 

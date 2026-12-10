@@ -1,15 +1,15 @@
 import { t } from '../../i18n';
 import { STATUS_LABELS } from '../../types';
 import { scoreFields } from '../score';
-import { statusDot } from '../commands/shared';
+import { statusDot, taskSubtitle } from '../commands/shared';
 import { isCountQuery } from './counts';
 import type { SearchSource } from '../types';
 import CoursePill from '../../components/CoursePill';
 
 export const tasksSource: SearchSource = {
   id: 'tasks',
-  get chip() {
-    return t('chip.edit');
+  get enterLabel() {
+    return t('enter.open');
   },
   title: () => t('src.tasks'),
   search(ctx) {
@@ -31,7 +31,7 @@ export const tasksSource: SearchSource = {
           score,
           icon: statusDot(task),
           title: task.title,
-          subtitle: task.deadline ? t('src.taskSub', { status: STATUS_LABELS[task.status], date: task.deadline }) : STATUS_LABELS[task.status],
+          subtitle: taskSubtitle(task),
           meta: course && (
             <CoursePill color={course.color} className="finder__course">
               {course.name}

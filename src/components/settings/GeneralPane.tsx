@@ -53,7 +53,7 @@ export default function GeneralPane({ theme, onToggleTheme, onLock }: SettingsPr
             {theme === 'dark' ? t('settings.dark') : t('settings.light')}
           </button>
         </SettingRow>
-        <SettingRow title={t('settings.palette')} hint={t('settings.paletteHint')}>
+        <SettingRow title={t('settings.palette')}>
           <PaletteSelect />
         </SettingRow>
         <SettingRow title={t('settings.language')} hint={t('settings.languageHint')}>
@@ -65,7 +65,7 @@ export default function GeneralPane({ theme, onToggleTheme, onLock }: SettingsPr
         <SettingRow title={t('settings.volume')} hint={t('settings.volumeHint')}>
           <VolumeSlider />
         </SettingRow>
-        <SettingRow title={t('settings.cardSounds')} hint={t('settings.cardSoundsHint')}>
+        <SettingRow title={t('settings.cardSounds')}>
           <CardSoundsSwitch />
         </SettingRow>
       </SettingGroup>

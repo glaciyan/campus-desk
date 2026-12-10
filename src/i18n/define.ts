@@ -1,7 +1,6 @@
 /**
  * A message is a string with `{name}` placeholders, or `{ one, other }` for a
- * count (the `count` parameter picks the form). Rich messages (`rich()`) may
- * contain `<b>`, `<em>`, `<code>` and `<kbd>`.
+ * count (the `count` parameter picks the form).
  */
 export type Msg = string | { one: string; other: string };
 

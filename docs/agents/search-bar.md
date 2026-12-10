@@ -25,7 +25,8 @@ functions. `SearchBar.tsx` only renders; behavior lives in `src/search`.
   group order) returns rows; `verbs` offers commands.
 - Enter runs `onSelect` and resolves typed slot text to its top candidate (the
   preview shows exactly that; an empty slot is never guessed). Tab applies the
-  highlighted row's `fill`; `ghost` is its completion.
+  highlighted row's `fill`; `ghost` is its completion. The footer names what
+  Enter does (`enterLabel`).
 - A command whose name is typed in full comes first (`leads`), so Enter acts
   on it: a `runsBare` command (`note`, `notes`) runs, any other becomes its
   pill.
@@ -35,7 +36,8 @@ functions. `SearchBar.tsx` only renders; behavior lives in `src/search`.
   the editor's jump use the same module (`findHits`, `bestHit`). Plain search
   takes note titles holding every word, typos allowed. Other sources, command
   arguments and import stay on the stricter `score.ts`: Enter acts on their
-  top candidate.
+  top candidate. Dishes match closer still (`mensaQuery.ts`: word starts, or
+  a part of a word from 4 letters), so ordinary searches don't list food.
 
 ## Layers
 
@@ -53,9 +55,8 @@ through). New dialogs call `useDialogLayer()`.
 - App effects go through `SearchActions`, implemented once as `searchActions`
   in `Workspace.tsx` (no new SearchBar props). `calc.ts` stays a parser (no
   eval).
-- Update the docs, in both languages: `SearchGuide.tsx` +
-  `i18n/messages/guide.ts`, `sources/help.tsx` + `messages/help.ts`, and the
-  README "Search bar" section.
+- Update the docs: `sources/help.tsx` + `messages/help.ts` (both languages,
+  one short sentence per topic), and the README "Search bar" section.
 
 ## Verify
 

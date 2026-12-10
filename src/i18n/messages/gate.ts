@@ -28,7 +28,6 @@ export default defineMessages(
     'gate.createTitle': 'Create an account',
     'gate.hintRemote': 'Your tasks are encrypted in this browser before they are synced. The server never sees them or your password.',
     'gate.hintLocal': 'Your tasks are encrypted and stored on this device only.',
-    'gate.hintSignin': 'Sign in to decrypt your tasks.',
     'gate.noRecovery': 'There is no password recovery. If you forget it, your data cannot be decrypted.',
     'gate.username': 'Username',
     'gate.password': 'Password',
@@ -71,7 +70,6 @@ export default defineMessages(
     'gate.hintRemote':
       'Deine Aufgaben werden in diesem Browser verschlüsselt, bevor sie synchronisiert werden. Der Server sieht weder sie noch dein Passwort.',
     'gate.hintLocal': 'Deine Aufgaben werden verschlüsselt und nur auf diesem Gerät gespeichert.',
-    'gate.hintSignin': 'Melde dich an, um deine Aufgaben zu entschlüsseln.',
     'gate.noRecovery': 'Es gibt keine Passwort-Wiederherstellung. Wenn du es vergisst, können deine Daten nicht entschlüsselt werden.',
     'gate.username': 'Benutzername',
     'gate.password': 'Passwort',

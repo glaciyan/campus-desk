@@ -83,7 +83,6 @@ export default function Sidebar({
 
       {isRemoteConfigured() && (
         <nav className="sidebar__section">
-          <p className="sidebar__label sidebar__section-title">{t('sidebar.campus')}</p>
           <button
             type="button"
             className={`nav-item${view === 'mensa' ? ' nav-item--active' : ''}`}
@@ -92,7 +91,8 @@ export default function Sidebar({
             <Icon name="mensa" size={15} />
             <span className="sidebar__label">{t('view.mensa')}</span>
           </button>
-          <SidebarMensa onOpen={onOpenMensa} />
+          {/* The Mensa page shows the same dishes in full. */}
+          {view !== 'mensa' && <SidebarMensa onOpen={onOpenMensa} />}
         </nav>
       )}
 

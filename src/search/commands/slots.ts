@@ -188,7 +188,7 @@ export function runSlots(ctx: SearchContext, at: number, spec: SlotSpec): Comman
       return {
         key: `${c.pill.kind}-${c.pill.id}`,
         score: listed.length - i,
-        chip: onSelect ? run?.chip : t('chip.choose'),
+        enterLabel: onSelect ? run?.enterLabel : t('enter.choose'),
         ...look,
         onSelect,
         fill: commit(tokens, params, slots, c.pill),

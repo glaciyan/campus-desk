@@ -20,8 +20,8 @@ const dayLabel = (date: string) =>
 /** Dishes from the cached menu of the chosen canteen; see mensaQuery.ts for the query syntax. */
 export const mensaSource: SearchSource<MensaDay[] | undefined> = {
   id: 'mensa',
-  get chip() {
-    return t('chip.open');
+  get enterLabel() {
+    return t('enter.open');
   },
   hideWhenScoped: true,
   title: () => t('src.mensa', { canteen: MENSAS.find((m) => m.id === getMensaChoice())?.short ?? '' }),

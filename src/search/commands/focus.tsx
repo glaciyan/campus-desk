@@ -31,9 +31,6 @@ export const focusCommand: Command = {
   get title() {
     return t('cmd.focus.title');
   },
-  get usage() {
-    return t('cmd.focus.usage');
-  },
   icon: 'timer',
   params: PARAMS,
   run: (ctx, at) =>
@@ -61,7 +58,7 @@ export const focusCommand: Command = {
           icon: <Icon name="timer" size={15} />,
           title: t('cmd.focus.row', { title: task.title, work: formatDuration(work), pause: formatDuration(pause) }),
           preview: taskPreview(ctx, task, label, moves ? { status: 'in_progress' } : undefined),
-          chip: t('chip.focus'),
+          enterLabel: t('enter.focus'),
           onSelect: () => ctx.actions.startFocus(task.id, work, pause),
         };
       },

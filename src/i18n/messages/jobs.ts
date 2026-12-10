@@ -40,7 +40,6 @@ export default defineMessages(
     'undo.undo': 'Undo',
     'undo.short': 'Undo',
 
-
     'sync.offline': 'Offline',
     'sync.unsaved': 'Unsaved',
     'sync.notSynced': 'Not synced',
@@ -53,7 +52,9 @@ export default defineMessages(
     'conflict.short': 'Conflict',
     'conflict.heading': 'Sync conflict',
     'conflict.label': 'Sync conflict: {detail}',
-    'conflict.overlap.message': 'Edits clash with another device',
+    'conflict.overlap.message': 'Edited on another device too',
+    'conflict.overlap.one': '“{name}” was also edited on another device',
+    'conflict.overlap.many': { one: '“{name}” and {count} more were also edited on another device', other: '“{name}” and {count} more were also edited on another device' },
     'conflict.overlap.detail':
       'Some of your changes clash with changes made on another device. Your local edits are kept until you choose.',
     'conflict.rollback.message': 'Server copy is older or different',
@@ -62,9 +63,8 @@ export default defineMessages(
     'conflict.integrity.message': 'Server copy failed its check',
     'conflict.integrity.detail':
       'Data on the server failed its integrity check and was ignored. Your local copy is kept; you can overwrite the server with it.',
-    'conflict.loadTheirs': 'Load server version',
-    'conflict.keepChanges': 'Keep my changes',
-    'conflict.keepCopy': 'Keep my copy',
+    'conflict.loadTheirs': 'Use the synced version',
+    'conflict.keepMine': 'Keep this device’s version',
   },
   {
     'island.open': 'Öffnen: {label}',
@@ -103,7 +103,6 @@ export default defineMessages(
     'undo.undo': 'Rückgängig',
     'undo.short': 'Zurück',
 
-
     'sync.offline': 'Offline',
     'sync.unsaved': 'Lokal',
     'sync.notSynced': 'Nicht synchronisiert',
@@ -116,7 +115,9 @@ export default defineMessages(
     'conflict.short': 'Konflikt',
     'conflict.heading': 'Synchronisierungskonflikt',
     'conflict.label': 'Synchronisierungskonflikt: {detail}',
-    'conflict.overlap.message': 'Änderungen kollidieren mit einem anderen Gerät',
+    'conflict.overlap.message': 'Auch auf einem anderen Gerät bearbeitet',
+    'conflict.overlap.one': '„{name}“ wurde auch auf einem anderen Gerät bearbeitet',
+    'conflict.overlap.many': { one: '„{name}“ und {count} weiteres wurden auch auf einem anderen Gerät bearbeitet', other: '„{name}“ und {count} weitere wurden auch auf einem anderen Gerät bearbeitet' },
     'conflict.overlap.detail':
       'Einige deiner Änderungen kollidieren mit Änderungen von einem anderen Gerät. Deine lokalen Änderungen bleiben erhalten, bis du dich entscheidest.',
     'conflict.rollback.message': 'Serverkopie ist älter oder anders',
@@ -125,8 +126,7 @@ export default defineMessages(
     'conflict.integrity.message': 'Serverkopie hat die Prüfung nicht bestanden',
     'conflict.integrity.detail':
       'Daten auf dem Server haben die Integritätsprüfung nicht bestanden und wurden ignoriert. Deine lokale Kopie bleibt erhalten; du kannst den Server damit überschreiben.',
-    'conflict.loadTheirs': 'Serverversion laden',
-    'conflict.keepChanges': 'Meine Änderungen behalten',
-    'conflict.keepCopy': 'Meine Kopie behalten',
+    'conflict.loadTheirs': 'Synchronisierte Version verwenden',
+    'conflict.keepMine': 'Version dieses Geräts behalten',
   }
 );

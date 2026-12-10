@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { getLang, rich, t } from "../i18n";
+import { getLang, t } from "../i18n";
 import { parseImport } from "../lib/importParse";
 import type { Course } from "../types";
 
@@ -35,8 +35,6 @@ export default function ImportDialog({ courses, onImport }: Props) {
 
   return (
     <>
-      <p className="import-format">{rich("import.format")}</p>
-
       <textarea
         className="import-textarea"
         rows={9}

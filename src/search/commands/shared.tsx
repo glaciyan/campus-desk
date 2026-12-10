@@ -1,10 +1,20 @@
 import type { ReactNode } from 'react';
 import { CardView } from '../../components/TaskCard';
+import { t } from '../../i18n';
+import { daysUntil, formatDeadline, relativeDeadline } from '../../lib/dates';
 import { STATUS_LABELS, statusColor, type Task } from '../../types';
 import type { Candidate } from '../args';
 import type { SearchContext, SearchItem } from '../types';
 import Dot from '../../components/Dot';
 import CoursePill from '../../components/CoursePill';
+
+/** "To do · due tomorrow"; just the status without a deadline, or once the task is closed. */
+export function taskSubtitle(task: Task): string {
+  const status = STATUS_LABELS[task.status];
+  if (!task.deadline || task.status === 'done' || task.status === 'old') return status;
+  const near = daysUntil(task.deadline) <= 7;
+  return t('src.taskSub', { status, deadline: near ? relativeDeadline(task.deadline) : t('deadline.due', { date: formatDeadline(task.deadline) }) });
+}
 
 export const statusDot = (task: Task) => (
   <Dot size="lg" color={statusColor(task.status)} />

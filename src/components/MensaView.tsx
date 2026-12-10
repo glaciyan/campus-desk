@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MENSAS, type DietKey, type MensaDay, type MensaDish, type MensaMenu } from '../../shared/mensa';
+import { isMensaCode, MENSAS, type DietKey, type MensaDay, type MensaDish, type MensaMenu } from '../../shared/mensa';
 import { locale, t, type MessageKey } from '../i18n';
 import { ISLAND, notify } from '../jobs';
 import { cx } from '../lib/cx';
@@ -8,7 +8,6 @@ import { berlinToday, setMensaChoice, useMensa, useMensaChoice } from '../lib/me
 import { MEAT, matchesDiet } from '../search/mensaQuery';
 import { DIET_EMOJI, DIET_LABELS } from './DietIcon';
 import CoursePill from './CoursePill';
-import Dot from './Dot';
 import IconButton from './IconButton';
 import Select from './Select';
 
@@ -22,12 +21,6 @@ const fromUtc = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 function mondayOf(date: string): string {
   const ms = toUtc(date);
   return fromUtc(ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY_MS);
-}
-
-function isoWeek(date: string): number {
-  const thursday = toUtc(mondayOf(date)) + 3 * DAY_MS;
-  const yearStart = Date.UTC(new Date(thursday).getUTCFullYear(), 0, 1);
-  return Math.floor((thursday - yearStart) / (7 * DAY_MS)) + 1;
 }
 
 const utcFormat = (date: string, options: Intl.DateTimeFormatOptions) =>
@@ -45,16 +38,6 @@ function weekRange(monday: string): string {
 function relativeDay(date: string, today: string): string {
   const diff = Math.round((toUtc(date) - toUtc(today)) / DAY_MS);
   return new Intl.RelativeTimeFormat(locale(), { numeric: 'auto' }).format(diff, 'day');
-}
-
-/** "today 08:14" for a fetch from today (Berlin), else the date. */
-function updatedLabel(fetchedAt: number): string {
-  const at = new Date(fetchedAt);
-  const berlin = { timeZone: 'Europe/Berlin' };
-  if (at.toLocaleDateString('en-CA', berlin) === berlinToday()) {
-    return t('mensa.updatedToday', { time: at.toLocaleTimeString(locale(), { ...berlin, hour: '2-digit', minute: '2-digit' }) });
-  }
-  return at.toLocaleDateString(locale(), { ...berlin, day: 'numeric', month: 'short' });
 }
 
 /** How long the "feed unreachable" notice stays in the island. */
@@ -81,7 +64,9 @@ const hasKoeriwerk = (dishes: MensaDay['dishes']) =>
 /** "Sättigung II" -> "Sättigung": numbered lines of one kind share a group. */
 const sideGroup = (category: string) => category.replace(/\s+[IVX]+$/, '') || t('mensa.sideOther');
 
-const dietColor = (diet: DietKey) => `var(--diet-${diet})`;
+/** Seezeit's allergen and additive codes in words; one its legend doesn't list keeps its code. */
+const codeNames = (codes: string[]) =>
+  codes.map((code) => (isMensaCode(code) ? t(`mensa.code.${code}`) : t('mensa.unknownCode', { code }))).join(', ');
 
 const mainsOf = (day: MensaDay | undefined) => day?.dishes.filter((d) => !d.side) ?? [];
 
@@ -196,10 +181,7 @@ function MensaBoard({ menu, selected, onSelect }: { menu: MensaMenu; selected: s
     <div className="mensa">
       <div className="mensa__main">
         <div className="mensa__top">
-          <div>
-            <MensaSwitch />
-            <p className="mensa__sub">{t('mensa.updated', { updated: updatedLabel(menu.fetchedAt) })}</p>
-          </div>
+          <MensaSwitch />
           <div className="mensa__filter">
             <Select
               compact
@@ -216,11 +198,6 @@ function MensaBoard({ menu, selected, onSelect }: { menu: MensaMenu; selected: s
           <div>
             <p className={cx('mensa__rel', date < today && 'mensa__rel--past')}>{relativeDay(date, today)}</p>
             <h2 className="mensa__date">{longDate(date)}</h2>
-            {day && mains.length > 0 && (
-              <p className="mensa__legend">
-                {filter.id === 'all' ? t('mensa.mainDishes', { count: mains.length }) : t('mensa.dishesMatch', { shown: shown.length, total: mains.length })}
-              </p>
-            )}
           </div>
           <IconButton look="box" icon="chevron-right" label={t('mensa.nextDay')} disabled={!next} onClick={() => next && onSelect(next.date)} />
         </header>
@@ -257,7 +234,7 @@ function MensaBoard({ menu, selected, onSelect }: { menu: MensaMenu; selected: s
               <p key={name} className="mensa__side-row">
                 <b>{name}</b>
                 {items.map((dish, i) => (
-                  <span key={i} className="mensa__side" title={dish.codes.length > 0 ? t('mensa.sideCodes', { codes: dish.codes.join(', ') }) : undefined}>
+                  <span key={i} className="mensa__side" title={dish.codes.length > 0 ? t('mensa.contains', { names: codeNames(dish.codes) }) : undefined}>
                     {dish.title}
                   </span>
                 ))}
@@ -274,7 +251,7 @@ function MensaBoard({ menu, selected, onSelect }: { menu: MensaMenu; selected: s
   );
 }
 
-/** Every day of the feed, grouped by week: the first dish that passes the filter and a dot per dish. */
+/** Every day of the feed, grouped by week: the first dish that passes the filter (days without one are dimmed). */
 function DayRail({ menu, date, today, filter, onSelect }: { menu: MensaMenu; date: string; today: string; filter: Filter; onSelect: (date: string) => void }) {
   const weeks = new Map<string, MensaDay[]>();
   for (const day of menu.days) {
@@ -292,7 +269,7 @@ function DayRail({ menu, date, today, filter, onSelect }: { menu: MensaMenu; dat
     <nav ref={rail} className="mensa__rail" aria-label={t('mensa.days')}>
       {[...weeks].map(([monday, days]) => (
         <div key={monday} className="mensa__week">
-          <h4 className="mensa__label">{t('mensa.week', { week: isoWeek(monday), range: weekRange(monday) })}</h4>
+          <h4 className="mensa__label">{weekRange(monday)}</h4>
           {days.map((d) => {
             const matching = mainsOf(d).filter((x) => passes(x, filter));
             return (
@@ -313,14 +290,7 @@ function DayRail({ menu, date, today, filter, onSelect }: { menu: MensaMenu; dat
                     </CoursePill>
                   )}
                 </span>
-                <span className="mensa__railpeek">{matching[0] ? splitTitle(matching[0]).title : t('mensa.noMatchTab')}</span>
-                {matching.length > 0 && (
-                  <span className="mensa__raildots">
-                    {matching.map((x, i) => (
-                      <Dot key={i} color={x.diet[0] ? dietColor(x.diet[0]) : undefined} size="sm" />
-                    ))}
-                  </span>
-                )}
+                {matching[0] && <span className="mensa__railpeek">{splitTitle(matching[0]).title}</span>}
               </button>
             );
           })}
@@ -352,7 +322,7 @@ function DishRow({ dish }: { dish: MensaDish }) {
         {rest && <p className="mensa__dish-with">{rest}</p>}
         {dish.codes.length > 0 && (
           <button type="button" className="mensa__allergens" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? t('mensa.additives', { codes: dish.codes.join(', ') }) : t('mensa.allergensCount', { count: dish.codes.length })}
+            {open ? t('mensa.contains', { names: codeNames(dish.codes) }) : t('mensa.allergens')}
           </button>
         )}
       </div>

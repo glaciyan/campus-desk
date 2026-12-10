@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cx } from '../lib/cx';
 
 /**
  * Building blocks for a job's expanded content (JobKind.Expanded). The
@@ -6,14 +7,19 @@ import type { ReactNode } from 'react';
  * the black shell, with `--job-color` set to the job's colour.
  */
 
-/** A round 56px button; `primary` is tinted with the job's colour. */
+/**
+ * A round 56px button; `primary` is tinted with the job's colour. `labelled` shows the label beside
+ * the icon, for what must not be guessed (undo, a sync conflict).
+ */
 export function IslandButton({
   label,
+  labelled,
   primary,
   onClick,
   children,
 }: {
   label: string;
+  labelled?: boolean;
   primary?: boolean;
   onClick: () => void;
   children: ReactNode;
@@ -21,12 +27,13 @@ export function IslandButton({
   return (
     <button
       type="button"
-      className={`island__control${primary ? ' island__control--primary' : ''}`}
+      className={cx('island__control', primary && 'island__control--primary', labelled && 'island__control--labelled')}
       aria-label={label}
-      title={label}
+      title={labelled ? undefined : label}
       onClick={onClick}
     >
       {children}
+      {labelled && <span>{label}</span>}
     </button>
   );
 }

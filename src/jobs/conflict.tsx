@@ -21,9 +21,16 @@ interface ConflictState {
   reason: ConflictReason;
   /** The server's version could be loaded (not after a failed integrity check). */
   canLoadTheirs: boolean;
+  /** overlap: titles of what both sides edited. */
+  names: string[];
 }
 
-const message = (reason: ConflictReason) => t(`conflict.${reason}.message`);
+const message = ({ reason, names }: ConflictState) =>
+  reason !== 'overlap' || names.length === 0
+    ? t(`conflict.${reason}.message`)
+    : names.length === 1
+      ? t('conflict.overlap.one', { name: names[0] })
+      : t('conflict.overlap.many', { name: names[0], count: names.length - 1 });
 const detail = (reason: ConflictReason) => t(`conflict.${reason}.detail`);
 
 export const conflictJob: JobKind<ConflictState> = {
@@ -39,19 +46,19 @@ export const conflictJob: JobKind<ConflictState> = {
   Expanded: function ConflictExpanded({ state: s }) {
     const app = useJobApp();
     return (
-      <>
-        <IslandMessage heading={t('conflict.heading')} message={message(s.reason)} />
+      <div className="island__choice">
+        <IslandMessage heading={t('conflict.heading')} message={message(s)} />
         <IslandButtons>
           {s.canLoadTheirs && (
-            <IslandButton label={t('conflict.loadTheirs')} onClick={() => app.resolveConflict('theirs')}>
-              <Icon name="refresh" size={22} />
+            <IslandButton label={t('conflict.loadTheirs')} labelled onClick={() => app.resolveConflict('theirs')}>
+              <Icon name="refresh" size={18} />
             </IslandButton>
           )}
-          <IslandButton label={s.reason === 'overlap' ? t('conflict.keepChanges') : t('conflict.keepCopy')} primary onClick={() => app.resolveConflict('mine')}>
-            <Icon name="check" size={22} />
+          <IslandButton label={t('conflict.keepMine')} labelled primary onClick={() => app.resolveConflict('mine')}>
+            <Icon name="check" size={18} />
           </IslandButton>
         </IslandButtons>
-      </>
+      </div>
     );
   },
 };

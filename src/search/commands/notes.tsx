@@ -78,7 +78,7 @@ function row(ctx: SearchContext, note: Note, query: string): SearchItem {
         {course.name}
       </CoursePill>
     ),
-    chip: t('chip.open'),
+    enterLabel: t('enter.open'),
     onSelect: () => (matches > 0 ? ctx.actions.openNote(note.id, query) : ctx.actions.openNote(note.id)),
   };
 }
@@ -97,9 +97,6 @@ export const notesCommand: Command = {
   get title() {
     return t('cmd.notes.title');
   },
-  get usage() {
-    return t('cmd.notes.usage');
-  },
   icon: 'note',
   params: PARAMS,
   runsBare: true,
@@ -113,7 +110,7 @@ export const notesCommand: Command = {
         icon: <Icon name="note" size={15} />,
         title: t('app.showView', { view: t('view.notes') }),
         subtitle: t('app.switchView'),
-        chip: t('chip.open'),
+        enterLabel: t('enter.open'),
         onSelect: () => ctx.actions.setView('notes'),
       };
       const recent = [...ctx.notes].sort(byEdited).slice(0, MAX_RESULTS);

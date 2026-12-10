@@ -11,8 +11,8 @@ import Dot from '../../components/Dot';
  */
 export const coursePinSource: SearchSource = {
   id: 'course-pin',
-  get chip() {
-    return t('chip.scope');
+  get enterLabel() {
+    return t('enter.scope');
   },
   title: () => t('src.scope'),
   search({ query, courses }) {
@@ -23,7 +23,6 @@ export const coursePinSource: SearchSource = {
       score: 6 - i,
       icon: <Dot size="lg" color={c.pill.color} />,
       title: c.pill.label,
-      subtitle: t('src.scopeSub'),
       ghost: ghostRest(m[1], c.completion),
       fill: [pill(c.pill), text(' ')],
     }));

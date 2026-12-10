@@ -11,8 +11,8 @@ import CoursePill from '../../components/CoursePill';
  */
 export const linksSource: SearchSource = {
   id: 'links',
-  get chip() {
-    return t('chip.open');
+  get enterLabel() {
+    return t('enter.open');
   },
   title: ({ words }) => (words.length ? t('src.links') : t('src.quickLinks')),
   search({ words, links, semesters, activeSemesterId, courseById }) {
@@ -42,8 +42,8 @@ export const linksSource: SearchSource = {
           icon: <Icon name="book" size={15} />,
           iconClass: 'finder__icon--moodle',
           title: course.name,
-          subtitle: t('src.moodle', { id: course.moodleId ?? '' }),
-          meta: <span className="finder__tag">{semester.name}</span>,
+          subtitle: t('src.moodle'),
+          meta: !current && <span className="finder__tag">{semester.name}</span>,
           onSelect: () => openUrl(href),
         });
       }
@@ -81,8 +81,7 @@ export const linksSource: SearchSource = {
                 {course.name}
               </CoursePill>
             )}
-            {semester && <span className="finder__tag">{semester.name}</span>}
-            {!link.semesterId && <span className="finder__tag">{t('src.global')}</span>}
+            {semester && !current && <span className="finder__tag">{semester.name}</span>}
           </>
         ),
         onSelect: () => openUrl(href),

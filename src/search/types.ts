@@ -27,8 +27,8 @@ export interface SearchItem {
   preview?: ReactNode;
   /** Right-aligned tags (course pill, price, semester). */
   meta?: ReactNode;
-  /** Short outcome label ("open", "create") shown as a gray tag in the bar while this row is selected. */
-  chip?: string;
+  /** What Enter does ("open", "create"), shown in the footer while this row is selected. */
+  enterLabel?: string;
   /** Enter: runs and closes the bar (a click too, unless `clickFills` applies). */
   onSelect?: () => void;
   /** Tab (and Enter when there is no onSelect): the query becomes these tokens and the bar stays open. */
@@ -63,7 +63,6 @@ export interface SearchActions {
   openNote: (id: string, find?: string) => void;
   toggleTheme: () => void;
   setPalette: (palette: Palette) => void;
-  openGuide: () => void;
   lock: () => void;
   /** Starts a countdown in the search bar's island (src/jobs); several can run. */
   startTimer: (ms: number, label: string) => void;
@@ -110,8 +109,8 @@ export interface SearchContext {
 
 export interface SearchSource<Data = undefined> {
   id: string;
-  /** Default `chip` for this source's items. */
-  chip?: string;
+  /** Default `enterLabel` for this source's items. */
+  enterLabel?: string;
   /** Group heading. */
   title: (ctx: SearchContext) => string;
   /**
@@ -175,8 +174,6 @@ export interface Command {
   aliases: string[];
   /** "Create a task" */
   title: string;
-  /** "Title ⇥ course ⇥ date" — shown on the command's row before it is a pill. */
-  usage: string;
   icon: IconName;
   /** In slot order. */
   params: Param[];

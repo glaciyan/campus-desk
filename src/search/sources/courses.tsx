@@ -7,8 +7,8 @@ import Dot from '../../components/Dot';
 /** A course of the active semester; choosing it pins it as the scope (like `@course`). */
 export const coursesSource: SearchSource = {
   id: 'courses',
-  get chip() {
-    return t('chip.scope');
+  get enterLabel() {
+    return t('enter.scope');
   },
   hideWhenScoped: true,
   title: () => t('src.courses'),
@@ -24,7 +24,6 @@ export const coursesSource: SearchSource = {
           score,
           icon: <Dot size="lg" color={course.color} />,
           title: course.name,
-          subtitle: t('src.scopeSub'),
           fill: [pill(coursePill(course)), text(' ')],
         };
       })

@@ -25,7 +25,7 @@ export default function SidebarMensa({ onOpen }: { onOpen: (date: string) => voi
         <button
           type="button"
           key={`${dish.category}-${i}`}
-          className="nav-item today__item"
+          className="nav-item today__item today__item--dish"
           onClick={() => onOpen(today)}
           title={`${dish.category}: ${dish.title}`}
         >

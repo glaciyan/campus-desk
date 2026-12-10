@@ -24,6 +24,16 @@ export const DIET_CODES: Record<string, DietKey> = {
   '52': 'game',
 };
 
+/** Seezeit's allergen (25a-38) and additive (1-12) codes, from the legend on seezeit.com's menu pages; named by `mensa.code.*`. */
+export const MENSA_CODES = [
+  '25a', '25b', '25c', '25d', '25e', '25f', '26', '27', '28', '29',
+  '30', '31', '32a', '32b', '32c', '32d', '32e', '32f', '32g', '32h',
+  '32i', '33', '34', '35', '36', '37', '38', '1', '2', '3',
+  '4', '5', '6', '7', '8', '9', '10', '11', '12',
+] as const;
+
+export const isMensaCode = (code: string): code is (typeof MENSA_CODES)[number] => (MENSA_CODES as readonly string[]).includes(code);
+
 export interface MensaDish {
   /** Serving line, e.g. "Seezeit-Teller". Not unique within a day. */
   category: string;

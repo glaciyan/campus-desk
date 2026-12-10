@@ -99,7 +99,7 @@ accounts are device profiles and nothing is sent anywhere.
   edits survive reloads.
 - Multi-device: tab switches flush unsaved edits (keepalive request); focus
   pulls the server version. When device and server both diverged, the island
-  shows a conflict with an explicit choice (keep mine / load theirs).
+  shows a conflict with an explicit choice (use the synced version / keep this device's).
 - Version history: 30 days or the last 10 snapshots, browsable with change
   descriptions; restoring saves the old state as a new change.
 
@@ -107,7 +107,7 @@ accounts are device profiles and nothing is sent anywhere.
 
 The interface is available in English and German. `src/i18n` holds the
 catalog (`messages/<area>.ts`, one `defineMessages({ en }, { de })` per area,
-so a missing translation fails `pnpm typecheck`) and `t()` / `rich()`; the
+so a missing translation fails `pnpm typecheck`) and `t()`; the
 choice lives in localStorage (`study-kanban.lang`). Plurals are
 `{ one, other }` messages with a `{count}` parameter. Dates and numbers use
 `en-GB` or `de-DE` through `locale()`.
@@ -127,7 +127,7 @@ translated.
 
 Press `/` or Ctrl/Cmd+K (not while a dialog is open: the bar sleeps behind it). With nothing typed it lists the links of the
 active semester. Type `?` (or press **Help** in the panel) for a clickable cheat
-sheet, and open the full **Search guide** from there.
+sheet.
 
 | Type                                   | Result                                                        |
 | -------------------------------------- | ------------------------------------------------------------- |
@@ -184,16 +184,14 @@ in sessionStorage per tab and account (notices not at all), never in the
 vault.
 
 Without a command the bar works like Spotlight: the gray completion and the
-gray tag after the text (`— open`, `— create`) always describe the highlighted
-row, so Tab and Enter never disagree.
+footer (`↵ open`, `↵ create`) always describe the highlighted row, so Tab and
+Enter never disagree. Dishes show up only for a close match (or `mensa`).
 
 Dates accept `today`, `tomorrow`, weekdays, `next friday`, `next week`, `in 3 days`, `in 2 weeks`, `2026-10-20`, `24.10.`,
 `16 oct` (English and German), and word starts while typing (`tomo`, `fr`).
 The parsers are `src/search/commands/*`, `src/lib/dateParse.ts` and
-`src/search/calc.ts`; the full documentation is
-`src/components/SearchGuide.tsx` with its text in `src/i18n/messages/guide.ts`
-(keep it, and the `?` cheat sheet in `messages/help.ts`, in sync with the
-commands and sources).
+`src/search/calc.ts`; keep the `?` cheat sheet
+(`src/i18n/messages/help.ts`) in sync with the commands and sources.
 
 ## Importing tasks
 
