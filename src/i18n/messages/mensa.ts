@@ -8,6 +8,7 @@ export default defineMessages(
     'diet.pork': 'Pork',
     'diet.beef': 'Beef',
     'diet.veal': 'Veal',
+    'diet.game': 'Game',
     'diet.poultry': 'Poultry',
     'diet.fish': 'Fish',
 
@@ -54,6 +55,7 @@ export default defineMessages(
     'diet.pork': 'Schwein',
     'diet.beef': 'Rind',
     'diet.veal': 'Kalb',
+    'diet.game': 'Wild',
     'diet.poultry': 'Geflügel',
     'diet.fish': 'Fisch',
 

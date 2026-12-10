@@ -10,7 +10,7 @@ export type MensaId = (typeof MENSAS)[number]['id'];
 
 export const isMensaId = (value: unknown): value is MensaId => MENSAS.some((m) => m.id === value);
 
-export type DietKey = 'vegan' | 'vegetarian' | 'pork' | 'beef' | 'veal' | 'poultry' | 'fish';
+export type DietKey = 'vegan' | 'vegetarian' | 'pork' | 'beef' | 'veal' | 'game' | 'poultry' | 'fish';
 
 /** Feed `icons` codes. The feed has no legend; these follow the observed dishes. */
 export const DIET_CODES: Record<string, DietKey> = {
@@ -21,6 +21,7 @@ export const DIET_CODES: Record<string, DietKey> = {
   '47': 'veal',
   '49': 'poultry',
   '50': 'fish',
+  '52': 'game',
 };
 
 export interface MensaDish {

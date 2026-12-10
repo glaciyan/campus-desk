@@ -19,6 +19,9 @@ export const DIET_LABELS: Record<DietKey, string> = {
   get veal() {
     return t('diet.veal');
   },
+  get game() {
+    return t('diet.game');
+  },
   get poultry() {
     return t('diet.poultry');
   },
@@ -33,9 +36,10 @@ export const DIET_EMOJI: Record<DietKey, string> = {
   pork: '🐷',
   beef: '🐄',
   veal: '🐮',
+  game: '🦌',
   poultry: '🍗',
   fish: '🐟',
 };
 
 /** Display order: meat and fish first, then vegetarian, then vegan. */
-export const DIET_ORDER: DietKey[] = ['beef', 'veal', 'pork', 'poultry', 'fish', 'vegetarian', 'vegan'];
+export const DIET_ORDER: DietKey[] = ['beef', 'veal', 'game', 'pork', 'poultry', 'fish', 'vegetarian', 'vegan'];

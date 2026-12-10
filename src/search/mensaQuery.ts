@@ -76,7 +76,7 @@ const dayRule: Rule = (word, { today, days }) => {
 
 // ---------- diet rules ----------
 
-export const MEAT: DietKey[] = ['pork', 'beef', 'veal', 'poultry'];
+export const MEAT: DietKey[] = ['pork', 'beef', 'veal', 'game', 'poultry'];
 
 /** Ordered: a typed prefix ("veg") resolves to the first alias it starts. */
 const DIET_ALIASES: [string, DietKey[]][] = [
@@ -90,6 +90,8 @@ const DIET_ALIASES: [string, DietKey[]][] = [
   ['rind', ['beef']],
   ['veal', ['veal']],
   ['kalb', ['veal']],
+  ['game', ['game']],
+  ['wild', ['game']],
   ['poultry', ['poultry']],
   ['chicken', ['poultry']],
   ['geflügel', ['poultry']],
