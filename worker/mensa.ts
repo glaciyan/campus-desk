@@ -26,6 +26,13 @@ const TTL_MS = 24 * 60 * 60 * 1000;
 const RETRY_MS = 10 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_FEED_BYTES = 2 * 1024 * 1024;
+/**
+ * Version of what parseFeed() stores. The cache holds parsed dishes (diet
+ * keys, codes), so a parser change (e.g. a new DIET_CODES entry) only shows
+ * once the cached copy is re-parsed: bump this with every such change and
+ * older copies count as expired (still served as the stale fallback).
+ */
+const PARSE_VERSION = 2;
 
 interface CacheRow {
   payload: string | null;
@@ -44,10 +51,11 @@ export async function getMensa(request: Request, env: Env): Promise<Response> {
   )
     .bind(mensa)
     .first<CacheRow>();
-  const cached = row?.payload ? (JSON.parse(row.payload) as { days: MensaDay[] }) : null;
+  const cached = row?.payload ? (JSON.parse(row.payload) as { v?: number; days: MensaDay[] }) : null;
   const fetchedAt = row?.fetched_at ?? 0;
+  const current = cached?.v === PARSE_VERSION;
 
-  if (cached && now - fetchedAt < TTL_MS) return reply(cached.days, fetchedAt, false);
+  if (cached && current && now - fetchedAt < TTL_MS) return reply(cached.days, fetchedAt, false);
 
   // Claim the refresh so concurrent requests do not all hit the feed.
   const claim = await env.DB.prepare(
@@ -61,7 +69,7 @@ export async function getMensa(request: Request, env: Env): Promise<Response> {
       await env.DB.prepare(
         'UPDATE mensa_feeds SET payload = ?1, fetched_at = ?2 WHERE mensa = ?3'
       )
-        .bind(JSON.stringify({ days }), now, mensa)
+        .bind(JSON.stringify({ v: PARSE_VERSION, days }), now, mensa)
         .run();
       return reply(days, now, false);
     } catch (err) {
