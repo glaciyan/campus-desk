@@ -21,6 +21,7 @@ import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from '@cod
 import { tags } from '@lezer/highlight';
 import { t } from '../../i18n';
 import { bestHit, findHits } from '../../search/match';
+import { WRAP_MARKERS, wrapSpan } from '../../lib/wrapSelection';
 
 type SyntaxNode = ReturnType<typeof syntaxTree>['topNode'];
 
@@ -424,6 +425,28 @@ function toggleEmphasis(size: 1 | 2): StateCommand {
   };
 }
 
+/**
+ * Typing `*`, `_` or `` ` `` over a selection wraps it instead of replacing it, keeping the inner
+ * text selected so a second `*` makes it bold. One undo step per keystroke. Typed input only (not
+ * paste), like closeBrackets; a cursor, or a selection across lines, gets the character as usual.
+ */
+const wrapOnType = EditorView.inputHandler.of((view, _from, _to, insert) => {
+  const { state } = view;
+  if (state.readOnly || view.composing || !WRAP_MARKERS.has(insert)) return false;
+  const spans = state.selection.ranges.map((range) => wrapSpan(state.sliceDoc(range.from, range.to)));
+  if (!spans.some(Boolean)) return false;
+  const changes = state.changeByRange((range) => {
+    const span = spans[state.selection.ranges.indexOf(range)];
+    if (!span) return { changes: { from: range.from, to: range.to, insert }, range: EditorSelection.cursor(range.from + 1) };
+    const from = range.from + span.start;
+    const to = range.from + span.end;
+    const inner = range.anchor <= range.head ? EditorSelection.range(from + 1, to + 1) : EditorSelection.range(to + 1, from + 1);
+    return { changes: [{ from, insert }, { from: to, insert }], range: inner };
+  });
+  view.dispatch(state.update(changes, { scrollIntoView: true, userEvent: 'input.type', annotations: isolateHistory.of('full') }));
+  return true;
+});
+
 /** Esc leaves the editor (so `/` reaches the search bar and Tab moves on); a selection collapses first. */
 function leaveEditor(view: EditorView): boolean {
   const { ranges, main } = view.state.selection;
@@ -525,6 +548,7 @@ export function editorExtensions(opts: {
       ...defaultKeymap,
       ...historyKeymap,
     ]),
+    wrapOnType,
     syntaxHighlighting(highlight),
     livePlugin(true),
     linkClicks,
