@@ -3,7 +3,6 @@ import { defineMessages } from '../define';
 /** The frame around the work: sidebar, columns, cards, and the Workspace's undo notices. */
 export default defineMessages(
   {
-    'sidebar.toggle': 'Toggle sidebar',
     'sidebar.expand': 'Expand sidebar',
     'sidebar.collapse': 'Collapse sidebar',
     'sidebar.tasks': 'Tasks',
@@ -14,6 +13,9 @@ export default defineMessages(
     'sidebar.menu': 'Menu · {canteen}',
     'sidebar.agenda': 'Agenda',
     'sidebar.nothingDue': 'Nothing due today.',
+    'sidebar.resize': 'Resize sidebar',
+    'sidebar.resizeHint': 'Drag to resize, double-click to collapse',
+    'sidebar.collapsedValue': 'Collapsed',
 
     'column.expand': 'Expand {status}',
     'column.collapse': 'Collapse {status}',
@@ -53,7 +55,6 @@ export default defineMessages(
     'workspace.restoredNote': 'Undo goes back to what you had',
   },
   {
-    'sidebar.toggle': 'Seitenleiste umschalten',
     'sidebar.expand': 'Seitenleiste ausklappen',
     'sidebar.collapse': 'Seitenleiste einklappen',
     'sidebar.tasks': 'Aufgaben',
@@ -64,6 +65,9 @@ export default defineMessages(
     'sidebar.menu': 'Speiseplan · {canteen}',
     'sidebar.agenda': 'Agenda',
     'sidebar.nothingDue': 'Heute ist nichts fällig.',
+    'sidebar.resize': 'Seitenleiste anpassen',
+    'sidebar.resizeHint': 'Ziehen zum Anpassen, Doppelklick zum Einklappen',
+    'sidebar.collapsedValue': 'Eingeklappt',
 
     'column.expand': '{status} ausklappen',
     'column.collapse': '{status} einklappen',

@@ -115,6 +115,38 @@ const COMMANDS: Command[] = [
     run: (ctx) => ctx.actions.toggleTheme(),
     hidden: (ctx) => ctx.app.theme === 'light',
   },
+  {
+    key: 'sidebar-hide',
+    get title() {
+      return t('app.sidebarHide');
+    },
+    get subtitle() {
+      return t('app.layout');
+    },
+    get chip() {
+      return t('chip.switch');
+    },
+    icon: 'chevrons-left',
+    names: 'sidebar hide collapse seitenleiste ausblenden einklappen',
+    run: (ctx) => ctx.actions.toggleSidebar(),
+    hidden: (ctx) => ctx.app.sidebarCollapsed || !ctx.app.sidebarToggles,
+  },
+  {
+    key: 'sidebar-show',
+    get title() {
+      return t('app.sidebarShow');
+    },
+    get subtitle() {
+      return t('app.layout');
+    },
+    get chip() {
+      return t('chip.switch');
+    },
+    icon: 'chevrons-right',
+    names: 'sidebar show expand seitenleiste einblenden ausklappen',
+    run: (ctx) => ctx.actions.toggleSidebar(),
+    hidden: (ctx) => !ctx.app.sidebarCollapsed || !ctx.app.sidebarToggles,
+  },
   palette('warm', () => t('app.warm'), 'warm'),
   palette('cool', () => t('app.cool'), 'cool cold kühl kalt'),
   {

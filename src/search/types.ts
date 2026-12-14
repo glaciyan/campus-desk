@@ -63,6 +63,8 @@ export interface SearchActions {
   openNote: (id: string, find?: string) => void;
   toggleTheme: () => void;
   setPalette: (palette: Palette) => void;
+  /** Collapses the sidebar to its icon rail, or opens it again. */
+  toggleSidebar: () => void;
   openGuide: () => void;
   lock: () => void;
   /** Starts a countdown in the search bar's island (src/jobs); several can run. */
@@ -75,6 +77,9 @@ export interface SearchActions {
 export interface SearchAppState {
   view: View;
   theme: 'light' | 'dark';
+  sidebarCollapsed: boolean;
+  /** False on narrow screens, where the icon rail is forced. */
+  sidebarToggles: boolean;
 }
 
 export interface SearchContext {

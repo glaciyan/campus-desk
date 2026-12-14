@@ -255,6 +255,7 @@ const sections = (): Section[] => [
         <Table>
           <Ex code={t('guide.app.viewC')} k="guide.app.view" />
           <Ex code={t('guide.app.themeC')} k="guide.app.theme" />
+          <Ex code={t('guide.app.sidebarC')} k="guide.app.sidebar" />
           <Ex code={t('guide.app.lockC')} k="guide.app.lock" />
         </Table>
         <P k="guide.app.p" />

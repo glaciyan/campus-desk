@@ -3,7 +3,7 @@
  * cards, dragging them between columns, writing notes. jsdom only (no
  * browser); see harness.tsx and layout.ts for what stands in for one.
  */
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import confetti from 'canvas-confetti';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorView } from '../../src/components/notes/liveMarkdown';
@@ -210,5 +210,91 @@ describe('writing notes', () => {
     await user.click(screen.getByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(trashed()).toEqual([]));
     expect(listed()).toEqual([expect.stringContaining('Scratch')]);
+  });
+});
+
+describe('the sidebar', () => {
+  const app = () => document.querySelector<HTMLElement>('.app')!;
+  const handle = () => screen.getByRole('separator', { name: 'Resize sidebar' });
+  const prefs = () => JSON.parse(localStorage.getItem('study-kanban.sidebar') ?? '{}');
+  const drag = (from: number, to: number) => {
+    fireEvent.pointerDown(handle(), { button: 0, clientX: from, pointerId: 1 });
+    fireEvent.pointerMove(handle(), { clientX: (from + to) / 2, pointerId: 1 });
+    fireEvent.pointerMove(handle(), { clientX: to, pointerId: 1 });
+    fireEvent.pointerUp(handle(), { clientX: to, pointerId: 1 });
+  };
+
+  it('resizes by dragging, snaps to the rail and back, and remembers both', async () => {
+    const { user, unmount } = await signedIn('sidebar');
+    expect(handle().getAttribute('aria-valuenow')).toBe('236');
+
+    drag(236, 300);
+    expect(app().style.getPropertyValue('--sidebar-w')).toBe('300px');
+    expect(handle().getAttribute('aria-valuenow')).toBe('300');
+    expect(prefs()).toEqual({ width: 300, collapsed: false });
+
+    // Past the maximum it stops there.
+    drag(300, 900);
+    expect(app().style.getPropertyValue('--sidebar-w')).toBe('360px');
+
+    // Well below the minimum it snaps to the icon rail, keeping the width for later.
+    drag(360, 80);
+    expect(app().classList.contains('app--collapsed')).toBe(true);
+    expect(prefs()).toEqual({ width: 360, collapsed: true });
+    // The rail labels its icons and leaves the Agenda out.
+    expect(screen.getByRole('button', { name: 'Notes' }).getAttribute('title')).toBe('Notes');
+    expect(document.querySelector('.sidebar__section--grow')!.children).toHaveLength(0);
+
+    // Dragging out of the rail opens it again.
+    drag(52, 250);
+    expect(app().classList.contains('app--collapsed')).toBe(false);
+    expect(app().style.getPropertyValue('--sidebar-w')).toBe('250px');
+
+    // Ctrl+B toggles it; a reload keeps the state and the width.
+    await user.keyboard('{Control>}b{/Control}');
+    expect(app().classList.contains('app--collapsed')).toBe(true);
+    unmount();
+    renderApp(App);
+    await waitFor(() => expect(document.querySelector('.app')).toBeTruthy(), { timeout: 5000 });
+    expect(app().classList.contains('app--collapsed')).toBe(true);
+    expect(app().style.getPropertyValue('--sidebar-w')).toBe('250px');
+  });
+
+  it('opens the rail with a click on its empty part, on its edge, or from the keyboard', async () => {
+    const { user } = await signedIn('rail');
+    await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(app().classList.contains('app--collapsed')).toBe(true);
+
+    await user.click(document.querySelector('.sidebar__section--grow')!);
+    expect(app().classList.contains('app--collapsed')).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    fireEvent.pointerDown(handle(), { button: 0, clientX: 52, pointerId: 2 });
+    fireEvent.pointerUp(handle(), { clientX: 52, pointerId: 2 });
+    expect(app().classList.contains('app--collapsed')).toBe(false);
+
+    // The separator: arrows resize, Enter toggles.
+    handle().focus();
+    await user.keyboard('{ArrowRight}');
+    expect(handle().getAttribute('aria-valuenow')).toBe('252');
+    await user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
+    expect(handle().getAttribute('aria-valuenow')).toBe('204');
+    await user.keyboard('{Enter}');
+    expect(app().classList.contains('app--collapsed')).toBe(true);
+    expect(handle().getAttribute('aria-valuetext')).toBe('Collapsed');
+    await user.keyboard('{Enter}');
+    expect(app().classList.contains('app--collapsed')).toBe(false);
+  });
+
+  it('collapses and expands from the search bar', async () => {
+    const { user } = await signedIn('sidecmd');
+    await user.click(searchBar());
+    await waitFor(() => expect(document.activeElement).toBe(searchBar()));
+    await user.keyboard('sidebar{Enter}');
+    await waitFor(() => expect(app().classList.contains('app--collapsed')).toBe(true));
+    await user.click(searchBar());
+    await waitFor(() => expect(document.activeElement).toBe(searchBar()));
+    await user.keyboard('sidebar{Enter}');
+    await waitFor(() => expect(app().classList.contains('app--collapsed')).toBe(false));
   });
 });

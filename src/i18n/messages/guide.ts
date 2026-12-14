@@ -203,6 +203,8 @@ export default defineMessages(
     'guide.app.view': 'Switch the view. The current view is hidden.',
     'guide.app.themeC': 'dark · light · warm · cool',
     'guide.app.theme': 'Switch the theme or the colors. Hidden when it is already active.',
+    'guide.app.sidebarC': 'sidebar',
+    'guide.app.sidebar': 'Collapse the sidebar to its icon rail, or expand it again (also <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>B</kbd>, or a click on the rail).',
     'guide.app.lockC': 'lock',
     'guide.app.lock': 'Clears the vault key from this device; your password is needed next time.',
     'guide.app.p':
@@ -449,6 +451,8 @@ export default defineMessages(
     'guide.app.view': 'Wechselt die Ansicht. Die aktuelle Ansicht ist ausgeblendet.',
     'guide.app.themeC': 'dunkel · hell · warm · kühl',
     'guide.app.theme': 'Wechselt Design oder Farben. Ausgeblendet, wenn es schon aktiv ist.',
+    'guide.app.sidebarC': 'seitenleiste',
+    'guide.app.sidebar': 'Klappt die Seitenleiste zur Symbolleiste ein oder wieder aus (auch <kbd>Strg</kbd>/<kbd>Cmd</kbd> + <kbd>B</kbd> oder ein Klick auf die Leiste).',
     'guide.app.lockC': 'sperren',
     'guide.app.lock': 'Entfernt den Tresorschlüssel von diesem Gerät; beim nächsten Mal wird dein Passwort benötigt.',
     'guide.app.p':
