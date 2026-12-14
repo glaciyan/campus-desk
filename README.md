@@ -318,7 +318,10 @@ pnpm deploy     # worker + dist/ static assets
   under a per-branch alias, `https://<branch-slug>-study-kanban-preview.<subdomain>.workers.dev`.
   The URL lands in the run summary. Previews never touch production data. The
   job skips (stays green) while `CLOUDFLARE_API_TOKEN` is unset or the preview
-  D1 id is still the placeholder.
+  D1 id is still the placeholder. While the branch's PR is a draft, the job
+  skips `pnpm test`.
+- `.github/workflows/test.yml` — when a PR is marked ready for review:
+  install, typecheck, test.
 
 Repository secrets (Settings → Secrets and variables → Actions):
 
