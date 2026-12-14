@@ -142,6 +142,8 @@ describe('live Markdown styling', () => {
     expect(line(0).textContent).toBe('- apples');
     expect(line(0).querySelector('.nx-marker--bullet')?.textContent).toBe('-');
     expect(lineClasses(view)[0]).toBe(offLine[0]);
+    // Only the item's text wraps, so a long first word can't leave the marker alone on its line.
+    expect(line(0).querySelector('.nx-li-text')?.textContent).toBe('apples');
 
     // A task's `- [ ]` takes the checkbox's box.
     select(view, lineOf(1) + 8);

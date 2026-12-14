@@ -163,6 +163,8 @@ class TextWidths {
 
 /** Keeps tabs in front of a list marker their full width: with the hanging indent, the line's tab stops count from its text. */
 const ownTabStops = Decoration.mark({ class: 'nx-tabs' });
+/** A list item's text: the only part of its line that wraps. */
+const itemText = Decoration.mark({ class: 'nx-li-text' });
 
 /**
  * The box in front of a list item's text: a numbered marker as typed, or a bullet or checkbox,
@@ -194,7 +196,11 @@ function listIndent(doc: Text, widths: TextWidths, mark: SyntaxNode, task: Synta
     class: marker === 'text' ? 'nx-li' : `nx-li nx-li--${marker}`,
     attributes: { style: `--nx-hang: ${hang.toFixed(2)}px` },
   }).range(l.from);
-  return lead.includes('\t') ? [indent, ownTabStops.range(l.from, mark.from)] : [indent];
+  const decos = [indent];
+  if (lead.includes('\t')) decos.push(ownTabStops.range(l.from, mark.from));
+  // The line wraps only in the item's text (`.nx-li`): a long first word would leave the marker alone on its line.
+  if (start < l.to) decos.push(itemText.range(start, l.to));
+  return decos;
 }
 
 /** Lines the cursor/selection touches (only while focused): their markers show. */

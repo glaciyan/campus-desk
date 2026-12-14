@@ -5506,6 +5506,14 @@ button {
 /* text-indent is inherited, and the bullet and checkbox are blocks of their own. */
 .nx-li * { text-indent: 0; }
 .nx-tabs { display: inline-block; }
+/* A list item's line wraps only in its text (.nx-li-text), never between the marker and the
+   text: there, a long first word would leave the marker alone on its line. Atomic inlines (the
+   bullet, the checkbox, CodeMirror's widget buffers) allow a break around them otherwise. */
+.nx-li { white-space: nowrap; }
+.nx-li-text {
+  white-space: pre-wrap;
+  white-space: break-spaces; /* as CodeMirror's .cm-lineWrapping */
+}
 
 .nx-hit {
   border-radius: var(--note-radius-hit);
