@@ -4922,7 +4922,7 @@ button {
 /* Grouping and sort: they shrink (labels truncate) before the New note button does. */
 .notes__order {
   display: flex;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }
 
@@ -4930,12 +4930,12 @@ button {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 /* Collapse / expand all: muted like the selects, as tall as the + beside it. */
 .notes__fold-all {
-  padding: 8px;
+  padding: 8px 5px;
   border-radius: var(--radius);
   color: var(--muted);
 }
@@ -4944,11 +4944,21 @@ button {
   min-width: 0;
 }
 
+/* Tight, and truncating rather than running under the buttons when the
+   labels don't fit beside them (Recent course + Last edited, German). */
 .notes__head .select__trigger {
   min-width: 0;
+  max-width: 100%;
+  padding-inline: 6px;
   border-color: transparent;
   background: none;
   color: var(--muted);
+}
+
+/* No chevron here: the hover background marks them as menus, and the room
+   goes to the labels beside the collapse-all and + buttons. */
+.notes__head .select__trigger > svg {
+  display: none;
 }
 
 .notes__head .select__trigger:hover {
