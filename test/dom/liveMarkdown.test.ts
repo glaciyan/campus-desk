@@ -130,6 +130,35 @@ describe('live Markdown styling', () => {
     expect(content.querySelectorAll('.cm-line')[8].querySelector('.nx-href')?.textContent).toBe('https://bare.example');
   });
 
+  it('keeps a line’s text in place when its markers show (#35)', () => {
+    const { view } = editor('- apples\n- [ ] milk\n# Title\n> quoted\n> - in a quote');
+    view.focus();
+    const line = (n: number) => view.contentDOM.querySelectorAll('.cm-line')[n];
+    const offLine = lineClasses(view);
+    const lineOf = (n: number) => view.state.doc.line(n + 1).from;
+
+    // A bullet's `-` takes the bullet's box; the line keeps its hanging indent.
+    select(view, lineOf(0) + 4);
+    expect(line(0).textContent).toBe('- apples');
+    expect(line(0).querySelector('.nx-marker--bullet')?.textContent).toBe('-');
+    expect(lineClasses(view)[0]).toBe(offLine[0]);
+
+    // A task's `- [ ]` takes the checkbox's box.
+    select(view, lineOf(1) + 8);
+    expect(line(1).textContent).toBe('- [ ] milk');
+    expect(line(1).querySelector('.nx-marker--task')?.textContent).toBe('- [ ]');
+    expect(lineClasses(view)[1]).toBe(offLine[1]);
+
+    // `# ` and `> ` go into the margin.
+    select(view, lineOf(2) + 4);
+    expect(line(2).querySelector('.nx-marker--out')?.textContent).toBe('# ');
+    select(view, lineOf(3) + 4);
+    expect(line(3).querySelector('.nx-marker--out')?.textContent).toBe('>');
+    select(view, lineOf(4) + 6);
+    expect(line(4).querySelector('.nx-marker--out')?.textContent).toBe('>');
+    expect(line(4).querySelector('.nx-marker--bullet')?.textContent).toBe('-');
+  });
+
   it('shows the markers on the line with the cursor while focused', () => {
     const { view } = editor('**bold**\nplain');
     expect(view.contentDOM.querySelectorAll('.cm-line')[0].textContent).toBe('bold');

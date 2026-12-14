@@ -5309,6 +5309,12 @@ button {
   padding: 0;
 }
 
+/* Lines wrap, so nothing scrolls sideways; a heading's `# ` on the cursor's line hangs in the
+   note's padding (.nx-marker--out) instead of being cut off. */
+.notes .nx-editor .cm-editor .cm-scroller {
+  overflow-x: visible;
+}
+
 .nx-editor .cm-cursor,
 .nx-editor .cm-dropCursor {
   border-left: 2px solid var(--accent);
@@ -5334,13 +5340,22 @@ button {
 
 /* Live markdown (editor and preview) */
 
-.nx-h1 { font-size: 1.6em; font-weight: 700; letter-spacing: -0.015em; }
-.nx-h2 { font-size: 1.3em; font-weight: 700; letter-spacing: -0.01em; }
-.nx-h3 { font-size: 1.1em; font-weight: 650; }
+/* Heading sizes, in em of the body text. */
+.nx-editor,
+.note-preview {
+  --nx-h1: 1.6;
+  --nx-h2: 1.3;
+  --nx-h3: 1.1;
+}
+
+.nx-h1 { font-size: calc(var(--nx-h1) * 1em); font-weight: 700; letter-spacing: -0.015em; }
+.nx-h2 { font-size: calc(var(--nx-h2) * 1em); font-weight: 700; letter-spacing: -0.01em; }
+.nx-h3 { font-size: calc(var(--nx-h3) * 1em); font-weight: 650; }
 .nx-hline { line-height: 1.35; }
-.nx-hline1 { padding-top: 0.9em !important; padding-bottom: 0.15em !important; }
-.nx-hline2 { padding-top: 0.7em !important; padding-bottom: 0.1em !important; }
-.nx-hline3 { padding-top: 0.5em !important; }
+/* --nx-scale: the heading's size, for its marker in the margin (.nx-marker--out). */
+.nx-hline1 { --nx-scale: var(--nx-h1); padding-top: 0.9em !important; padding-bottom: 0.15em !important; }
+.nx-hline2 { --nx-scale: var(--nx-h2); padding-top: 0.7em !important; padding-bottom: 0.1em !important; }
+.nx-hline3 { --nx-scale: var(--nx-h3); padding-top: 0.5em !important; }
 .cm-line:first-child.nx-hline { padding-top: 0 !important; }
 
 .nx-strong { font-weight: 700; }
@@ -5458,6 +5473,26 @@ button {
   transition: transform 0.18s var(--note-ease);
 }
 .nx-check--on::after { transform: rotate(45deg) scale(1); }
+
+/* A marker on the cursor's line takes the box of what stands there off it (liveMarkdown.ts,
+   markerBox), so the text after it doesn't move. --nx-mark-w is the marker's width in em. */
+/* A task's `- [ ]` fills the checkbox and its gap; if wider, it reaches left, into the margin. */
+.nx-marker--task {
+  --nx-task-room: calc(var(--nx-check) + var(--nx-check-gap) - var(--nx-mark-w));
+  margin-left: min(0px, var(--nx-task-room));
+  margin-right: max(0px, var(--nx-task-room));
+}
+/* The `-` sits centred where the bullet is drawn. */
+.nx-marker--bullet {
+  margin-left: calc((var(--nx-bullet) - var(--nx-mark-w)) / 2 - var(--nx-bullet-pull));
+  margin-right: calc((var(--nx-bullet) - var(--nx-mark-w)) / 2);
+}
+/* `# ` and `> `, hidden off the line, hang in the margin (the note's padding, a quote's own).
+   The marker's span wraps the heading's own, so it is in the body's font: --nx-scale makes up for it. */
+.nx-marker--out { margin-left: calc(-1 * var(--nx-scale, 1) * var(--nx-mark-w)); }
+/* As measured: the heading's weight and tracking would make `# ` wider or narrower. */
+.nx-marker--out,
+.nx-marker--out * { font-weight: 400; letter-spacing: normal; }
 
 /* Hanging indent: a list item's wrapped lines start under its text. --nx-hang is the width of
    the text in front of it (liveMarkdown.ts); a bullet or checkbox shown there adds its own. */
