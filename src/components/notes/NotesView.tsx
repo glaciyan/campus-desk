@@ -3,7 +3,7 @@ import { t, useLang } from '../../i18n';
 import { isUntitled, noteDay, noteLabel, untitledLabel } from '../../lib/notes';
 import { requestFlush } from '../../lib/saveBeat';
 import { cx } from '../../lib/cx';
-import { storageGet, storageSet } from '../../lib/storage';
+import { storageGet, storageGetJson, storageSet, storageSetJson } from '../../lib/storage';
 import type { Course, Note, NotePatch } from '../../types';
 import Dot from '../Dot';
 import HoldButton from '../HoldButton';
@@ -24,6 +24,8 @@ type Group = { key: string; label?: string; color?: string; notes: Note[] };
 
 const SORT_KEY = 'study-kanban.notesSort';
 const GROUPING_KEY = 'study-kanban.notesGrouping';
+/** Keys of the course groups (course ids, 'general') folded shut in the grouped views. */
+const COLLAPSED_KEY = 'study-kanban.notesCollapsed';
 const MINUTE = 60_000;
 
 /** The stored value if it is one of `values`, else the first. */
@@ -97,6 +99,18 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
   const [sort, setSort] = useState<Sort>(() => readChoice(SORT_KEY, ['created', 'edited']));
   const [grouping, setGrouping] = useState<Grouping>(() => readChoice(GROUPING_KEY, ['course', 'recent', 'none']));
   const [trashOpen, setTrashOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => {
+    const stored = storageGetJson<unknown>(COLLAPSED_KEY);
+    return new Set(Array.isArray(stored) ? stored.filter((k): k is string => typeof k === 'string') : []);
+  });
+  const toggleGroup = (key: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      storageSetJson(COLLAPSED_KEY, [...next]);
+      return next;
+    });
+  };
   const [find, setFind] = useState<NoteFind | null>(null);
   const editor = useRef<NoteEditorHandle>(null);
 
@@ -163,39 +177,56 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
         </div>
 
         <div className="notes__groups">
-          {groups.map((g) => (
-            <section key={g.key} className="notes__group">
-              {g.label !== undefined && (
-                <p className="notes__group-label">
-                  {g.color && <Dot color={g.color} />}
-                  <span className="truncate">{g.label}</span>
-                </p>
-              )}
-              {g.notes.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  aria-current={n === note || undefined}
-                  className={cx('note-row', n === note && 'note-row--active', isUntitled(n) && 'note-row--untitled')}
-                  onClick={() => onOpen(n.id)}
-                >
-                  <span className="note-row__name">
-                    {grouping === 'none' && <CourseDot course={courseById.get(n.courseId)} />}
-                    <span className="note-row__title truncate">{noteLabel(n)}</span>
-                    {grouping === 'none' && <CourseName course={courseById.get(n.courseId)} />}
-                  </span>
-                  <span className="note-row__meta">
-                    {n.relevant && (
-                      <span className="note-row__relevant" role="img" aria-label={t('notes.relevant')} title={t('notes.relevant')}>
-                        !
-                      </span>
-                    )}
-                    {elapsed(sort === 'created' ? n.createdAt : n.updatedAt) ?? t('notes.now')}
-                  </span>
-                </button>
-              ))}
-            </section>
-          ))}
+          {groups.map((g) => {
+            const shut = g.label !== undefined && collapsed.has(g.key);
+            const rows = g.notes.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                aria-current={n === note || undefined}
+                className={cx('note-row', n === note && 'note-row--active', isUntitled(n) && 'note-row--untitled')}
+                onClick={() => onOpen(n.id)}
+              >
+                <span className="note-row__name">
+                  {grouping === 'none' && <CourseDot course={courseById.get(n.courseId)} />}
+                  <span className="note-row__title truncate">{noteLabel(n)}</span>
+                  {grouping === 'none' && <CourseName course={courseById.get(n.courseId)} />}
+                </span>
+                <span className="note-row__meta">
+                  {n.relevant && (
+                    <span className="note-row__relevant" role="img" aria-label={t('notes.relevant')} title={t('notes.relevant')}>
+                      !
+                    </span>
+                  )}
+                  {elapsed(sort === 'created' ? n.createdAt : n.updatedAt) ?? t('notes.now')}
+                </span>
+              </button>
+            ));
+            return (
+              <section key={g.key} className={cx('notes__group', shut && 'notes__group--shut')}>
+                {g.label === undefined ? (
+                  rows
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="notes__group-label notes__group-toggle"
+                      aria-expanded={!shut}
+                      onClick={() => toggleGroup(g.key)}
+                    >
+                      <Icon name="chevron-right" size={12} />
+                      {g.color && <Dot color={g.color} />}
+                      <span className="truncate">{g.label}</span>
+                      {shut && <span className="notes__count">{g.notes.length}</span>}
+                    </button>
+                    <div className="notes__group-body" inert={shut}>
+                      <div>{rows}</div>
+                    </div>
+                  </>
+                )}
+              </section>
+            );
+          })}
 
           {trash.length > 0 && (
             <section className={cx('notes__group notes__trash', trashOpen && 'notes__trash--open')}>

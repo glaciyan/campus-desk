@@ -3,7 +3,7 @@
  * muted label that the stylesheet shows on hover (jsdom has no :hover, so this
  * checks the label is there, and only in that view).
  */
-import { render, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import NotesView from '../../src/components/notes/NotesView';
 import { t } from '../../src/i18n';
@@ -56,5 +56,34 @@ describe('notes list course label', () => {
     const { container } = view('course');
     expect(container.querySelectorAll('.note-row')).toHaveLength(2);
     expect(container.querySelector('.note-row__course')).toBeNull();
+  });
+});
+
+describe('collapsing course groups', () => {
+  it('folds a group shut from its header and remembers it', () => {
+    const { unmount } = view('course');
+    const header = screen.getByRole('button', { name: /Linear Algebra/ });
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(header);
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    // The rows stay in the DOM for the animation but can't be reached.
+    expect(screen.getByText('Eigenvalues').closest('[inert]')).not.toBeNull();
+    expect(screen.getByText('Exam dates').closest('[inert]')).toBeNull();
+    // A shut group shows how many notes it holds.
+    expect(header.querySelector('.notes__count')?.textContent).toBe('1');
+
+    unmount();
+    view('recent');
+    const again = screen.getByRole('button', { name: /Linear Algebra/ });
+    expect(again.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(again);
+    expect(again.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Eigenvalues').closest('[inert]')).toBeNull();
+  });
+
+  it('has no headers to fold in the ungrouped list', () => {
+    view('none');
+    expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0);
   });
 });

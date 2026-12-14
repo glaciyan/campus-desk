@@ -4952,6 +4952,53 @@ button {
   margin-top: 22px;
 }
 
+/* A course group's header in the grouped views: folds the group shut, like the Trash. */
+.notes__group-toggle {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.notes__group-toggle:hover {
+  background: var(--hover);
+  color: var(--muted);
+}
+
+.notes__group-toggle svg {
+  flex: none;
+  transform: rotate(90deg);
+  transition: transform 0.2s var(--note-ease);
+}
+
+.notes__group--shut .notes__group-toggle svg {
+  transform: none;
+}
+
+.notes__group-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.25s var(--note-ease), opacity 0.2s ease;
+}
+
+.notes__group--shut .notes__group-body {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.notes__group-body > div {
+  overflow: hidden;
+}
+
+/* After a shut group, the next header follows closely: the shut one is just a header. */
+.notes__group--shut + .notes__group {
+  margin-top: 4px;
+}
+
 .note-row + .note-row {
   margin-top: 4px;
 }
