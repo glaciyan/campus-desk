@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: preview-${{ github.ref }}
@@ -59,7 +60,18 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: steps.check.outputs.enabled == 'true'
         run: pnpm typecheck
-      - if: steps.check.outputs.enabled == 'true'
+      # Draft PRs skip the tests to save CI time; test.yml runs them once the
+      # PR is marked ready for review. Branches without a PR still run them.
+      - name: Check for a draft PR
+        id: pr
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          draft=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${GITHUB_REF_NAME}" --jq '.[0].draft // false')
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
+          if [ "$draft" = true ]; then echo "::notice::Draft PR; skipping pnpm test."; fi
+      - if: steps.check.outputs.enabled == 'true' && steps.pr.outputs.draft != 'true'
         run: pnpm test
       - if: steps.check.outputs.enabled == 'true'
         run: pnpm build
