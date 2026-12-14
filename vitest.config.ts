@@ -8,7 +8,8 @@ import { defineConfig } from 'vitest/config';
  *   worker  the API in the real Workers runtime (workerd) with a local D1
  *           database migrated from worker/migrations
  *   dom     React components and the CodeMirror note editor in jsdom
- *   build   `vite build` and `wrangler deploy --dry-run`, then checks the output
+ *   build   `vite build` and `wrangler deploy --dry-run`, then checks the output;
+ *           `wrangler d1 migrations apply` on local databases
  */
 export default defineConfig({
   test: {
@@ -20,6 +21,9 @@ export default defineConfig({
             // The real config: compatibility date and the D1 binding come from it.
             wrangler: { configPath: './wrangler.toml' },
             miniflare: {
+              // A second, empty database for test/worker/migrations.test.ts, which
+              // migrates it step by step (DB itself is fully migrated by setup.ts).
+              d1Databases: { MIGRATIONS_DB: 'migrations-test' },
               // Fixed test values; they win over a developer's .dev.vars.
               bindings: {
                 SERVER_SECRET: 'test-secret-0123456789abcdefghijklmnopqrstuvwxyz',
@@ -51,7 +55,7 @@ export default defineConfig({
           environment: 'node',
           // Builds the app and bundles the Worker once, before the checks.
           globalSetup: ['./test/build/globalSetup.ts'],
-          testTimeout: 30_000,
+          testTimeout: 120_000,
         },
       },
     ],

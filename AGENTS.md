@@ -24,7 +24,12 @@ Tests (Vitest, `vitest.config.ts`), one project per runtime:
   build); CodeMirror (`liveMarkdown`, `NoteEditor`); browser crypto.
   `setup.ts` stubs what jsdom lacks (layout, canvas, `animate`, fonts).
 - `test/build/`: `vite build` + `wrangler deploy --dry-run` into a temp dir,
-  then checks the output (CodeMirror stays lazy, font preload, budget).
+  then checks the output (CodeMirror stays lazy, font preload, budget);
+  `wrangler d1 migrations apply` on local databases (both environments, and
+  the newest migration onto existing data).
+- `test/worker/migrations.test.ts`: every upgrade path, from an empty
+  database and from each older schema with a row in every table; rows must
+  survive. A new table needs a row in its `SEED` (the test says so).
 - `test/fixtures/vault-v2.json` pins an account made by today's crypto. If a
   test on it fails, existing accounts would break: fix the code, never
   regenerate the fixture.
@@ -202,7 +207,8 @@ Read the guide before changing its area:
 - New packages with install scripts go in `pnpm.onlyBuiltDependencies`. If
   the lockfile is frozen after a package.json change: `pnpm install
   --no-frozen-lockfile`.
-- Schema change: `worker/migrations/NNNN_*.sql`, migrate local and remote
+- Schema change: `worker/migrations/NNNN_*.sql` (numbered without gaps;
+  `pnpm test` checks it against older schemas), migrate local and remote
   before deploying. Live tables: `users`, `sessions`, `vault_entries` (PK
   `user_id, seq`), `rate_limits`, `mensa_feeds` (a row per canteen);
   `mensa_cache`, `vaults`, `vault_deltas` are unused.
