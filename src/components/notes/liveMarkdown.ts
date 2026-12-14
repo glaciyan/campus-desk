@@ -102,6 +102,15 @@ const openHref = Decoration.mark({ class: 'nx-href nx-href--open' });
 const linkText = Decoration.mark({ class: 'nx-link' });
 const line = (cls: string) => Decoration.line({ class: cls });
 
+/**
+ * A marker shown as text on the cursor's line, in the same box as what stands there off it
+ * (#35), so the text after it stays put: `bullet` centres the marker where the bullet is drawn,
+ * `task` fits `- [ ]` to the checkbox's box (a wider one reaches left), `out` moves a hidden
+ * marker (`# `, `> `) into the margin. `width` is the marker's own, in em of the body text.
+ */
+const markerBox = (kind: 'bullet' | 'task' | 'out', width: string) =>
+  Decoration.mark({ class: `nx-mark nx-marker--${kind}`, attributes: { style: `--nx-mark-w: ${width}` } });
+
 /* ---------- hanging indent of list items ---------- */
 
 /** Widths of text in the editor's font, measured on a canvas: at once, so they can go into decorations. */
@@ -109,12 +118,14 @@ class TextWidths {
   private readonly ctx = document.createElement('canvas').getContext('2d');
   private readonly widths = new Map<string, number>();
   private font = '';
+  private size = 0;
 
   constructor(private readonly view: EditorView) {}
 
   /** Forgets every width, once a font has loaded. */
   reset() {
     this.font = '';
+    this.size = 0;
     this.widths.clear();
   }
 
@@ -127,12 +138,19 @@ class TextWidths {
     return x;
   }
 
+  /** The same in em, as a CSS length: em of the element it lands in, so it scales with that element's font. */
+  em(text: string): string {
+    const px = this.of(text);
+    return `${this.size > 0 ? (px / this.size).toFixed(4) : 0}em`;
+  }
+
   private measure(text: string): number {
     if (!text || !this.ctx) return 0;
     if (!this.font) {
       const style = getComputedStyle(this.view.contentDOM);
       if (!style.fontFamily) return 0; // not in the page yet
       this.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      this.size = parseFloat(style.fontSize) || 0;
       this.ctx.font = this.font;
     }
     let width = this.widths.get(text);
@@ -146,13 +164,19 @@ class TextWidths {
 
 /** Keeps tabs in front of a list marker their full width: with the hanging indent, the line's tab stops count from its text. */
 const ownTabStops = Decoration.mark({ class: 'nx-tabs' });
+/** A list item's text: the only part of its line that wraps. */
+const itemText = Decoration.mark({ class: 'nx-li-text' });
 
-/** What stands in front of a list item's text: its marker as typed, a bullet, or a checkbox. */
+/**
+ * The box in front of a list item's text: a numbered marker as typed, or a bullet or checkbox,
+ * which on the cursor's line shows its marker as text in a box of the same width (`markerBox`).
+ */
 type Marker = 'text' | 'bullet' | 'check';
 
 /**
  * Wrapped lines of a list item start under its text, not at the left edge: `--nx-hang` is the
- * width of the text in front of it; a bullet or checkbox adds its own size in CSS (`.nx-li`).
+ * width of the text in front of it besides the marker's box, which CSS adds (`.nx-li`). The box
+ * is the same with the cursor on the line or off it, so neither the text nor its wrapped lines move.
  */
 function listIndent(doc: Text, widths: TextWidths, mark: SyntaxNode, task: SyntaxNode | null, marker: Marker): Range<Decoration>[] {
   const l = doc.lineAt(mark.from);
@@ -167,13 +191,17 @@ function listIndent(doc: Text, widths: TextWidths, mark: SyntaxNode, task: Synta
     marker === 'bullet'
       ? width(l.from, mark.from) + width(mark.to, start)
       : marker === 'check' && task
-        ? width(l.from, mark.from) + width(mark.to + 1, task.from) + width(task.to, start) // `- ` hidden, `[ ]` a checkbox
+        ? width(l.from, mark.from) + width(task.to, start) // `- [ ]` is the checkbox's box
         : width(l.from, start);
   const indent = Decoration.line({
     class: marker === 'text' ? 'nx-li' : `nx-li nx-li--${marker}`,
     attributes: { style: `--nx-hang: ${hang.toFixed(2)}px` },
   }).range(l.from);
-  return lead.includes('\t') ? [indent, ownTabStops.range(l.from, mark.from)] : [indent];
+  const decos = [indent];
+  if (lead.includes('\t')) decos.push(ownTabStops.range(l.from, mark.from));
+  // The line wraps only in the item's text (`.nx-li`): a long first word would leave the marker alone on its line.
+  if (start < l.to) decos.push(itemText.range(start, l.to));
+  return decos;
 }
 
 /** Lines the cursor/selection touches (only while focused): their markers show. */
@@ -219,6 +247,11 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
           if (!node.node.parent?.name.startsWith('ATX')) return;
           const after = doc.sliceString(node.to, node.to + 1) === ' ' ? 1 : 0;
           conceal(node.from, node.to + after);
+          // The opening `#`s go in the margin, so the heading's text stays where it is off the line.
+          const l = doc.lineAt(node.from);
+          if (isActive(node.from) && /^ {0,3}$/.test(doc.sliceString(l.from, node.from))) {
+            decos.push(markerBox('out', widths.em(doc.sliceString(node.from, node.to + after))).range(node.from, node.to + after));
+          }
         } else if (name === 'EmphasisMark' || name === 'StrikethroughMark') {
           conceal(node.from, node.to);
         } else if (name === 'CodeMark') {
@@ -246,6 +279,12 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
         } else if (name === 'QuoteMark') {
           const after = doc.sliceString(node.to, node.to + 1) === ' ' ? 1 : 0;
           conceal(node.from, node.to + after);
+          // The line's first `>` takes every `> ` it hides into the quote's padding, so the text stays put.
+          const l = doc.lineAt(node.from);
+          if (isActive(node.from) && !doc.sliceString(l.from, node.from).includes('>')) {
+            const hiddenMarks = /^(?:>[ ]?[ \t]*)*/.exec(doc.sliceString(node.from, l.to))![0].match(/>[ ]?/g) ?? [];
+            decos.push(markerBox('out', widths.em(hiddenMarks.join(''))).range(node.from, node.to));
+          }
         } else if (name === 'FencedCode') {
           const first = doc.lineAt(node.from).number;
           const last = doc.lineAt(node.to).number;
@@ -260,24 +299,27 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
             conceal(node.from, node.to);
           }
         } else if (name === 'ListMark') {
-          const task = node.node.parent?.getChild('Task')?.getChild('TaskMarker') ?? null;
+          const box = node.node.parent?.getChild('Task')?.getChild('TaskMarker');
+          // A `[ ]` on a later line is text, as it always was.
+          const task = box && doc.lineAt(box.from).number === doc.lineAt(node.from).number ? box : null;
           const bullet = /[-*+]/.test(doc.sliceString(node.from, node.to));
-          let marker: Marker = 'text';
-          if (!isActive(node.from)) {
-            if (task) {
-              conceal(node.from, node.to + 1);
-              marker = 'check';
-            } else if (bullet) {
-              decos.push(Decoration.replace({ widget: new BulletWidget() }).range(node.from, node.to));
-              marker = 'bullet';
+          const marker: Marker = task ? 'check' : bullet ? 'bullet' : 'text';
+          const active = isActive(node.from);
+          if (task) {
+            // Off the line `- [ ]` is a checkbox; on it, text in a box as wide (`markerBox`).
+            const checked = /x/i.test(doc.sliceString(task.from, task.to));
+            if (active) decos.push(markerBox('task', widths.em(doc.sliceString(node.from, task.to))).range(node.from, task.to));
+            else {
+              conceal(node.from, task.from);
+              decos.push(Decoration.replace({ widget: new CheckboxWidget(checked) }).range(task.from, task.to));
             }
-          } else decos.push(dimMark.range(node.from, node.to));
+          } else if (bullet) {
+            if (active) decos.push(markerBox('bullet', widths.em(doc.sliceString(node.from, node.to))).range(node.from, node.to));
+            else decos.push(Decoration.replace({ widget: new BulletWidget() }).range(node.from, node.to));
+          } else if (active) decos.push(dimMark.range(node.from, node.to));
           decos.push(...listIndent(doc, widths, node.node, task, marker));
         } else if (name === 'TaskMarker') {
           const checked = /x/i.test(doc.sliceString(node.from, node.to));
-          if (!isActive(node.from)) {
-            decos.push(Decoration.replace({ widget: new CheckboxWidget(checked) }).range(node.from, node.to));
-          }
           const task = node.node.parent;
           if (checked && task && task.to > node.to + 1) decos.push(Decoration.mark({ class: 'nx-task-done' }).range(node.to + 1, task.to));
         }
