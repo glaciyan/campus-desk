@@ -66,6 +66,13 @@ function press(view: EditorView, key: string, mods: { ctrl?: boolean; shift?: bo
   return event;
 }
 
+/** Types `insert` the way the browser's input reaches CodeMirror: the input handlers first, then the plain insert. */
+function type(view: EditorView, insert: string) {
+  const { from, to } = view.state.selection.main;
+  const plain = () => view.state.update({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: 'input.type' });
+  if (!view.state.facet(EditorView.inputHandler).some((handler) => handler(view, from, to, insert, plain))) view.dispatch(plain());
+}
+
 const select = (view: EditorView, from: number, to = from) => view.dispatch({ selection: { anchor: from, head: to } });
 const text = (view: EditorView) => view.state.doc.toString();
 const lineClasses = (view: EditorView) => [...view.contentDOM.querySelectorAll('.cm-line')].map((line) => line.className);
@@ -198,6 +205,44 @@ describe('editing', () => {
     select(view, 1, 7); // " word "
     press(view, 'b', { ctrl: true });
     expect(text(view)).toBe('a **word** here');
+  });
+
+  it('wraps a selection when * is typed over it, and makes it bold on a second *', () => {
+    const { view, onChange } = editor('make this strong');
+    select(view, 5, 9);
+    type(view, '*');
+    expect(text(view)).toBe('make *this* strong');
+    expect(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to)).toBe('this');
+    type(view, '*');
+    expect(text(view)).toBe('make **this** strong');
+    expect(onChange).toHaveBeenLastCalledWith('make **this** strong');
+
+    // One undo step per keystroke.
+    press(view, 'z', { ctrl: true });
+    expect(text(view)).toBe('make *this* strong');
+    press(view, 'z', { ctrl: true });
+    expect(text(view)).toBe('make this strong');
+  });
+
+  it('wraps with _ and `, keeping outer spaces outside', () => {
+    const { view } = editor('a word here');
+    select(view, 2, 7); // "word "
+    type(view, '_');
+    expect(text(view)).toBe('a _word_ here');
+    select(view, 13, 9); // "here", selected backwards
+    type(view, '`');
+    expect(text(view)).toBe('a _word_ `here`');
+    expect(view.state.selection.main).toMatchObject({ anchor: 14, head: 10 });
+  });
+
+  it('types a marker as usual with no selection or a selection across lines', () => {
+    const { view } = editor('one\ntwo');
+    select(view, 3);
+    type(view, '*');
+    expect(text(view)).toBe('one*\ntwo');
+    select(view, 0, 8);
+    type(view, '*');
+    expect(text(view)).toBe('*');
   });
 
   it('ticks a task with Ctrl+Enter and with a click on its checkbox', () => {

@@ -13,6 +13,7 @@ import { courseStyle } from './CoursePill';
 import HoldButton from './HoldButton';
 import IconButton from './IconButton';
 import Markdown from './Markdown';
+import { wrapTextareaSelection } from '../lib/wrapSelection';
 
 interface Props {
   task: Task;
@@ -110,6 +111,17 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
   useLayoutEffect(() => autosize(titleRef.current), [title]);
   useLayoutEffect(() => autosize(descRef.current), [task.description, editingDesc]);
 
+  // Typing `*`, `_` or `` ` `` over selected description text wraps it (`**` makes it bold).
+  // React's onBeforeInput is not the native event (no inputType), so this listens directly.
+  const descField = editingDesc || !task.description.trim();
+  useEffect(() => {
+    const el = descRef.current;
+    if (!el) return;
+    const onBeforeInput = (e: InputEvent) => void wrapTextareaSelection(el, e);
+    el.addEventListener('beforeinput', onBeforeInput);
+    return () => el.removeEventListener('beforeinput', onBeforeInput);
+  }, [descField]);
+
   // Clicking the rendered description swaps in the field, ready to type at the end.
   useLayoutEffect(() => {
     const el = descRef.current;
@@ -181,7 +193,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
           onBlur={() => setTitle(task.title)}
         />
 
-        {editingDesc || !task.description.trim() ? (
+        {descField ? (
           <textarea
             ref={descRef}
             className="sheet__desc"
