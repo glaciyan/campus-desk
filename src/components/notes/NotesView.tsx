@@ -55,13 +55,18 @@ function elapsed(time: number): string | null {
   return t('notes.days', { count: Math.round(minutes / (24 * 60)) });
 }
 
-/** The ungrouped list's mark of a note's course: its color, gray for General; named on hover. */
+/** The ungrouped list's mark of a note's course: its color, gray for General; named by `CourseName` on hover. */
 function CourseDot({ course }: { course?: Course }) {
   return (
-    <span className="note-row__dot" title={course?.name ?? t('notes.general')}>
+    <span className="note-row__dot" aria-hidden="true">
       <Dot size="sm" color={course?.color} />
     </span>
   );
+}
+
+/** The ungrouped list's course name, in muted text after the title; shown while the row is hovered or focused (read by screen readers always). */
+function CourseName({ course }: { course?: Course }) {
+  return <span className="note-row__course">{course?.name ?? t('notes.general')}</span>;
 }
 
 function edited(time: number): string {
@@ -177,6 +182,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                   <span className="note-row__name">
                     {grouping === 'none' && <CourseDot course={courseById.get(n.courseId)} />}
                     <span className="note-row__title truncate">{noteLabel(n)}</span>
+                    {grouping === 'none' && <CourseName course={courseById.get(n.courseId)} />}
                   </span>
                   <span className="note-row__meta">
                     {n.relevant && (

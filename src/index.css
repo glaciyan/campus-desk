@@ -5014,6 +5014,44 @@ button {
   align-self: center;
 }
 
+/* The ungrouped list's course name: muted, after the title, while the row is
+   hovered or focused. Visually hidden otherwise, so screen readers still read it
+   and it takes no room from the title. */
+.note-row__course {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.note-row:is(:hover, :focus-visible) .note-row__course {
+  position: static;
+  flex: 0 1 auto;
+  width: auto;
+  height: auto;
+  max-width: 50%;
+  clip-path: none;
+  text-overflow: ellipsis;
+  font-size: var(--fs-12);
+  font-weight: 400;
+  color: var(--faint);
+  animation: note-row-course-in 0.12s ease both;
+}
+
+@keyframes note-row-course-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-row__course {
+    animation: none !important;
+  }
+}
+
 .note-row--untitled .note-row__title {
   color: var(--muted);
 }

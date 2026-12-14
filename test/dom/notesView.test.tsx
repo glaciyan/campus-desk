@@ -1,0 +1,60 @@
+/**
+ * The notes list: in the ungrouped view each row names its note's course in a
+ * muted label that the stylesheet shows on hover (jsdom has no :hover, so this
+ * checks the label is there, and only in that view).
+ */
+import { render, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import NotesView from '../../src/components/notes/NotesView';
+import { t } from '../../src/i18n';
+import type { Course, Note } from '../../src/types';
+
+const courses: Course[] = [{ id: 'c1', name: 'Linear Algebra', color: '#3b82f6' }];
+const note = (id: string, courseId: string, title: string, at: number): Note => ({
+  id,
+  semesterId: 's1',
+  courseId,
+  title,
+  body: '',
+  createdAt: at,
+  updatedAt: at,
+});
+const notes = [note('n1', 'c1', 'Eigenvalues', 2), note('n2', '', 'Exam dates', 1)];
+
+function view(grouping: string) {
+  localStorage.setItem('study-kanban.notesGrouping', grouping);
+  const noop = vi.fn();
+  return render(
+    <NotesView
+      notes={notes}
+      courses={courses}
+      open={null}
+      onOpen={noop}
+      onNew={noop}
+      onChange={noop}
+      onTrash={noop}
+      onRestore={noop}
+      onRelevant={noop}
+      onDelete={noop}
+    />,
+  );
+}
+
+afterEach(() => localStorage.clear());
+
+describe('notes list course label', () => {
+  it('names each note’s course in the ungrouped list, General for none', () => {
+    const { container } = view('none');
+    const rows = [...container.querySelectorAll<HTMLElement>('.note-row')];
+    expect(rows.map((r) => within(r).getByText(/./, { selector: '.note-row__title' }).textContent)).toEqual(['Eigenvalues', 'Exam dates']);
+    expect(rows.map((r) => r.querySelector('.note-row__course')?.textContent)).toEqual(['Linear Algebra', t('notes.general')]);
+    // The label follows the title, so the row's accessible name reads "title course".
+    expect(rows[0].querySelector('.note-row__title')?.nextElementSibling?.className).toBe('note-row__course');
+  });
+
+  it('leaves the label out when the list is grouped by course', () => {
+    const { container } = view('course');
+    expect(container.querySelectorAll('.note-row')).toHaveLength(2);
+    expect(container.querySelector('.note-row__course')).toBeNull();
+  });
+});
