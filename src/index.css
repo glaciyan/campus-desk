@@ -4926,6 +4926,20 @@ button {
   min-width: 0;
 }
 
+.notes__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Collapse / expand all: muted like the selects, as tall as the + beside it. */
+.notes__fold-all {
+  padding: 8px;
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
 .notes__order .select {
   min-width: 0;
 }

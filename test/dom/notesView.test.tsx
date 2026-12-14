@@ -82,8 +82,21 @@ describe('collapsing course groups', () => {
     expect(screen.getByText('Eigenvalues').closest('[inert]')).toBeNull();
   });
 
+  it('collapses every group, then expands them all again', () => {
+    view('course');
+    const headers = () => screen.getAllByRole('button', { name: /Linear Algebra|General/ }).filter((b) => b.hasAttribute('aria-expanded'));
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
+    expect(headers().map((h) => h.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+    expect(JSON.parse(localStorage.getItem('study-kanban.notesCollapsed') ?? '[]')).toEqual(['c1', 'general']);
+
+    // Once all are shut the button expands them.
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    expect(headers().map((h) => h.getAttribute('aria-expanded'))).toEqual(['true', 'true']);
+  });
+
   it('has no headers to fold in the ungrouped list', () => {
     view('none');
     expect(screen.queryAllByRole('button', { expanded: true })).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Collapse all' })).toBeNull();
   });
 });

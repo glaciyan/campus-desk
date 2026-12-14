@@ -13,6 +13,8 @@ export type IconName =
   | 'chevron-down'
   | 'chevrons-left'
   | 'chevrons-right'
+  | 'chevrons-down-up'
+  | 'chevrons-up-down'
   | 'calendar'
   | 'kanban'
   | 'calendar-view'
@@ -98,6 +100,8 @@ const PATHS: Record<IconName, ReactNode> = {
   'chevron-down': <path d="m6 9 6 6 6-6" />,
   'chevrons-left': <path d="m11 17-5-5 5-5m7 10-5-5 5-5" />,
   'chevrons-right': <path d="m6 17 5-5-5-5m7 10 5-5-5-5" />,
+  'chevrons-down-up': <path d="m7 20 5-5 5 5M7 4l5 5 5-5" />,
+  'chevrons-up-down': <path d="m7 15 5 5 5-5M7 9l5-5 5 5" />,
   trash: (
     <>
       <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />

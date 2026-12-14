@@ -103,14 +103,15 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
     const stored = storageGetJson<unknown>(COLLAPSED_KEY);
     return new Set(Array.isArray(stored) ? stored.filter((k): k is string => typeof k === 'string') : []);
   });
-  const toggleGroup = (key: string) => {
+  const saveCollapsed = (change: (next: Set<string>) => void) => {
     setCollapsed((prev) => {
       const next = new Set(prev);
-      if (!next.delete(key)) next.add(key);
+      change(next);
       storageSetJson(COLLAPSED_KEY, [...next]);
       return next;
     });
   };
+  const toggleGroup = (key: string) => saveCollapsed((next) => next.delete(key) || next.add(key));
   const [find, setFind] = useState<NoteFind | null>(null);
   const editor = useRef<NoteEditorHandle>(null);
 
@@ -128,6 +129,10 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
     const time = (n: Note) => (sort === 'created' ? n.createdAt : n.id === heldId && heldAt !== undefined ? heldAt : n.updatedAt);
     return groupNotes(notes, courses, grouping, time);
   }, [notes, courses, sort, grouping, heldId, heldAt, lang]);
+  // Collapse all, or expand all once every group shown is shut (keys of groups not shown stay as they are).
+  const groupKeys = groups.filter((g) => g.label !== undefined).map((g) => g.key);
+  const allShut = groupKeys.length > 0 && groupKeys.every((k) => collapsed.has(k));
+  const toggleAll = () => saveCollapsed((next) => groupKeys.forEach((k) => (allShut ? next.delete(k) : next.add(k))));
   const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const trash = useMemo(() => notes.filter((n) => n.trashedAt).sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0)), [notes]);
   const note = open && notes.find((n) => n.id === open.id && !n.trashedAt);
@@ -173,7 +178,17 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
               ]}
             />
           </div>
-          <IconButton icon="plus" label={t('notes.new')} look="box" onClick={onNew} />
+          <div className="notes__actions">
+            {groupKeys.length > 0 && (
+              <IconButton
+                icon={allShut ? 'chevrons-up-down' : 'chevrons-down-up'}
+                label={allShut ? t('notes.expandAll') : t('notes.collapseAll')}
+                className="notes__fold-all"
+                onClick={toggleAll}
+              />
+            )}
+            <IconButton icon="plus" label={t('notes.new')} look="box" onClick={onNew} />
+          </div>
         </div>
 
         <div className="notes__groups">
