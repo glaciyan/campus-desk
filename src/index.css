@@ -5020,19 +5020,43 @@ button {
 /* Grouping and sort: they shrink (labels truncate) before the New note button does. */
 .notes__order {
   display: flex;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
+}
+
+.notes__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Collapse / expand all: muted like the selects, as tall as the + beside it. */
+.notes__fold-all {
+  padding: 8px 5px;
+  border-radius: var(--radius);
+  color: var(--muted);
 }
 
 .notes__order .select {
   min-width: 0;
 }
 
+/* Tight, and truncating rather than running under the buttons when the
+   labels don't fit beside them (Recent course + Last edited, German). */
 .notes__head .select__trigger {
   min-width: 0;
+  max-width: 100%;
+  padding-inline: 6px;
   border-color: transparent;
   background: none;
   color: var(--muted);
+}
+
+/* No chevron here: the hover background marks them as menus, and the room
+   goes to the labels beside the collapse-all and + buttons. */
+.notes__head .select__trigger > svg {
+  display: none;
 }
 
 .notes__head .select__trigger:hover {
@@ -5048,6 +5072,53 @@ button {
 
 .notes__group + .notes__group {
   margin-top: 22px;
+}
+
+/* A course group's header in the grouped views: folds the group shut, like the Trash. */
+/* Doubled class: wins over .notes__group-label, which comes later. */
+.notes__group-label.notes__group-toggle {
+  width: 100%;
+  /* Even padding, so the hover background centers the text; the label's extra
+     bottom padding becomes a margin before the rows. */
+  padding: 8px 10px;
+  margin-bottom: 2px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.notes__group-toggle:hover {
+  background: var(--hover);
+  color: var(--muted);
+}
+
+.notes__group-toggle svg {
+  flex: none;
+  transform: rotate(90deg);
+}
+
+.notes__group--shut .notes__group-toggle svg {
+  transform: none;
+}
+
+/* Opens and shuts at once, no animation. */
+.notes__group--shut .notes__group-body {
+  display: none;
+}
+
+/* A group opened or shut by hand doesn't replay its rows' entrance (showing
+   them again would restart it): they just appear. */
+.notes__group--toggled .note-row {
+  animation: none;
+}
+
+/* After a shut group, the next header follows closely: the shut one is just a header. */
+.notes__group--shut + .notes__group {
+  margin-top: 4px;
 }
 
 .note-row + .note-row {
@@ -5110,6 +5181,44 @@ button {
   display: flex;
   flex: none;
   align-self: center;
+}
+
+/* The ungrouped list's course name: muted, after the title, while the row is
+   hovered or focused. Visually hidden otherwise, so screen readers still read it
+   and it takes no room from the title. */
+.note-row__course {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.note-row:is(:hover, :focus-visible) .note-row__course {
+  position: static;
+  flex: 0 1 auto;
+  width: auto;
+  height: auto;
+  max-width: 50%;
+  clip-path: none;
+  text-overflow: ellipsis;
+  font-size: var(--fs-12);
+  font-weight: 400;
+  color: var(--faint);
+  animation: note-row-course-in 0.12s ease both;
+}
+
+@keyframes note-row-course-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-row__course {
+    animation: none !important;
+  }
 }
 
 .note-row--untitled .note-row__title {

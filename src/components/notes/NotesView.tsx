@@ -3,7 +3,7 @@ import { t, useLang } from '../../i18n';
 import { isUntitled, noteDay, noteLabel, untitledLabel } from '../../lib/notes';
 import { requestFlush } from '../../lib/saveBeat';
 import { cx } from '../../lib/cx';
-import { storageGet, storageSet } from '../../lib/storage';
+import { storageGet, storageGetJson, storageSet, storageSetJson } from '../../lib/storage';
 import type { Course, Note, NotePatch } from '../../types';
 import Dot from '../Dot';
 import HoldButton from '../HoldButton';
@@ -24,6 +24,8 @@ type Group = { key: string; label?: string; color?: string; notes: Note[] };
 
 const SORT_KEY = 'study-kanban.notesSort';
 const GROUPING_KEY = 'study-kanban.notesGrouping';
+/** Keys of the course groups (course ids, 'general') folded shut in the grouped views. */
+const COLLAPSED_KEY = 'study-kanban.notesCollapsed';
 const MINUTE = 60_000;
 
 /** The stored value if it is one of `values`, else the first. */
@@ -55,13 +57,18 @@ function elapsed(time: number): string | null {
   return t('notes.days', { count: Math.round(minutes / (24 * 60)) });
 }
 
-/** The ungrouped list's mark of a note's course: its color, gray for General; named on hover. */
+/** The ungrouped list's mark of a note's course: its color, gray for General; named by `CourseName` on hover. */
 function CourseDot({ course }: { course?: Course }) {
   return (
-    <span className="note-row__dot" title={course?.name ?? t('notes.general')}>
+    <span className="note-row__dot" aria-hidden="true">
       <Dot size="sm" color={course?.color} />
     </span>
   );
+}
+
+/** The ungrouped list's course name, in muted text after the title; shown while the row is hovered or focused (read by screen readers always). */
+function CourseName({ course }: { course?: Course }) {
+  return <span className="note-row__course">{course?.name ?? t('notes.general')}</span>;
 }
 
 function edited(time: number): string {
@@ -92,6 +99,25 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
   const [sort, setSort] = useState<Sort>(() => readChoice(SORT_KEY, ['created', 'edited']));
   const [grouping, setGrouping] = useState<Grouping>(() => readChoice(GROUPING_KEY, ['course', 'recent', 'none']));
   const [trashOpen, setTrashOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => {
+    const stored = storageGetJson<unknown>(COLLAPSED_KEY);
+    return new Set(Array.isArray(stored) ? stored.filter((k): k is string => typeof k === 'string') : []);
+  });
+  const saveCollapsed = (change: (next: Set<string>) => void) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      change(next);
+      storageSetJson(COLLAPSED_KEY, [...next]);
+      return next;
+    });
+  };
+  // Groups opened or shut by hand this visit: their rows just appear, without the entrance animation.
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  const markToggled = (keys: string[]) => setToggled((prev) => new Set([...prev, ...keys]));
+  const toggleGroup = (key: string) => {
+    markToggled([key]);
+    saveCollapsed((next) => next.delete(key) || next.add(key));
+  };
   const [find, setFind] = useState<NoteFind | null>(null);
   const editor = useRef<NoteEditorHandle>(null);
 
@@ -109,6 +135,13 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
     const time = (n: Note) => (sort === 'created' ? n.createdAt : n.id === heldId && heldAt !== undefined ? heldAt : n.updatedAt);
     return groupNotes(notes, courses, grouping, time);
   }, [notes, courses, sort, grouping, heldId, heldAt, lang]);
+  // Collapse all, or expand all once every group shown is shut (keys of groups not shown stay as they are).
+  const groupKeys = groups.filter((g) => g.label !== undefined).map((g) => g.key);
+  const allShut = groupKeys.length > 0 && groupKeys.every((k) => collapsed.has(k));
+  const toggleAll = () => {
+    markToggled(groupKeys);
+    saveCollapsed((next) => groupKeys.forEach((k) => (allShut ? next.delete(k) : next.add(k))));
+  };
   const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const trash = useMemo(() => notes.filter((n) => n.trashedAt).sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0)), [notes]);
   const note = open && notes.find((n) => n.id === open.id && !n.trashedAt);
@@ -154,42 +187,68 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
               ]}
             />
           </div>
-          <IconButton icon="plus" label={t('notes.new')} look="box" onClick={onNew} />
+          <div className="notes__actions">
+            {groupKeys.length > 0 && (
+              <IconButton
+                icon={allShut ? 'chevrons-up-down' : 'chevrons-down-up'}
+                label={allShut ? t('notes.expandAll') : t('notes.collapseAll')}
+                className="notes__fold-all"
+                onClick={toggleAll}
+              />
+            )}
+            <IconButton icon="plus" label={t('notes.new')} look="box" onClick={onNew} />
+          </div>
         </div>
 
         <div className="notes__groups">
-          {groups.map((g) => (
-            <section key={g.key} className="notes__group">
-              {g.label !== undefined && (
-                <p className="notes__group-label">
-                  {g.color && <Dot color={g.color} />}
-                  <span className="truncate">{g.label}</span>
-                </p>
-              )}
-              {g.notes.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  aria-current={n === note || undefined}
-                  className={cx('note-row', n === note && 'note-row--active', isUntitled(n) && 'note-row--untitled')}
-                  onClick={() => onOpen(n.id)}
-                >
-                  <span className="note-row__name">
-                    {grouping === 'none' && <CourseDot course={courseById.get(n.courseId)} />}
-                    <span className="note-row__title truncate">{noteLabel(n)}</span>
-                  </span>
-                  <span className="note-row__meta">
-                    {n.relevant && (
-                      <span className="note-row__relevant" role="img" aria-label={t('notes.relevant')} title={t('notes.relevant')}>
-                        !
-                      </span>
-                    )}
-                    {elapsed(sort === 'created' ? n.createdAt : n.updatedAt) ?? t('notes.now')}
-                  </span>
-                </button>
-              ))}
-            </section>
-          ))}
+          {groups.map((g) => {
+            const shut = g.label !== undefined && collapsed.has(g.key);
+            const rows = g.notes.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                aria-current={n === note || undefined}
+                className={cx('note-row', n === note && 'note-row--active', isUntitled(n) && 'note-row--untitled')}
+                onClick={() => onOpen(n.id)}
+              >
+                <span className="note-row__name">
+                  {grouping === 'none' && <CourseDot course={courseById.get(n.courseId)} />}
+                  <span className="note-row__title truncate">{noteLabel(n)}</span>
+                  {grouping === 'none' && <CourseName course={courseById.get(n.courseId)} />}
+                </span>
+                <span className="note-row__meta">
+                  {n.relevant && (
+                    <span className="note-row__relevant" role="img" aria-label={t('notes.relevant')} title={t('notes.relevant')}>
+                      !
+                    </span>
+                  )}
+                  {elapsed(sort === 'created' ? n.createdAt : n.updatedAt) ?? t('notes.now')}
+                </span>
+              </button>
+            ));
+            return (
+              <section key={g.key} className={cx('notes__group', shut && 'notes__group--shut', toggled.has(g.key) && 'notes__group--toggled')}>
+                {g.label === undefined ? (
+                  rows
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="notes__group-label notes__group-toggle"
+                      aria-expanded={!shut}
+                      onClick={() => toggleGroup(g.key)}
+                    >
+                      <Icon name="chevron-right" size={12} />
+                      {g.color && <Dot color={g.color} />}
+                      <span className="truncate">{g.label}</span>
+                      {shut && <span className="notes__count">{g.notes.length}</span>}
+                    </button>
+                    <div className="notes__group-body">{rows}</div>
+                  </>
+                )}
+              </section>
+            );
+          })}
 
           {trash.length > 0 && (
             <section className={cx('notes__group notes__trash', trashOpen && 'notes__trash--open')}>
