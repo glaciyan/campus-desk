@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from 'react';
 import { flushSync } from 'react-dom';
 import type { AppData, Course, CoursePatch, NewLink, Note, NotePatch, Status, Task, View } from '../types';
 import * as ops from '../lib/dataOps';
@@ -7,6 +7,9 @@ import { setMensaChoice } from '../lib/mensa';
 import Board from './Board';
 import type { ColumnAction } from './Column';
 import Sidebar from './Sidebar';
+import SidebarHandle from './SidebarHandle';
+import { loadSidebarPrefs, NARROW_QUERY, saveSidebarPrefs, useMediaQuery } from '../lib/sidebarPrefs';
+import { dialogOpen } from '../lib/layers';
 import TopBar from './TopBar';
 // Panes that are not on screen at boot load on demand, keeping the initial
 // bundle free of the board-adjacent UI. The lazy chunks load once, then every
@@ -157,7 +160,28 @@ export default function Workspace({
     notifyUndo({ ...notice, undo: () => update(undo ?? ((d) => applyUndo(d, data, after))) });
   };
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Sidebar: a device preference (lib/sidebarPrefs). The width lives on `.app` as `--sidebar-w`,
+  // set by SidebarHandle without a render; only collapsing goes through React.
+  const appRef = useRef<HTMLDivElement>(null);
+  const [initialSidebarWidth] = useState(() => loadSidebarPrefs().width);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => loadSidebarPrefs().collapsed);
+  useEffect(() => saveSidebarPrefs({ collapsed: sidebarCollapsed }), [sidebarCollapsed]);
+  // Narrow screens always get the icon rail, with nothing to drag or toggle.
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const sidebarRail = sidebarCollapsed || narrow;
+  const toggleSidebar = () => setSidebarCollapsed((c) => !c);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'b' && e.key !== 'B') return;
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      // The note editor takes Mod-B for bold (and prevents the default); dialogs keep their keys.
+      if (e.defaultPrevented || e.isComposing || dialogOpen() || matchMedia(NARROW_QUERY).matches) return;
+      e.preventDefault();
+      setSidebarCollapsed((c) => !c);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const [view, showView] = useState<View>('kanban');
   const [openedNote, setOpenedNote] = useState<OpenNote | null>(null);
   const [mensaDate, setMensaDate] = useState<string | null>(null);
@@ -302,6 +326,7 @@ export default function Workspace({
     openNote,
     toggleTheme: onToggleTheme,
     setPalette,
+    toggleSidebar,
     openGuide: () => setGuideOpen(true),
     lock,
     openMensa: (date, mensa) => {
@@ -507,10 +532,14 @@ export default function Workspace({
 
   return (
     <JobAppContext.Provider value={jobApp}>
-      <div className={`app${sidebarCollapsed ? ' app--collapsed' : ''}`}>
+      <div
+        ref={appRef}
+        className={`app${sidebarRail ? ' app--collapsed' : ''}`}
+        style={{ '--sidebar-w': `${initialSidebarWidth}px` } as CSSProperties}
+      >
         <Sidebar
-          collapsed={sidebarCollapsed}
-          onToggleCollapsed={() => setSidebarCollapsed((c) => !c)}
+          collapsed={sidebarRail}
+          onToggleCollapsed={narrow ? undefined : toggleSidebar}
           view={view}
           onViewChange={setView}
           tasks={semesterTasks}
@@ -521,6 +550,7 @@ export default function Workspace({
           onOpenSecurity={() => setSecurityOpen(true)}
           onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
         />
+        {!narrow && <SidebarHandle appRef={appRef} collapsed={sidebarCollapsed} onCollapsedChange={setSidebarCollapsed} />}
         <div className="app__body">
           <TopBar
             viewLabel={VIEW_LABELS[view]()}
@@ -534,7 +564,7 @@ export default function Workspace({
                 notes={searchNotes}
                 courseById={courseById}
                 actions={searchActions}
-                app={{ view, theme }}
+                app={{ view, theme, sidebarCollapsed: sidebarRail, sidebarToggles: !narrow }}
                 onOpenSettings={() => setSettingsOpen(true)}
               />
             }

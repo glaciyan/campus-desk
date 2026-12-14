@@ -150,6 +150,9 @@ export default defineMessages(
     'app.light': 'Switch to light theme',
     'app.warm': 'Switch to warm colors',
     'app.cool': 'Switch to cool colors',
+    'app.layout': 'Layout',
+    'app.sidebarHide': 'Collapse the sidebar',
+    'app.sidebarShow': 'Expand the sidebar',
     'app.lock': 'Lock',
     'app.lockSub': 'Clear the vault key from this device',
 
@@ -298,6 +301,9 @@ export default defineMessages(
     'app.light': 'Zum hellen Design wechseln',
     'app.warm': 'Zu warmen Farben wechseln',
     'app.cool': 'Zu kühlen Farben wechseln',
+    'app.layout': 'Layout',
+    'app.sidebarHide': 'Seitenleiste einklappen',
+    'app.sidebarShow': 'Seitenleiste ausklappen',
     'app.lock': 'Sperren',
     'app.lockSub': 'Entfernt den Tresorschlüssel von diesem Gerät',
 

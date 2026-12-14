@@ -73,8 +73,11 @@ accounts are device profiles and nothing is sent anywhere.
 **Around the board**
 
 - Sidebar with the Agenda (overdue, due today and Doing Today tasks) and
-  today's Mensa menu; light/dark theme, each in cool (blue) or warm (clay)
-  colors.
+  today's Mensa menu. Drag its right edge to resize it (200–360 px) or, past
+  the minimum, to collapse it to an icon rail with an Agenda count; open the
+  rail with a click anywhere on it, Ctrl/Cmd+B or `sidebar`. Width and
+  state are remembered per device.
+- Light/dark theme, each in cool (blue) or warm (clay) colors.
 - Search bar (`/` or Ctrl/Cmd+K) that finds links, courses, tasks and Mensa
   dishes and runs every action; see [Search bar](#search-bar).
 - Calendar view (tasks by deadline) and Mensa view (HTWG or Giessberg menu,
@@ -144,7 +147,7 @@ sheet, and open the full **Search guide** from there.
 | `timer 25` / `timer 1h30 ⇥ label`      | countdown in the island that grows out of the bar; click it for pause / stop |
 | `focus` / `pomodoro` + task ⇥ work ⇥ pause | pomodoro on a task, cycling work and pause (25 and 5 min default); mark it done from the island |
 | `@course`                              | pins a course: results and new tasks and notes are limited to it        |
-| `calendar`, `dark`, `warm`, `lock`, … | app commands (German: `kalender`, `dunkel`, `kühl`, `sperren`, …) |
+| `calendar`, `dark`, `warm`, `sidebar`, `lock`, … | app commands (German: `kalender`, `dunkel`, `kühl`, `seitenleiste`, `sperren`, …) |
 | `2*(3+4)`, `days until 24 dec`         | quick answers, shown as a gray tag after the text             |
 | `overdue`, `today`, `this week`, `done` | task counts, with the matching tasks listed                  |
 

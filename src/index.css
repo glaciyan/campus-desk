@@ -395,7 +395,8 @@ button {
 /* ---------- sidebar ---------- */
 
 .sidebar {
-  width: 236px;
+  /* --sidebar-w: the dragged width, set on .app by SidebarHandle (lib/sidebarPrefs.ts). */
+  width: var(--sidebar-w, 236px);
   flex: none;
   background: var(--sidebar-bg);
   border-right: 1px solid var(--sidebar-border);
@@ -405,12 +406,127 @@ button {
   transition: width 0.18s ease, background-color 0.2s ease;
 }
 
+/* While the edge follows the pointer: no width transition, no text selection. */
+.app--resizing .sidebar {
+  transition: none;
+}
+
+.app--resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* The draggable right edge, over the sidebar's border. Zero width in the layout. */
+.sidebar-handle {
+  position: relative;
+  flex: none;
+  width: 0;
+  z-index: 5;
+  outline: none;
+}
+
+.sidebar-handle::before {
+  content: '';
+  position: absolute;
+  inset: 0 -4px 0 -5px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+/* The highlight: a line over the border, accent while hovered, dragged or focused. */
+.sidebar-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  pointer-events: none;
+  transition: background 0.12s ease 0.1s;
+}
+
+.sidebar-handle:hover::after,
+.sidebar-handle:focus-visible::after,
+.app--resizing .sidebar-handle::after {
+  background: var(--accent);
+}
+
+/* Touch: no edge to drag; a tap on the rail still opens it. */
+@media (hover: none) {
+  .sidebar-handle {
+    display: none;
+  }
+}
+
+/* ---------- the collapsed icon rail ---------- */
+
 .app--collapsed .sidebar {
   width: 52px;
 }
 
 .app--collapsed .sidebar__label {
   display: none;
+}
+
+/* Anywhere on the rail's empty part opens it. */
+.sidebar--openable {
+  cursor: e-resize;
+}
+
+.sidebar--openable button {
+  cursor: pointer;
+}
+
+.app--collapsed .sidebar__head {
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 10px;
+}
+
+.app--collapsed .sidebar__section,
+.app--collapsed .sidebar__foot {
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+}
+
+.app--collapsed .sidebar__foot {
+  display: flex;
+  flex-direction: column;
+}
+
+.app--collapsed .nav-item {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+/* The Agenda as a count badge on its icon. */
+.today__rail {
+  position: relative;
+}
+
+.today__badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-solid);
+  color: var(--on-accent);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.today__badge[data-deadline='overdue'] {
+  background: var(--red-solid);
 }
 
 .sidebar__label {
@@ -1222,14 +1338,7 @@ button {
 /* ---------- responsive ---------- */
 
 @media (max-width: 900px) {
-  .sidebar {
-    width: 52px;
-  }
-
-  .sidebar__label {
-    display: none;
-  }
-
+  /* The rail is forced here (Workspace adds .app--collapsed and drops the handle). */
   .board {
     padding: 14px 12px 24px;
   }
