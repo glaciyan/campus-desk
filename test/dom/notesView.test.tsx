@@ -67,9 +67,11 @@ describe('collapsing course groups', () => {
 
     fireEvent.click(header);
     expect(header.getAttribute('aria-expanded')).toBe('false');
-    // The rows stay in the DOM for the animation but can't be reached.
-    expect(screen.getByText('Eigenvalues').closest('[inert]')).not.toBeNull();
-    expect(screen.getByText('Exam dates').closest('[inert]')).toBeNull();
+    // Hidden by the stylesheet (display: none) at once, no animation.
+    expect(screen.getByText('Eigenvalues').closest('.notes__group--shut')).not.toBeNull();
+    expect(screen.getByText('Exam dates').closest('.notes__group--shut')).toBeNull();
+    // A group toggled by hand doesn't replay its rows' entrance.
+    expect(header.closest('.notes__group--toggled')).not.toBeNull();
     // A shut group shows how many notes it holds.
     expect(header.querySelector('.notes__count')?.textContent).toBe('1');
 
@@ -79,7 +81,7 @@ describe('collapsing course groups', () => {
     expect(again.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(again);
     expect(again.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('Eigenvalues').closest('[inert]')).toBeNull();
+    expect(screen.getByText('Eigenvalues').closest('.notes__group--shut')).toBeNull();
   });
 
   it('collapses every group, then expands them all again', () => {

@@ -5001,32 +5001,20 @@ button {
 .notes__group-toggle svg {
   flex: none;
   transform: rotate(90deg);
-  transition: transform 0.2s var(--note-ease);
 }
 
 .notes__group--shut .notes__group-toggle svg {
   transform: none;
 }
 
-.notes__group-body {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows 0.25s var(--note-ease), opacity 0.2s ease;
-}
-
+/* Opens and shuts at once, no animation. */
 .notes__group--shut .notes__group-body {
-  grid-template-rows: 0fr;
-  opacity: 0;
+  display: none;
 }
 
-.notes__group-body > div {
-  overflow: hidden;
-}
-
-/* Rows of a shut group don't play their entrance while hidden: Chromium then
-   left their titles unpainted once the group opened (seen opening one group
-   right after another). Opening the group plays it instead. */
-.notes__group--shut .note-row {
+/* A group opened or shut by hand doesn't replay its rows' entrance (showing
+   them again would restart it): they just appear. */
+.notes__group--toggled .note-row {
   animation: none;
 }
 

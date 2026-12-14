@@ -111,7 +111,13 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
       return next;
     });
   };
-  const toggleGroup = (key: string) => saveCollapsed((next) => next.delete(key) || next.add(key));
+  // Groups opened or shut by hand this visit: their rows just appear, without the entrance animation.
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  const markToggled = (keys: string[]) => setToggled((prev) => new Set([...prev, ...keys]));
+  const toggleGroup = (key: string) => {
+    markToggled([key]);
+    saveCollapsed((next) => next.delete(key) || next.add(key));
+  };
   const [find, setFind] = useState<NoteFind | null>(null);
   const editor = useRef<NoteEditorHandle>(null);
 
@@ -132,7 +138,10 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
   // Collapse all, or expand all once every group shown is shut (keys of groups not shown stay as they are).
   const groupKeys = groups.filter((g) => g.label !== undefined).map((g) => g.key);
   const allShut = groupKeys.length > 0 && groupKeys.every((k) => collapsed.has(k));
-  const toggleAll = () => saveCollapsed((next) => groupKeys.forEach((k) => (allShut ? next.delete(k) : next.add(k))));
+  const toggleAll = () => {
+    markToggled(groupKeys);
+    saveCollapsed((next) => groupKeys.forEach((k) => (allShut ? next.delete(k) : next.add(k))));
+  };
   const courseById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
   const trash = useMemo(() => notes.filter((n) => n.trashedAt).sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0)), [notes]);
   const note = open && notes.find((n) => n.id === open.id && !n.trashedAt);
@@ -218,7 +227,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
               </button>
             ));
             return (
-              <section key={g.key} className={cx('notes__group', shut && 'notes__group--shut')}>
+              <section key={g.key} className={cx('notes__group', shut && 'notes__group--shut', toggled.has(g.key) && 'notes__group--toggled')}>
                 {g.label === undefined ? (
                   rows
                 ) : (
@@ -234,9 +243,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                       <span className="truncate">{g.label}</span>
                       {shut && <span className="notes__count">{g.notes.length}</span>}
                     </button>
-                    <div className="notes__group-body" inert={shut}>
-                      <div>{rows}</div>
-                    </div>
+                    <div className="notes__group-body">{rows}</div>
                   </>
                 )}
               </section>
