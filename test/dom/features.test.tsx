@@ -7,7 +7,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import confetti from 'canvas-confetti';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorView } from '../../src/components/notes/liveMarkdown';
-import { card, column, createAccount, idsIn, loadApp, renderApp, stateKey, titlesIn, waitForSave, type User } from './harness';
+import { card, column, createAccount, idsIn, loadApp, renderApp, stateKey, titlesIn, waitForSave, waitForStored, type User } from './harness';
 import { dragCard, installBoardLayout, removeBoardLayout } from './layout';
 
 // Confetti draws on a canvas jsdom does not have; dropping into Done should still fire it.
@@ -28,9 +28,12 @@ async function signedIn(username: string) {
   return view;
 }
 
-/** Saves, unmounts and renders the app again in the same tab (the vault reopens from the tab's key cache). */
-async function reload(unmount: () => void, before: string | null) {
-  await waitForSave(before);
+/**
+ * Unmounts and renders the app again in the same tab (the vault reopens from
+ * the tab's key cache), once the stored copy passes `saved`.
+ */
+async function reload(unmount: () => void, saved: Parameters<typeof waitForStored>[0]) {
+  await waitForStored(saved);
   unmount();
   const view = renderApp(App);
   await waitFor(() => expect(document.querySelector('section.column, .notes')).toBeTruthy(), { timeout: 5000 });
@@ -42,7 +45,6 @@ const searchBar = () => screen.getByRole('combobox', { name: 'Search' });
 describe('creating cards', () => {
   it('creates a task from the search bar', async () => {
     const { user, unmount } = await signedIn('creator');
-    const before = localStorage.getItem(stateKey()!);
 
     await user.click(searchBar());
     await waitFor(() => expect(document.activeElement).toBe(searchBar()));
@@ -54,7 +56,7 @@ describe('creating cards', () => {
     await waitFor(() => expect(titlesIn('todo')).toContain('Write essay'));
     expect(titlesIn('todo')).toHaveLength(4);
 
-    await reload(unmount, before);
+    await reload(unmount, (data) => expect(data.tasks.map((t) => t.title)).toContain('Write essay'));
     expect(titlesIn('todo')).toContain('Write essay');
   });
 
@@ -94,13 +96,12 @@ describe('dragging cards', () => {
 
   it('moves a card to another column and keeps it there after a reload', async () => {
     const { unmount } = await signedIn('dragger');
-    const before = localStorage.getItem(stateKey()!);
 
     await dragCard(card('t1')!, column('in_progress'), settle);
     expect(idsIn('todo')).toEqual(['t3', 't4']);
     expect(idsIn('in_progress')).toEqual(['t2', 't1']);
 
-    await reload(unmount, before);
+    await reload(unmount, (data) => expect(data.tasks.find((t) => t.id === 't1')?.status).toBe('in_progress'));
     expect(idsIn('in_progress')).toEqual(['t2', 't1']);
   });
 
@@ -124,6 +125,7 @@ describe('dragging cards', () => {
     await drop();
     expect(document.querySelector('.card--overlay')).toBeNull();
     await waitForSave(before);
+    await waitForStored((data) => expect(data.tasks.find((t) => t.id === 't3')?.status).toBe('in_progress'));
   });
 
   it('celebrates a card dropped into Done', async () => {
@@ -164,7 +166,6 @@ describe('writing notes', () => {
 
   it('creates a note, writes Markdown and keeps it after a reload', async () => {
     const { user, unmount } = await signedIn('writer');
-    const before = localStorage.getItem(stateKey()!);
     await newNote(user, 'Lecture 3');
     expect((screen.getByRole('textbox', { name: 'Title' }) as HTMLInputElement).value).toBe('Lecture 3');
 
@@ -178,7 +179,8 @@ describe('writing notes', () => {
     // The list shows it under its title.
     expect([...document.querySelectorAll('.note-row')].map((row) => row.textContent)).toEqual([expect.stringContaining('Lecture 3')]);
 
-    const { user: again } = await reload(unmount, before);
+    const body = '# Recursion\nBase case **first**\n- [ ] exercise 2';
+    const { user: again } = await reload(unmount, (data) => expect(data.notes?.map((n) => [n.title, n.body])).toEqual([['Lecture 3', body]]));
     await again.click(screen.getByRole('button', { name: 'Notes' }));
     await again.click(await screen.findByText('Lecture 3'));
     await waitFor(() => expect(editorView()?.state.doc.toString()).toBe('# Recursion\nBase case **first**\n- [ ] exercise 2'));

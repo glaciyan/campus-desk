@@ -6,6 +6,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { expect, vi } from 'vitest';
+import { importVaultKeys, openLocal } from '../../src/lib/crypto';
+import { loadCachedKeys } from '../../src/lib/keycache';
+import { loadState } from '../../src/lib/vault';
+import type { AppData } from '../../src/types';
 
 export const PASSWORD = 'correct horse battery staple';
 
@@ -52,6 +56,30 @@ export async function createAccount(user: User, username = 'ada') {
   await waitFor(() => expect(document.querySelector('section.column[data-status="todo"]')).toBeTruthy(), {
     timeout: 10_000,
   });
+}
+
+/**
+ * What this tab has stored for the signed-in account: the encrypted local
+ * copy, opened with the tab's cached keys (what a reload would show).
+ */
+export async function storedData(): Promise<AppData | null> {
+  const cached = loadCachedKeys();
+  const state = cached && loadState(cached.userId);
+  const sealed = state?.current ?? state?.base;
+  if (!cached || !sealed) return null;
+  return openLocal<AppData>(await importVaultKeys(cached.keys), cached.userId, sealed);
+}
+
+/** Waits until the stored copy satisfies `check` (saving is debounced, notes on a slower beat). */
+export async function waitForStored(check: (data: AppData) => void) {
+  await waitFor(
+    async () => {
+      const data = await storedData();
+      expect(data, 'a stored copy').not.toBeNull();
+      check(data!);
+    },
+    { timeout: 10_000 }
+  );
 }
 
 /** Waits until the encrypted local copy has been rewritten since `before` (autosave is debounced). */

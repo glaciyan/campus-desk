@@ -5,7 +5,7 @@
  */
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { card, column, createAccount, idsIn, loadApp, PASSWORD, renderApp as render, stateKey } from './harness';
+import { card, column, createAccount, idsIn, loadApp, PASSWORD, renderApp as render, stateKey, waitForStored } from './harness';
 
 let App: Awaited<ReturnType<typeof loadApp>>;
 
@@ -56,9 +56,6 @@ describe('the app (offline-only build)', () => {
     const { user, unmount } = renderApp();
     await createAccount(user, 'grace');
     const title = card('t3')!.querySelector('.card__title')!.textContent!;
-    await waitFor(() => expect(stateKey()).toBeTruthy());
-    const before = localStorage.getItem(stateKey()!);
-
     await user.click(card('t3')!);
     const sheet = await screen.findByRole('dialog', { name: title });
     const titleField = within(sheet).getByLabelText('Title');
@@ -74,8 +71,10 @@ describe('the app (offline-only build)', () => {
     expect(idsIn('todo')).not.toContain('t3');
     expect(card('t3')!.querySelector('.card__title')!.textContent).toBe('Read chapter 6');
 
-    // The encrypted local copy is rewritten after the autosave debounce.
-    await waitFor(() => expect(localStorage.getItem(stateKey()!)).not.toBe(before), { timeout: 3000 });
+    // The encrypted local copy holds the change once the autosave debounce has passed.
+    await waitForStored((data) =>
+      expect(data.tasks.find((t) => t.id === 't3')).toMatchObject({ title: 'Read chapter 6', status: 'in_progress' })
+    );
 
     // A reload in the same tab reopens the vault from the per-tab key cache.
     unmount();
