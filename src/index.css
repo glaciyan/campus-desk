@@ -4953,8 +4953,13 @@ button {
 }
 
 /* A course group's header in the grouped views: folds the group shut, like the Trash. */
-.notes__group-toggle {
+/* Doubled class: wins over .notes__group-label, which comes later. */
+.notes__group-label.notes__group-toggle {
   width: 100%;
+  /* Even padding, so the hover background centers the text; the label's extra
+     bottom padding becomes a margin before the rows. */
+  padding: 8px 10px;
+  margin-bottom: 2px;
   border: 0;
   border-radius: var(--radius);
   background: none;
