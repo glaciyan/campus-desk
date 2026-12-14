@@ -74,7 +74,7 @@ accounts are device profiles and nothing is sent anywhere.
 
 - Sidebar with the Agenda (overdue, due today and Doing Today tasks) and
   today's Mensa menu. Drag its right edge to resize it (200–360 px) or, past
-  the minimum, to collapse it to an icon rail with an Agenda count; open the
+  the minimum, to collapse it to an icon rail; open the
   rail with a click anywhere on it, Ctrl/Cmd+B or `sidebar`. Width and
   state are remembered per device.
 - Light/dark theme, each in cool (blue) or warm (clay) colors.

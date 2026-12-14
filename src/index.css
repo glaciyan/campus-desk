@@ -512,30 +512,6 @@ button {
   padding: 0 9px;
 }
 
-/* The Agenda as a count badge on its icon. */
-.today__rail {
-  position: relative;
-}
-
-.today__badge {
-  position: absolute;
-  top: 2px;
-  right: 0;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-solid);
-  color: var(--on-accent);
-  font-size: var(--fs-11);
-  font-weight: 600;
-  line-height: 16px;
-  text-align: center;
-}
-
-.today__badge[data-deadline='overdue'] {
-  background: var(--red-solid);
-}
 
 .sidebar__label {
   min-width: 0;

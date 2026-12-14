@@ -241,9 +241,9 @@ describe('the sidebar', () => {
     drag(360, 80);
     expect(app().classList.contains('app--collapsed')).toBe(true);
     expect(prefs()).toEqual({ width: 360, collapsed: true });
-    // The rail labels its icons and shows the Agenda as a count.
+    // The rail labels its icons and leaves the Agenda out.
     expect(screen.getByRole('button', { name: 'Notes' }).getAttribute('title')).toBe('Notes');
-    expect(screen.getByRole('button', { name: /^Agenda: \d+ tasks?$/ })).toBeTruthy();
+    expect(document.querySelector('.sidebar__section--grow')!.children).toHaveLength(0);
 
     // Dragging out of the rail opens it again.
     drag(52, 250);

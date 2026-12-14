@@ -122,8 +122,9 @@ export default function Sidebar({
         </nav>
       )}
 
+      {/* The Agenda has no rail form: in the rail this is empty space, which opens the sidebar. */}
       <div className="sidebar__section sidebar__section--grow">
-        <TodayPanel tasks={tasks} courseById={courseById} onOpenTask={onOpenTask} rail={rail} onExpand={onToggleCollapsed} />
+        {!collapsed && <TodayPanel tasks={tasks} courseById={courseById} onOpenTask={onOpenTask} />}
       </div>
 
       <div className="sidebar__foot">
