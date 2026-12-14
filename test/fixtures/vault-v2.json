@@ -1,0 +1,45 @@
+{
+  "_comment": "Written once by the code of December 2026. Accounts made then must keep working: never regenerate this file.",
+  "password": "Pr0tokoll-Fixture: ÄÖÜ ✓",
+  "salt": "c3R1ZHkta2FuYmFuLXNhbHQ=",
+  "iterations": 600000,
+  "userId": "00000000-0000-4000-8000-000000000001",
+  "authKey": "cdEHyglXTdoPKWGzxWvLJu4dDwPSK4EkQ1Oy4IBANvQ=",
+  "keyBundle": {
+    "iv": "dLXrEVHjbWJGxel8",
+    "ciphertext": "sjN4q3P6mIHePWsY9qUpa1sQzJemF0MV3QF9y0lxrXA6F6zMBpnV1D/rpolK1jikRCZ8G3k045L65Ynz8qnx9GU9Zvk8jOxK8dqUtQN7p/zyEe9tmsfd199EJ6MFn1QA2T+znHXM75vot9p1oncgIJWK+IJi7BOc2Kw5hph1rTbhC5y4aGWExe3CkwgtcicPvot6f1VbOoqiKeKbYZzgj+VaFxlr7soMlgML/ECzV+X6ggPK2+nM02HRuRjfyjGC7KPLGk+DkAM03ds/83delNbkd8u+rys0E2/zg0z8ju874S28GPRUzKInm+BKhCESRHcEPuMzd6BcqNcaG0OhR/S05w=="
+  },
+  "signPublicKey": "VNPGv07MQimHy6MSjMIpGjh5QjRE1Bqh0KkQyN23P84=",
+  "payload": {
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Klausur Analysis",
+        "status": "todo"
+      }
+    ],
+    "semesters": []
+  },
+  "entries": [
+    {
+      "seq": 1,
+      "kind": "snapshot",
+      "prevHash": "genesis",
+      "iv": "5ZO+7ESXp7+xwvAr",
+      "ciphertext": "xZvkHvL4Dwqxvxwq1SuvBuPGtfDiBT0KV/z2AmjiNOBAhxQ6Ju53IhzdaNFvE3uEYCSEAAnzcbfd934000ZgL6VPetV9L9hprBMq7ZnaBEmAbY+g21hZfvt7sRpywpnAGA==",
+      "sig": "uEy72jGr2XczJYAJN9la8ByZjLPDI8o6K/pkl9LQNHHlbJBdm3IgWI7bidnSv72uZYr/Iz+q2y6XaeT5AgaIAA==",
+      "hash": "46yQYgEaqvVrdPcGfDHp398e3A4wzMjq/u3c6lKRxJg=",
+      "createdAt": 0
+    },
+    {
+      "seq": 2,
+      "kind": "delta",
+      "prevHash": "46yQYgEaqvVrdPcGfDHp398e3A4wzMjq/u3c6lKRxJg=",
+      "iv": "nTIIzcYv51yFvbTm",
+      "ciphertext": "Tg8iNCKbzR6Isydujo1E0ji9s61LHVpo/AuvUFPCkntT/Ym/g8dQkt9FZMkMxlwNf7XHKBzwNdAQxbzdxvEtt1EAHByAWxFRnrpege7qQoo7zatVfM9PaEpSP4bFhA==",
+      "sig": "M8iV3n52791d8J3NFuos7VSPxiIUFXIm0o5uRyrHNYkazozKYOxQfUpXmdwyt773ybTXhnGY8fcMBt+Z+SkSAA==",
+      "hash": "JHtWMKmqndgn18UDAUSL0WJ3m2cL0fzFnFHdsuY3OgE=",
+      "createdAt": 0
+    }
+  ]
+}

@@ -12,8 +12,22 @@ pill, pinned course, …) in code comments, docs, commits and issues.
 ## Commands
 
 pnpm only; scripts in `package.json`. Loop: edit → `pnpm typecheck` →
-`pnpm build`. No test runner: verify with throwaway `npx tsx` scripts and the
-browser.
+`pnpm test` → `pnpm build`; check UI changes in the browser too.
+
+Tests (Vitest, `vitest.config.ts`), one project per runtime:
+
+- `test/worker/`: the API in workerd (`@cloudflare/vitest-plugin`) against a
+  D1 migrated from `worker/migrations`; vault entries are signed with the real
+  `src/lib/crypto.ts`. D1 is shared by the tests of a file: use fresh
+  accounts (`signUp()`), or clear tables in `beforeEach`.
+- `test/dom/`: jsdom. `app.test.tsx` drives the whole app (offline-only
+  build); CodeMirror (`liveMarkdown`, `NoteEditor`); browser crypto.
+  `setup.ts` stubs what jsdom lacks (layout, canvas, `animate`, fonts).
+- `test/build/`: `vite build` + `wrangler deploy --dry-run` into a temp dir,
+  then checks the output (CodeMirror stays lazy, font preload, budget).
+- `test/fixtures/vault-v2.json` pins an account made by today's crypto. If a
+  test on it fails, existing accounts would break: fix the code, never
+  regenerate the fixture.
 
 Local: `cp .dev.vars.example .dev.vars`, `pnpm db:migrate:local`, then
 `pnpm dev:worker` + `pnpm dev`, and always use the Vite proxy (:5173; the
@@ -202,6 +216,9 @@ Read the guide before changing its area:
 - Mensa: the browser only calls `/api/mensa` (Cache API doesn't work on
   workers.dev, hence D1).
 - Boot runs `purgeObsoleteStorage()` (pre-accounts keys).
+- `pnpm test` prints `"node:inspector" ... is not available` from the worker
+  project: Vitest's own import, harmless. Don't add `nodejs_compat` for it
+  (production runs without it, and the tests should too).
 
 ## Agent skills
 
