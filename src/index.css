@@ -506,6 +506,11 @@ button {
   flex-direction: column;
 }
 
+/* The Agenda's section is empty in the rail: no divider above the blank space. */
+.app--collapsed .sidebar__section--grow {
+  border-top-color: transparent;
+}
+
 .app--collapsed .nav-item {
   width: 34px;
   height: 34px;
