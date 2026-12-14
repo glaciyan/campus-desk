@@ -1,0 +1,119 @@
+/**
+ * The whole app in jsdom, as an offline-only build (VITE_LOCAL_ONLY): React,
+ * react-dom, dnd-kit, the browser crypto (PBKDF2 with the real 600k
+ * iterations, AES-GCM, Ed25519) and the encrypted local storage together.
+ */
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { card, column, createAccount, idsIn, loadApp, PASSWORD, renderApp as render, stateKey, waitForStored } from './harness';
+
+let App: Awaited<ReturnType<typeof loadApp>>;
+
+beforeAll(async () => {
+  App = await loadApp();
+});
+
+const renderApp = () => render(App);
+
+describe('the app (offline-only build)', () => {
+  it('starts at account creation and only enables the button for a valid form', async () => {
+    const { user } = renderApp();
+    const submit = await screen.findByRole('button', { name: 'Create account' });
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    await user.type(screen.getByLabelText('Username'), 'ada');
+    await user.type(screen.getByLabelText('Password'), PASSWORD);
+    await user.type(screen.getByLabelText('Confirm password'), `${PASSWORD}!`);
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    await user.type(screen.getByLabelText('Confirm password'), '{Backspace}');
+    expect((submit as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('creates an account and shows the demo board in its columns', async () => {
+    const { user } = renderApp();
+    await createAccount(user);
+
+    expect(idsIn('backlog')).toEqual(['t7']);
+    expect(idsIn('todo')).toEqual(['t1', 't3', 't4']);
+    expect(idsIn('in_progress')).toEqual(['t2']);
+    expect(idsIn('done')).toContain('t5');
+    expect(within(column('todo')).getByRole('heading', { name: 'To do' })).toBeTruthy();
+    expect(within(column('in_progress')).getByRole('heading', { name: 'Doing Today' })).toBeTruthy();
+
+    // dnd-kit wires every card up as a draggable with its keyboard instructions.
+    expect(card('t1')?.closest('[aria-roledescription="sortable"]')).toBeTruthy();
+    expect(document.body.textContent).toContain('To pick up a draggable item, press the space bar.');
+
+    // A deadline two days ago reads as overdue.
+    expect(card('t1')?.dataset.deadline).toBe('overdue');
+
+    // Only ciphertext is stored: no task title in plain text.
+    await waitFor(() => expect(stateKey()).toBeTruthy());
+    const stored = JSON.stringify({ ...localStorage });
+    expect(stored).not.toContain(card('t1')!.querySelector('.card__title')!.textContent!);
+  });
+
+  it('edits a task in the Large Task and keeps the change after a reload', async () => {
+    const { user, unmount } = renderApp();
+    await createAccount(user, 'grace');
+    const title = card('t3')!.querySelector('.card__title')!.textContent!;
+    await user.click(card('t3')!);
+    const sheet = await screen.findByRole('dialog', { name: title });
+    const titleField = within(sheet).getByLabelText('Title');
+    await user.clear(titleField);
+    await user.type(titleField, 'Read chapter 6');
+
+    // Status: Doing Today, through the custom Select.
+    await user.click(within(sheet).getByRole('button', { name: 'Status' }));
+    await user.click(await screen.findByRole('button', { name: 'Doing Today' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => expect(idsIn('in_progress')).toEqual(expect.arrayContaining(['t2', 't3'])));
+    expect(idsIn('todo')).not.toContain('t3');
+    expect(card('t3')!.querySelector('.card__title')!.textContent).toBe('Read chapter 6');
+
+    // The encrypted local copy holds the change once the autosave debounce has passed.
+    await waitForStored((data) =>
+      expect(data.tasks.find((t) => t.id === 't3')).toMatchObject({ title: 'Read chapter 6', status: 'in_progress' })
+    );
+
+    // A reload in the same tab reopens the vault from the per-tab key cache.
+    unmount();
+    renderApp();
+    await waitFor(() => expect(card('t3')).toBeTruthy(), { timeout: 5000 });
+    expect(idsIn('in_progress')).toContain('t3');
+    expect(card('t3')!.querySelector('.card__title')!.textContent).toBe('Read chapter 6');
+  });
+
+  it('needs the password in a new tab, and rejects a wrong one', async () => {
+    const first = renderApp();
+    await createAccount(first.user, 'linus');
+    await waitFor(() => expect(stateKey()).toBeTruthy());
+    first.unmount();
+    sessionStorage.clear(); // a new tab: no cached keys
+
+    const { user } = renderApp();
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.queryByLabelText('Confirm password')).toBeNull();
+    expect((screen.getByLabelText('Username') as HTMLInputElement).value).toBe('linus');
+
+    await user.type(screen.getByLabelText('Password'), 'not the password');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Wrong username or password.', {}, { timeout: 10_000 })).toBeTruthy();
+
+    await user.clear(screen.getByLabelText('Password'));
+    await user.type(screen.getByLabelText('Password'), PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(idsIn('todo')).toEqual(['t1', 't3', 't4']), { timeout: 10_000 });
+  });
+
+  it('switches the whole interface to German', async () => {
+    const { user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Language' }));
+    expect(await screen.findByRole('heading', { name: 'Konto erstellen' })).toBeTruthy();
+    expect(document.documentElement.lang).toBe('de');
+    // Back to English for the other tests in this file.
+    await act(async () => {
+      (await import('../../src/i18n')).setLang('en');
+    });
+  });
+});

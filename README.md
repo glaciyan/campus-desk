@@ -45,7 +45,8 @@ accounts are device profiles and nothing is sent anywhere.
 | `pnpm db:migrate:remote` | Apply D1 migrations to production      |
 | `pnpm deploy`            | Deploy the worker                      |
 | `pnpm build`             | Production frontend build to dist/      |
-| `pnpm typecheck`         | TypeScript check (no emit)             |
+| `pnpm typecheck`         | TypeScript check of app and tests      |
+| `pnpm test`              | Worker, UI and build tests (Vitest)    |
 
 ## Features
 
@@ -309,8 +310,8 @@ pnpm deploy     # worker + dist/ static assets
 ### GitHub Actions
 
 - `.github/workflows/deploy.yml` — every push to `main` (or a manual run):
-  install, typecheck, build, apply D1 migrations to production, `wrangler
-  deploy`. One prod deploy at a time; a running one is never cancelled.
+  install, typecheck, test, build, apply D1 migrations to production,
+  `wrangler deploy`. One prod deploy at a time; a running one is never cancelled.
 - `.github/workflows/preview.yml` — every push to any other branch: the same
   checks, then a version of the separate `study-kanban-preview` Worker
   (`[env.preview]` in `wrangler.toml`, own D1 database, own secrets) uploaded

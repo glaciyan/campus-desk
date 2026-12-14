@@ -60,6 +60,8 @@ jobs:
       - if: steps.check.outputs.enabled == 'true'
         run: pnpm typecheck
       - if: steps.check.outputs.enabled == 'true'
+        run: pnpm test
+      - if: steps.check.outputs.enabled == 'true'
         run: pnpm build
 
       - name: Apply D1 migrations (preview)

@@ -12,8 +12,31 @@ pill, pinned course, …) in code comments, docs, commits and issues.
 ## Commands
 
 pnpm only; scripts in `package.json`. Loop: edit → `pnpm typecheck` →
-`pnpm build`. No test runner: verify with throwaway `npx tsx` scripts and the
-browser.
+`pnpm test` → `pnpm build`; check UI changes in the browser too.
+
+Tests (Vitest, `vitest.config.ts`), one project per runtime:
+
+- `test/worker/`: the API in workerd (`@cloudflare/vitest-plugin`) against a
+  D1 migrated from `worker/migrations`; vault entries are signed with the real
+  `src/lib/crypto.ts`. D1 is shared by the tests of a file: use fresh
+  accounts (`signUp()`), or clear tables in `beforeEach`.
+- `test/dom/`: jsdom, no browser. `app.test.tsx` and `features.test.tsx`
+  drive the whole app (offline-only build) through `harness.tsx`: sign-up,
+  creating cards from the search bar, dragging them (`layout.ts` gives the
+  board a fake layout so dnd-kit can hit-test; `dragCard()`), writing notes
+  in CodeMirror, reloads. Also `liveMarkdown`, `NoteEditor`, browser crypto.
+  `setup.ts` stubs what jsdom lacks (canvas, `animate`, fonts,
+  `ResizeObserver`, `scrollIntoView`).
+- `test/build/`: `vite build` + `wrangler deploy --dry-run` into a temp dir,
+  then checks the output (CodeMirror stays lazy, font preload, budget);
+  `wrangler d1 migrations apply` on local databases (both environments, and
+  the newest migration onto existing data).
+- `test/worker/migrations.test.ts`: every upgrade path, from an empty
+  database and from each older schema with a row in every table; rows must
+  survive. A new table needs a row in its `SEED` (the test says so).
+- `test/fixtures/vault-v2.json` pins an account made by today's crypto. If a
+  test on it fails, existing accounts would break: fix the code, never
+  regenerate the fixture.
 
 Local: `cp .dev.vars.example .dev.vars`, `pnpm db:migrate:local`, then
 `pnpm dev:worker` + `pnpm dev`, and always use the Vite proxy (:5173; the
@@ -188,7 +211,8 @@ Read the guide before changing its area:
 - New packages with install scripts go in `pnpm.onlyBuiltDependencies`. If
   the lockfile is frozen after a package.json change: `pnpm install
   --no-frozen-lockfile`.
-- Schema change: `worker/migrations/NNNN_*.sql`, migrate local and remote
+- Schema change: `worker/migrations/NNNN_*.sql` (numbered without gaps;
+  `pnpm test` checks it against older schemas), migrate local and remote
   before deploying. Live tables: `users`, `sessions`, `vault_entries` (PK
   `user_id, seq`), `rate_limits`, `mensa_feeds` (a row per canteen);
   `mensa_cache`, `vaults`, `vault_deltas` are unused.
@@ -202,6 +226,9 @@ Read the guide before changing its area:
 - Mensa: the browser only calls `/api/mensa` (Cache API doesn't work on
   workers.dev, hence D1).
 - Boot runs `purgeObsoleteStorage()` (pre-accounts keys).
+- `pnpm test` prints `"node:inspector" ... is not available` from the worker
+  project: Vitest's own import, harmless. Don't add `nodejs_compat` for it
+  (production runs without it, and the tests should too).
 
 ## Agent skills
 
