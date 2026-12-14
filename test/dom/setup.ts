@@ -30,6 +30,17 @@ if (!Element.prototype.animate) {
   };
 }
 
+// Nothing is ever resized in jsdom.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+// The search bar scrolls its highlighted result into view.
+Element.prototype.scrollIntoView ??= function () {};
+Element.prototype.scrollTo ??= function () {};
+
 if (!window.matchMedia) {
   window.matchMedia = (query: string) =>
     ({

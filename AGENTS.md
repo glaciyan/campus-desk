@@ -20,9 +20,13 @@ Tests (Vitest, `vitest.config.ts`), one project per runtime:
   D1 migrated from `worker/migrations`; vault entries are signed with the real
   `src/lib/crypto.ts`. D1 is shared by the tests of a file: use fresh
   accounts (`signUp()`), or clear tables in `beforeEach`.
-- `test/dom/`: jsdom. `app.test.tsx` drives the whole app (offline-only
-  build); CodeMirror (`liveMarkdown`, `NoteEditor`); browser crypto.
-  `setup.ts` stubs what jsdom lacks (layout, canvas, `animate`, fonts).
+- `test/dom/`: jsdom, no browser. `app.test.tsx` and `features.test.tsx`
+  drive the whole app (offline-only build) through `harness.tsx`: sign-up,
+  creating cards from the search bar, dragging them (`layout.ts` gives the
+  board a fake layout so dnd-kit can hit-test; `dragCard()`), writing notes
+  in CodeMirror, reloads. Also `liveMarkdown`, `NoteEditor`, browser crypto.
+  `setup.ts` stubs what jsdom lacks (canvas, `animate`, fonts,
+  `ResizeObserver`, `scrollIntoView`).
 - `test/build/`: `vite build` + `wrangler deploy --dry-run` into a temp dir,
   then checks the output (CodeMirror stays lazy, font preload, budget);
   `wrangler d1 migrations apply` on local databases (both environments, and

@@ -3,53 +3,17 @@
  * react-dom, dnd-kit, the browser crypto (PBKDF2 with the real 600k
  * iterations, AES-GCM, Ed25519) and the encrypted local storage together.
  */
-import { act, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { StrictMode } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { card, column, createAccount, idsIn, loadApp, PASSWORD, renderApp as render, stateKey } from './harness';
 
-const PASSWORD = 'correct horse battery staple';
-
-let App: typeof import('../../src/App').default;
+let App: Awaited<ReturnType<typeof loadApp>>;
 
 beforeAll(async () => {
-  vi.stubEnv('VITE_LOCAL_ONLY', 'true');
-  App = (await import('../../src/App')).default;
+  App = await loadApp();
 });
 
-/** Renders the app like src/main.tsx does (StrictMode runs effects twice in dev). */
-function renderApp() {
-  const user = userEvent.setup();
-  const view = render(
-    <StrictMode>
-      <App />
-    </StrictMode>
-  );
-  return { user, ...view };
-}
-
-const column = (status: string) => {
-  const el = document.querySelector<HTMLElement>(`section.column[data-status="${status}"]`);
-  if (!el) throw new Error(`no ${status} column`);
-  return el;
-};
-const idsIn = (status: string) =>
-  [...column(status).querySelectorAll<HTMLElement>('.card[data-task-id]')].map((card) => card.dataset.taskId);
-const card = (id: string) => document.querySelector<HTMLElement>(`.app__main .card[data-task-id="${id}"]`);
-
-const stateKey = () => Object.keys(localStorage).find((key) => key.startsWith('study-kanban.state.'));
-
-async function createAccount(user: ReturnType<typeof userEvent.setup>, username = 'ada') {
-  expect(await screen.findByRole('heading', { name: 'Create an account' })).toBeTruthy();
-  await user.type(screen.getByLabelText('Username'), username);
-  await user.type(screen.getByLabelText('Password'), PASSWORD);
-  await user.type(screen.getByLabelText('Confirm password'), PASSWORD);
-  await user.click(screen.getByRole('button', { name: 'Create account' }));
-  // PBKDF2 with 600k iterations takes a moment.
-  await waitFor(() => expect(document.querySelector('section.column[data-status="todo"]')).toBeTruthy(), {
-    timeout: 10_000,
-  });
-}
+const renderApp = () => render(App);
 
 describe('the app (offline-only build)', () => {
   it('starts at account creation and only enables the button for a valid form', async () => {
