@@ -5023,6 +5023,13 @@ button {
   overflow: hidden;
 }
 
+/* Rows of a shut group don't play their entrance while hidden: Chromium then
+   left their titles unpainted once the group opened (seen opening one group
+   right after another). Opening the group plays it instead. */
+.notes__group--shut .note-row {
+  animation: none;
+}
+
 /* After a shut group, the next header follows closely: the shut one is just a header. */
 .notes__group--shut + .notes__group {
   margin-top: 4px;
