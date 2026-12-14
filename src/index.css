@@ -479,17 +479,26 @@ button {
   cursor: pointer;
 }
 
+/*
+ * Rail items keep the open sidebar's left offsets (not centered), so nothing
+ * jumps while the width animates: they sit still and the edge slides to them.
+ * Offsets put them in the middle of the 52px rail.
+ */
 .app--collapsed .sidebar__head {
   flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
-  padding: 12px 0 10px;
+  padding-bottom: 10px;
+}
+
+.app--collapsed .sidebar__head .ghost-btn {
+  margin-left: 1px;
 }
 
 .app--collapsed .sidebar__section,
 .app--collapsed .sidebar__foot {
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
-  padding: 8px 0;
 }
 
 .app--collapsed .sidebar__foot {
@@ -498,10 +507,9 @@ button {
 }
 
 .app--collapsed .nav-item {
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0 9px;
 }
 
 /* The Agenda as a count badge on its icon. */
@@ -539,7 +547,7 @@ button {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 12px 10px;
+  padding: 12px 10px 12px 12px;
 }
 
 .sidebar__logo {
