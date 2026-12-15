@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { t, useLang } from '../../i18n';
 import { isUntitled, noteDay, noteLabel, untitledLabel } from '../../lib/notes';
 import { requestFlush } from '../../lib/saveBeat';
@@ -93,6 +93,36 @@ interface Props {
   onDelete: (ids: string[]) => void;
 }
 
+/**
+ * Rows and group headers glide to their new place when the list re-sorts
+ * (an edit with Last edited, or another sort or grouping), instead of jumping.
+ * Their old places are read from the page while rendering the new order, which
+ * is before React moves anything; the layout effect then slides each one from
+ * there (FLIP).
+ */
+function useReorderMotion(list: RefObject<HTMLElement | null>, order: string) {
+  const last = useRef(order);
+  const before = useRef<Map<string, DOMRect> | null>(null);
+  if (order !== last.current && list.current) {
+    last.current = order;
+    before.current = new Map([...list.current.querySelectorAll<HTMLElement>('[data-flip]')].map((el) => [el.dataset.flip!, el.getBoundingClientRect()]));
+  }
+  useLayoutEffect(() => {
+    const from = before.current;
+    before.current = null;
+    if (!from || !list.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const el of list.current.querySelectorAll<HTMLElement>('[data-flip]')) {
+      const old = from.get(el.dataset.flip!);
+      const now = el.getBoundingClientRect();
+      if (!old?.height || !now.height) continue;
+      // Moving a row in the page restarts its entrance animation: it was already shown, so it only slides.
+      el.style.animation = 'none';
+      const dy = old.top - now.top;
+      if (dy) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' });
+    }
+  }, [order]);
+}
+
 /** The active semester's notes: the grouped list, and the open note beside it. */
 export default function NotesView({ notes, courses, open, onOpen, onNew, onChange, onTrash, onRestore, onRelevant, onDelete }: Props) {
   const lang = useLang();
@@ -125,6 +155,8 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
     const time = (n: Note) => (sort === 'created' ? n.createdAt : n.updatedAt);
     return groupNotes(notes, courses, grouping, time);
   }, [notes, courses, sort, grouping, lang]);
+  const listRef = useRef<HTMLDivElement>(null);
+  useReorderMotion(listRef, groups.map((g) => `${g.key}:${g.notes.map((n) => n.id).join(',')}`).join('|'));
   // Collapse all, or expand all once every group shown is shut (keys of groups not shown stay as they are).
   const groupKeys = groups.filter((g) => g.label !== undefined).map((g) => g.key);
   const allShut = groupKeys.length > 0 && groupKeys.every((k) => collapsed.has(k));
@@ -190,13 +222,14 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
           </div>
         </div>
 
-        <div className="notes__groups">
+        <div className="notes__groups" ref={listRef}>
           {groups.map((g) => {
             const shut = g.label !== undefined && collapsed.has(g.key);
             const rows = g.notes.map((n) => (
               <button
                 key={n.id}
                 type="button"
+                data-flip={`note:${n.id}`}
                 aria-current={n === note || undefined}
                 className={cx('note-row', n === note && 'note-row--active', isUntitled(n) && 'note-row--untitled')}
                 onClick={() => onOpen(n.id)}
@@ -225,6 +258,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                     <button
                       type="button"
                       className="notes__group-label notes__group-toggle"
+                      data-flip={`group:${g.key}`}
                       aria-expanded={!shut}
                       onClick={() => toggleGroup(g.key)}
                     >
