@@ -121,20 +121,10 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
   const [find, setFind] = useState<NoteFind | null>(null);
   const editor = useRef<NoteEditorHandle>(null);
 
-  // The open note keeps the place it had when it was opened, so typing in it
-  // doesn't move its row (or its group) under the pointer; leaving it re-sorts.
-  const held = useRef<{ id: string; updatedAt: number } | null>(null);
-  if (open?.id !== held.current?.id) {
-    const opened = open && notes.find((n) => n.id === open.id);
-    held.current = opened ? { id: opened.id, updatedAt: opened.updatedAt } : null;
-  }
-  const heldId = held.current?.id;
-  const heldAt = held.current?.updatedAt;
-
   const groups = useMemo(() => {
-    const time = (n: Note) => (sort === 'created' ? n.createdAt : n.id === heldId && heldAt !== undefined ? heldAt : n.updatedAt);
+    const time = (n: Note) => (sort === 'created' ? n.createdAt : n.updatedAt);
     return groupNotes(notes, courses, grouping, time);
-  }, [notes, courses, sort, grouping, heldId, heldAt, lang]);
+  }, [notes, courses, sort, grouping, lang]);
   // Collapse all, or expand all once every group shown is shut (keys of groups not shown stay as they are).
   const groupKeys = groups.filter((g) => g.label !== undefined).map((g) => g.key);
   const allShut = groupKeys.length > 0 && groupKeys.every((k) => collapsed.has(k));

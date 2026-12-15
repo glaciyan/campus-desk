@@ -93,9 +93,9 @@ idle (other edits keep 600 ms) and flush on leaving the note, editor blur,
     General, the course name on hover).
   - **Sort** (default Created): **Created** / **Last edited**, newest first,
     within each group (or the one list).
-- The open note keeps the place it had when it was opened (typing doesn't
-  move its row or group under the pointer); the list re-sorts when it is
-  left.
+- The list re-sorts live: with **Last edited**, the note being typed in
+  moves to the top of its group (and with **Recent course**, its group to
+  the top) at once.
 - Editor header: title field (always editable, placeholder when empty), course
   picker (own semester's courses + "No course"), trash button. No Save button.
   The meta line ends with the relevant toggle (a text `!`, not an icon, in a rounded square:
