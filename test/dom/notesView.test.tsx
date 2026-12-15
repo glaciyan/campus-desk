@@ -102,3 +102,19 @@ describe('collapsing course groups', () => {
     expect(screen.queryByRole('button', { name: 'Collapse all' })).toBeNull();
   });
 });
+
+describe('sorting by last edited', () => {
+  it('moves the open note to the top as soon as it is edited', () => {
+    localStorage.setItem('study-kanban.notesGrouping', 'none');
+    localStorage.setItem('study-kanban.notesSort', 'edited');
+    const noop = vi.fn();
+    const props = { courses, onOpen: noop, onNew: noop, onChange: noop, onTrash: noop, onRestore: noop, onRelevant: noop, onDelete: noop };
+    const { container, rerender } = render(<NotesView {...props} notes={notes} open={{ id: 'n2' }} />);
+    const titles = () => [...container.querySelectorAll('.note-row__title')].map((e) => e.textContent);
+    expect(titles()).toEqual(['Eigenvalues', 'Exam dates']);
+
+    // Typing in the open note bumps its updatedAt: it goes up the list without leaving it.
+    rerender(<NotesView {...props} notes={[notes[0], { ...notes[1], body: 'x', updatedAt: 3 }]} open={{ id: 'n2' }} />);
+    expect(titles()).toEqual(['Exam dates', 'Eigenvalues']);
+  });
+});
