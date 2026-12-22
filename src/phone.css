@@ -646,7 +646,13 @@
   }
 
   .note {
-    padding: 12px 20px 30vh;
+    --note-pad: 20px;
+    padding: 12px var(--note-pad) 30vh;
+  }
+
+  /* The margin is narrow: small enough that `# ` and `## ` fit in it whole. */
+  .nx-editor {
+    --nx-hash-size: 0.66;
   }
 
   .note__title {

@@ -111,6 +111,7 @@
   --diet-poultry-bg: #f7efd1;
   --diet-fish-bg: #e1f1ff;
   /* Shape and type scale: values that repeat across components. */
+  --sans: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -349,7 +350,7 @@ body,
 
 body {
   margin: 0;
-  font-family: 'Figtree Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--sans);
   background: var(--bg);
   color: var(--text);
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -5001,6 +5002,7 @@ button {
   overflow-y: auto;
   background: var(--note-bg);
   scroll-padding: 96px 0;
+  container-type: inline-size; /* --nx-room */
 }
 
 /* List head */
@@ -5365,9 +5367,11 @@ button {
 /* The open note */
 
 .note {
-  max-width: 720px;
+  --note-width: 720px;
+  --note-pad: 56px;
+  max-width: var(--note-width);
   margin: 0 auto;
-  padding: 44px 56px 15vh;
+  padding: 44px var(--note-pad) 15vh;
   animation: note-in 0.24s var(--note-ease);
 }
 
@@ -5505,6 +5509,8 @@ button {
 .nx-editor {
   font-size: var(--note-text-size);
   line-height: 1.7;
+  /* Left of the text, up to just inside the pane (which cuts off the rest): room for markers. */
+  --nx-room: calc(max(0px, (100cqw - var(--note-width)) / 2) + var(--note-pad) - 4px);
 }
 
 .nx-editor .cm-content {
@@ -5517,7 +5523,7 @@ button {
 }
 
 /* Lines wrap, so nothing scrolls sideways; a heading's `# ` on the cursor's line hangs in the
-   note's padding (.nx-marker--out) instead of being cut off. */
+   note's padding (.nx-marker--hash) instead of being cut off. */
 .notes .nx-editor .cm-editor .cm-scroller {
   overflow-x: visible;
 }
@@ -5559,7 +5565,7 @@ button {
 .nx-h2 { font-size: calc(var(--nx-h2) * 1em); font-weight: 700; letter-spacing: -0.01em; }
 .nx-h3 { font-size: calc(var(--nx-h3) * 1em); font-weight: 650; }
 .nx-hline { line-height: 1.35; }
-/* --nx-scale: the heading's size, for its marker in the margin (.nx-marker--out). */
+/* --nx-scale: the heading's size, for its marker in the margin (.nx-marker--hash). */
 .nx-hline1 { --nx-scale: var(--nx-h1); padding-top: 0.9em !important; padding-bottom: 0.15em !important; }
 .nx-hline2 { --nx-scale: var(--nx-h2); padding-top: 0.7em !important; padding-bottom: 0.1em !important; }
 .nx-hline3 { --nx-scale: var(--nx-h3); padding-top: 0.5em !important; }
@@ -5604,15 +5610,20 @@ button {
   text-decoration: none;
 }
 
+/* A bar per level (--nx-depth, set by liveMarkdown.ts); very deep quotes keep half the line for the text. */
 .nx-quote {
-  border-left: 3px solid var(--note-quote);
-  padding-left: 16px !important;
+  --nx-quote-step: 19px;
+  --nx-quote-pad: min(var(--nx-depth, 1) * var(--nx-quote-step), 45cqw);
+  padding-left: var(--nx-quote-pad) !important;
+  background-image: repeating-linear-gradient(to right, var(--note-quote) 0 3px, transparent 3px var(--nx-quote-step));
+  background-size: var(--nx-quote-pad) 100%;
+  background-repeat: no-repeat;
   color: var(--muted);
 }
 
 .nx-codeblock {
   padding: 0 14px !important;
-  background: var(--note-code-bg);
+  background-color: var(--note-code-bg);
   font-family: var(--mono);
   font-size: 0.86em;
   line-height: 1.6;
@@ -5621,6 +5632,7 @@ button {
 .nx-codeblock--first { padding-top: 8px !important; border-radius: var(--radius) var(--radius) 0 0; }
 .nx-codeblock--last { padding-bottom: 8px !important; border-radius: 0 0 var(--radius) var(--radius); }
 .nx-codeblock--first.nx-codeblock--last { border-radius: var(--radius); }
+.nx-codeblock.nx-quote { padding-left: var(--nx-quote-pad) !important; }
 .nx-codeblock .nx-code { padding: 0; background: none; font-size: 1em; }
 .nx-codeblock .nx-mark { color: var(--faint); }
 
@@ -5633,6 +5645,7 @@ button {
   top: 50%;
   border-top: 1px solid var(--border-strong);
 }
+.nx-quote.nx-hr::after { left: var(--nx-quote-pad); }
 
 /* Bullet and checkbox sizes: a list item's hanging indent adds them up (.nx-li). */
 .nx-editor,
@@ -5686,7 +5699,7 @@ button {
 /* A task's `- [ ]` fills the checkbox and its gap; if wider, it reaches left, into the margin. */
 .nx-marker--task {
   --nx-task-room: calc(var(--nx-check) + var(--nx-check-gap) - var(--nx-mark-w));
-  margin-left: min(0px, var(--nx-task-room));
+  margin-left: clamp(-1 * var(--nx-room), var(--nx-task-room), 0px);
   margin-right: max(0px, var(--nx-task-room));
 }
 /* The `-` sits centred where the bullet is drawn. */
@@ -5694,12 +5707,24 @@ button {
   margin-left: calc((var(--nx-bullet) - var(--nx-mark-w)) / 2 - var(--nx-bullet-pull));
   margin-right: calc((var(--nx-bullet) - var(--nx-mark-w)) / 2);
 }
-/* `# ` and `> `, hidden off the line, hang in the margin (the note's padding, a quote's own).
-   The marker's span wraps the heading's own, so it is in the body's font: --nx-scale makes up for it. */
-.nx-marker--out { margin-left: calc(-1 * var(--nx-scale, 1) * var(--nx-mark-w)); }
+/* `# ` and `> `, hidden off the line, hang in the margin (the note's padding, a quote's own). Where
+   that is too narrow for them, they start at its edge and move the text by the rest.
+   The hash's span wraps the heading's own, so it is in the body's font: --nx-hash is its size in
+   that, the heading's unless --nx-hash-size says otherwise (phone.css). */
+.nx-marker--hash {
+  --nx-hash: var(--nx-hash-size, var(--nx-scale, 1));
+  margin-left: calc(-1 * min(var(--nx-hash) * var(--nx-mark-w), var(--nx-room)));
+}
+.nx-marker--hash :is(.nx-h1, .nx-h2, .nx-h3) { font-size: calc(var(--nx-hash) * 1em); }
+.nx-marker--quote {
+  margin-left: calc(-1 * min(var(--nx-mark-w), var(--nx-room) + var(--nx-quote-pad)));
+  font-family: var(--sans); /* in a code block too */
+}
 /* As measured: the heading's weight and tracking would make `# ` wider or narrower. */
-.nx-marker--out,
-.nx-marker--out * { font-weight: 400; letter-spacing: normal; }
+.nx-marker--hash,
+.nx-marker--hash *,
+.nx-marker--quote,
+.nx-marker--quote * { font-weight: 400; letter-spacing: normal; }
 
 /* Hanging indent: a list item's wrapped lines start under its text. --nx-hang is the width of
    the text in front of it (liveMarkdown.ts); a bullet or checkbox shown there adds its own. */
@@ -5710,14 +5735,16 @@ button {
 }
 .nx-li--bullet { --nx-indent: calc(var(--nx-hang) + var(--nx-bullet) - var(--nx-bullet-pull)); }
 .nx-li--check { --nx-indent: calc(var(--nx-hang) + var(--nx-check) + var(--nx-check-gap)); }
+.nx-li.nx-quote { padding-left: calc(var(--nx-quote-pad) + var(--nx-indent)) !important; }
 /* text-indent is inherited, and the bullet and checkbox are blocks of their own. */
 .nx-li * { text-indent: 0; }
 .nx-tabs { display: inline-block; }
-/* A list item's line wraps only in its text (.nx-li-text), never between the marker and the
-   text: there, a long first word would leave the marker alone on its line. Atomic inlines (the
-   bullet, the checkbox, CodeMirror's widget buffers) allow a break around them otherwise. */
-.nx-li { white-space: nowrap; }
-.nx-li-text {
+/* A line with a marker in front (a bullet, `# `, `> `, a hidden `**`) wraps only in its text, never
+   between the marker and the text: there, a long first word would leave the marker, or nothing,
+   alone on its line. Atomic inlines (the bullet, the checkbox, CodeMirror's widget buffers) allow
+   a break around them otherwise. */
+.nx-lead { white-space: nowrap; }
+.nx-lead-text {
   white-space: pre-wrap;
   white-space: break-spaces; /* as CodeMirror's .cm-lineWrapping */
 }

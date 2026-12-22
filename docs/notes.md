@@ -126,6 +126,10 @@ cursor line.
   again removes them. One undo step.
 - Out: LaTeX, tables, images/attachments, embeds, `[[wikilinks]]`, syntax
   highlighting.
+- On the cursor's line, `# ` and `> ` show in the margin so the text stays put.
+  The pane cuts off what sticks out of it: where the margin is too narrow
+  (`--nx-room`: a phone, a narrow window) they start at its edge and the text
+  gives way. Nested quotes have a bar per level.
 - Must be easy to read: test line length, size and contrast in both themes.
 
 ## Out of scope
