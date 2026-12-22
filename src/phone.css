@@ -155,7 +155,7 @@
     color: var(--accent);
   }
 
-  /* ---------- chips (lists, course, deadline) ---------- */
+  /* ---------- chips (the lists) ---------- */
 
   .pchips {
     display: flex;
@@ -186,12 +186,6 @@
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
-  }
-
-  .pchip--course {
-    border-color: currentColor;
-    background: var(--course-tint);
-    color: var(--course-ink);
   }
 
   .pchip__count {
@@ -339,48 +333,6 @@
   .modal__head .ghost-btn {
     padding: 10px;
     margin: -10px -8px -10px 0;
-  }
-
-  /* Hangs from the top, where the keyboard can't cover it. */
-  .modal__backdrop:has(> .padd) {
-    align-items: flex-start;
-  }
-
-  .modal.padd {
-    width: 100%;
-    padding: 16px 16px 18px;
-    border-width: 0 0 1px;
-    border-radius: 0 0 18px 18px;
-  }
-
-  .padd__title {
-    width: 100%;
-    margin-bottom: 10px;
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--panel);
-    color: var(--text);
-  }
-
-  .padd__title:focus {
-    outline: none;
-    border-color: var(--focus-border);
-    box-shadow: var(--focus-ring);
-  }
-
-  .padd .pchips {
-    margin: 0 -16px;
-    padding: 5px 16px;
-  }
-
-  .padd__submit {
-    display: block;
-    width: 100%;
-    height: 46px;
-    margin-top: 12px;
-    font-size: 16px;
-    justify-content: center;
   }
 
   .modal__backdrop:has(> .pmore) {
@@ -560,6 +512,69 @@
   .finder__editor,
   .finder__ghost {
     font-size: 16px;
+  }
+
+  /* A command and its slots wrap instead of running off the bar. */
+  .finder__bar:has(.finder__chip--command) {
+    height: auto;
+    min-height: 44px;
+    padding-block: 7px;
+  }
+
+  .finder__field:has(.finder__chip--command) .finder__editor {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 28px;
+  }
+
+  .finder__editor .card__course {
+    vertical-align: middle;
+  }
+
+  .finder__bar:has(.finder__chip--command) ~ .finder__panel .finder__results {
+    max-height: calc(var(--app-h, 100dvh) - 160px);
+  }
+
+  .finder__editor .finder__input {
+    max-width: 100%;
+    box-sizing: border-box;
+    white-space: pre-wrap;
+    vertical-align: middle;
+  }
+
+  /* The mirror can't follow wrapped lines; the Next button says what it hints at. */
+  .finder__field:has(.finder__chip--command) .finder__ghost {
+    display: none;
+  }
+
+  /* What Tab does. */
+  .finder__next {
+    flex: none;
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: var(--fs-13);
+    font-weight: 600;
+  }
+
+  .finder__next::first-letter,
+  .finder__run::first-letter {
+    text-transform: uppercase;
+  }
+
+  /* What Enter does. */
+  .finder__run {
+    flex: none;
+    display: inline-block;
+    padding: 9px 12px;
+    border-radius: var(--radius);
+    background: var(--accent-solid);
+    color: var(--on-accent);
+    font-size: var(--fs-14);
+    font-weight: 600;
   }
 
   /* Expanded, the island needs no room for its lobes: it gets the width. */

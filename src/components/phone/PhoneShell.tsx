@@ -11,7 +11,6 @@ import Dot from '../Dot';
 import Icon, { type IconName } from '../Icons';
 import IconButton from '../IconButton';
 import Modal, { ModalHead } from '../Modal';
-import AddTask from './AddTask';
 import PhoneTask from './PhoneTask';
 
 registerMessages(phoneMessages);
@@ -32,7 +31,6 @@ interface Props {
   semesterName: string;
   /** Tasks of the active semester, in board order. */
   tasks: Task[];
-  courses: Course[];
   courseById: Map<string, Course>;
   search: ReactNode;
   notes: ReactNode;
@@ -43,8 +41,8 @@ interface Props {
   hasNotes: boolean;
   onNewNote: () => void;
   onOpenTask: (task: Task) => void;
-  /** `inSight`: the list on screen shows the new task. */
-  onAddTask: (task: Pick<Task, 'title' | 'courseId' | 'deadline' | 'status'>, inSight: boolean) => void;
+  /** Both open the search bar on their command, as the desktop's buttons do. */
+  onAddTask: (status: Status) => void;
   onCheckTask: (task: Task) => void;
   onMoveTask: (task: Task, status: Status) => void;
   theme: 'light' | 'dark';
@@ -65,10 +63,10 @@ interface Props {
  */
 export default function PhoneShell(props: Props) {
   const { view, onViewChange, tasks, courseById, noteOpen } = props;
-  const [sheet, setSheet] = useState<'add' | 'more' | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [list, setList] = useState<Status>('todo');
   useVisibleHeight();
-  useBackToClose(props.closeDialog ?? (sheet ? () => setSheet(null) : view === 'notes' && noteOpen ? props.onCloseNote : null));
+  useBackToClose(props.closeDialog ?? (moreOpen ? () => setMoreOpen(false) : view === 'notes' && noteOpen ? props.onCloseNote : null));
 
   const tab = (id: View, icon: IconName, label: string) => (
     <button
@@ -133,7 +131,7 @@ export default function PhoneShell(props: Props) {
           size={26}
           className="phone__add"
           label={view === 'notes' ? t('notes.new') : t('phone.newTask')}
-          onClick={() => (view === 'notes' ? props.onNewNote() : setSheet('add'))}
+          onClick={() => (view === 'notes' ? props.onNewNote() : props.onAddTask(addTo))}
         />
       )}
 
@@ -142,21 +140,13 @@ export default function PhoneShell(props: Props) {
         {tab('kanban', 'checklist', t('phone.tasks'))}
         {tab('notes', 'note', t('view.notes'))}
         {isRemoteConfigured() && tab('mensa', 'mensa', t('view.mensa'))}
-        <button type="button" className="ptab" aria-haspopup="dialog" onClick={() => setSheet('more')}>
+        <button type="button" className="ptab" aria-haspopup="dialog" onClick={() => setMoreOpen(true)}>
           <Icon name="sliders" size={21} />
           <span>{t('phone.more')}</span>
         </button>
       </nav>
 
-      {sheet === 'add' && (
-        <AddTask
-          courses={props.courses}
-          status={addTo}
-          onAdd={(task) => props.onAddTask(task, view === 'kanban' ? addTo === list : task.deadline !== '')}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet === 'more' && <More {...props} onClose={() => setSheet(null)} />}
+      {moreOpen && <More {...props} onClose={() => setMoreOpen(false)} />}
     </div>
   );
 }

@@ -24,8 +24,8 @@ interface Props {
   actions: SearchActions;
   app: SearchAppState;
   onOpenSettings: () => void;
-  /** Instead of the usual hint at commands and keys (the phone's bar is short). */
-  placeholder?: string;
+  /** On the phone: a button does what Tab does, the bar wraps, and nothing hints at keys. */
+  touch?: boolean;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -44,7 +44,7 @@ function isTyping(target: EventTarget | null): boolean {
  *
  * Cmd/Ctrl+K or "/" focuses it from anywhere.
  */
-export default function SearchBar({ links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, onOpenSettings, placeholder }: Props) {
+export default function SearchBar({ links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, onOpenSettings, touch = false }: Props) {
   const [tokens, setRawTokens] = useState<Token[]>([]);
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -90,13 +90,15 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
   useEffect(
     () =>
       onSearchPrefill(({ tokens: next, status }) => {
+        // iOS only brings up the keyboard for a focus within the tap itself.
+        if (touch) inputRef.current?.focus();
         setTokens(next);
         setNewTaskStatus(status);
         setOpen(true);
         // After the new tokens render, so the caret lands in the open slot.
         requestAnimationFrame(() => inputRef.current?.focusEnd());
       }),
-    [] // eslint-disable-line react-hooks/exhaustive-deps
+    [touch] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   useEffect(() => {
@@ -209,7 +211,11 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
               )}
             </span>
             {item.meta && <span className="finder__meta">{item.meta}</span>}
-            {!item.disabled && <Icon name={item.onSelect && !item.clickFills ? 'corner-down-left' : 'chevron-right'} size={13} />}
+            {touch && group.id === 'run' && item.onSelect && item.chip ? (
+              <span className="finder__run">{item.chip}</span>
+            ) : (
+              !item.disabled && <Icon name={item.onSelect && !item.clickFills ? 'corner-down-left' : 'chevron-right'} size={13} />
+            )}
           </button>
         );
       })}
@@ -231,7 +237,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
         <RichInput
           ref={inputRef}
           tokens={tokens}
-          placeholder={placeholder ?? t('search.placeholder')}
+          placeholder={t(touch ? 'search.placeholderPhone' : 'search.placeholder')}
           ghostRest={ghostRest}
           tabHint={!!row?.fill && !answer}
           hint={hint}
@@ -248,6 +254,20 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
           }}
           onKeyDown={onKeyDown}
         />
+        {touch && open && commandIcon && row?.fill && (
+          <button
+            type="button"
+            className="finder__next"
+            // Keeps the focus, and with it the keyboard, in the bar.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setTokens(row.fill!);
+              inputRef.current?.focus();
+            }}
+          >
+            {t('search.next')}
+          </button>
+        )}
         {tokens.length ? (
           <IconButton icon="x" label={t('search.clear')} size={14} onClick={reset} />
         ) : (

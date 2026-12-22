@@ -25,10 +25,6 @@ export default defineMessages(
     'phone.pickLabel': 'Do “{title}” today',
 
     'phone.newTask': 'New task',
-    'phone.titleHint': 'What needs doing?',
-    'phone.due': 'Deadline',
-    'phone.pickDate': 'Pick a date',
-    'phone.add': 'Add task',
 
     'phone.light': 'Light theme',
     'phone.dark': 'Dark theme',
@@ -57,10 +53,6 @@ export default defineMessages(
     'phone.pickLabel': '„{title}“ heute erledigen',
 
     'phone.newTask': 'Neue Aufgabe',
-    'phone.titleHint': 'Was ist zu tun?',
-    'phone.due': 'Frist',
-    'phone.pickDate': 'Datum wählen',
-    'phone.add': 'Aufgabe hinzufügen',
 
     'phone.light': 'Helles Design',
     'phone.dark': 'Dunkles Design',

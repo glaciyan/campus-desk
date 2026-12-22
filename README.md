@@ -98,8 +98,10 @@ keeps the full one.
   history, account, lock).
 - Tap a task's circle to finish it (with Undo), **Today** to pick it for
   Doing Today, or the task itself to open the Large Task full screen.
-- **+** adds a task with a tap each for course and deadline, or a note. The
-  search bar and the island work as on the desktop.
+- **+** opens the search bar on `task` (or `note`), like the desktop's "Add
+  task". A button in the bar does what Tab does (Next), suggestions are tapped,
+  and the preview has a Create button. The island works as on the
+  desktop.
 - Left to the desktop: dragging cards, the month grid, and the columns' bulk
   actions (sort, declutter, archive).
 

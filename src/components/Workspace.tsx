@@ -278,11 +278,11 @@ export default function Workspace({
       status: status === 'todo' ? undefined : status,
     });
 
-  /** From the search bar, where the new card may be off screen: the island says where it went (unless it is in sight). */
-  const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>, inSight = false) => {
+  /** From the search bar, where the new card may be off screen: the island says where it went. */
+  const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) => {
     const task = createTask(fields);
     update((d) => ops.appendTask(d, task));
-    if (!inSight) notifyTaskCreated(task, courseById.get(task.courseId) ?? null, openTask);
+    notifyTaskCreated(task, courseById.get(task.courseId) ?? null, openTask);
   };
 
   // --- note operations ---
@@ -314,7 +314,7 @@ export default function Workspace({
 
   const searchActions: SearchActions = {
     openTask,
-    createTask: (fields) => createQuickTask(fields),
+    createTask: createQuickTask,
     updateTask: (id, patch) => {
       const task = data.tasks.find((t) => t.id === id);
       if (task) saveTask({ ...task, ...patch });
@@ -352,9 +352,6 @@ export default function Workspace({
       startJob(focusJob, focusState(taskId, work, pause, courseById.get(task.courseId)?.color ?? FOCUS_PURPLE), { replace: true });
     },
   };
-
-  /** The phone's "New note": straight into a blank one. */
-  const createBlankNote = () => searchActions.createNote({ title: '', courseId: '' });
 
   // --- island (src/jobs) ---
 
@@ -557,7 +554,7 @@ export default function Workspace({
       actions={searchActions}
       app={{ view, theme, sidebarCollapsed: sidebarRail, sidebarToggles: !narrow && !phone }}
       onOpenSettings={() => setSettingsOpen(true)}
-      placeholder={phone ? t('search.placeholderPhone') : undefined}
+      touch={phone}
     />
   );
 
@@ -568,7 +565,7 @@ export default function Workspace({
         courses={activeSemesterCourses}
         open={openedNote}
         onOpen={openNote}
-        onNew={phone ? createBlankNote : openNewNote}
+        onNew={openNewNote}
         onChange={updateNote}
         onTrash={trashNote}
         onRestore={restoreNote}
@@ -614,7 +611,6 @@ export default function Workspace({
               onViewChange={setView}
               semesterName={activeSemester?.name ?? ''}
               tasks={semesterTasks}
-              courses={activeSemesterCourses}
               courseById={courseById}
               search={searchBar}
               notes={notesView}
@@ -622,9 +618,9 @@ export default function Workspace({
               noteOpen={searchNotes.some((n) => n.id === openedNote?.id)}
               onCloseNote={() => showNote(null)}
               hasNotes={semesterNotes.length > 0}
-              onNewNote={createBlankNote}
+              onNewNote={openNewNote}
               onOpenTask={openTask}
-              onAddTask={createQuickTask}
+              onAddTask={openNewTask}
               onCheckTask={checkTask}
               onMoveTask={(task, status) => moveTask(task.id, status)}
               theme={theme}

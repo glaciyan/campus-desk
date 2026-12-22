@@ -73,7 +73,7 @@ src/
     Modal IconButton HoldButton Field Popover Dot CoursePill   shared parts
     notes/           NotesView, NoteEditor, NotePreview, liveMarkdown (CodeMirror, lazy)
     phone/           the phone version: PhoneShell (tabs, Agenda, Tasks lists,
-                     More), PhoneTask, AddTask
+                     More), PhoneTask
     Markdown.tsx     inline markdown (React nodes only)
     Icons.tsx        inline SVG icons (add to PATHS)
   search/            index.ts (SOURCES, useSearch, pinned course, ghosts), types.ts,
@@ -195,8 +195,10 @@ Read the guide before changing its area:
   dialogs, `SearchBar` and island. `View` is shared: `calendar` is the phone's
   Agenda (its first screen), `kanban` its Tasks lists. Phone styles go only in
   `src/phone.css`, never in `index.css`; fields there are 16px (iOS zooms into
-  smaller ones). Every new dialog also goes in Workspace's `closeDialog`, or
-  the phone's back button leaves the app instead of closing it.
+  smaller ones). Creating stays in the search bar here too: `SearchBar`'s
+  `touch` puts Tab (Next) and Enter (create) on buttons. Every new
+  dialog also goes in Workspace's `closeDialog`, or the phone's back button
+  leaves the app instead of closing it.
 - **Feedback** goes through the island: every status, notice, progress or
   undo is a job (`docs/agents/island.md`).
 - **Text** is a message in both languages (`docs/agents/i18n.md`).

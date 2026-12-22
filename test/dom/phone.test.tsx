@@ -2,11 +2,12 @@
  * The phone version (components/phone): which screens get it, its Agenda and
  * Tasks lists, adding, finishing and undoing, notes, and the back button.
  */
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { agendaGroups } from '../../src/lib/agenda';
 import { inDays } from '../../src/lib/dateParse';
 import { PHONE_QUERY, useBackToClose, useVisibleHeight } from '../../src/lib/phone';
+import { dateLabel } from '../../src/search/tokens';
 import { createTask } from '../../src/lib/tasks';
 import type { Status } from '../../src/types';
 import { loadApp, PASSWORD, renderApp, waitForStored, type User } from './harness';
@@ -156,11 +157,15 @@ describe('the app on a phone', () => {
     await tab(user, 'Tasks');
     await user.click(screen.getByRole('button', { name: /^Doing Today/ }));
     await user.click(screen.getByRole('button', { name: 'New task' }));
-    const dialog = screen.getByRole('dialog', { name: 'New task' });
-    await user.type(within(dialog).getByLabelText('Title'), 'Call the lab');
-    await user.click(within(dialog).getByRole('button', { name: 'Databases' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Tomorrow' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Add task' }));
+    // The search bar's `task` command, all by tapping: Next is Tab, Create is Enter.
+    await waitFor(() => expect(document.activeElement?.className).toBe('finder__editor'));
+    const bar = document.querySelector('.finder__editor')!;
+    bar.querySelector('.finder__input')!.textContent = 'Call the lab';
+    fireEvent.input(bar);
+    await user.click(screen.getByRole('button', { name: 'next' }));
+    await user.click(screen.getByRole('button', { name: /^Databases/ }));
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${dateLabel(inDays(1))}`) }));
+    await user.click(screen.getByText('create'));
     expect(titles()).toEqual(['Implement B-tree', 'Call the lab']);
     await waitForStored((data) =>
       expect(data.tasks.find((t) => t.title === 'Call the lab')).toMatchObject({ status: 'in_progress', courseId: 'c_db', deadline: inDays(1) })
@@ -184,10 +189,11 @@ describe('the app on a phone', () => {
     expect(titles()).toEqual(['Implement B-tree', 'Exam topic list']);
   });
 
-  it('starts a note at once and goes back to the list with the back button', async () => {
+  it('starts a note from the search bar and goes back to the list with the back button', async () => {
     const user = await start();
     await tab(user, 'Notes');
     await user.click(await screen.findByRole('button', { name: 'New note' }));
+    await user.click(await screen.findByText('create'));
     await user.type(await screen.findByLabelText('Title'), 'Lecture 9');
     await act(async () => void window.dispatchEvent(new PopStateEvent('popstate', { state: null })));
     await waitFor(() => expect(document.querySelector('.note')).toBeNull());
