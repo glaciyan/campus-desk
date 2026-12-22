@@ -105,10 +105,11 @@ const line = (cls: string) => Decoration.line({ class: cls });
 /**
  * A marker shown as text on the cursor's line, in the same box as what stands there off it
  * (#35), so the text after it stays put: `bullet` centres the marker where the bullet is drawn,
- * `task` fits `- [ ]` to the checkbox's box (a wider one reaches left), `out` moves a hidden
- * marker (`# `, `> `) into the margin. `width` is the marker's own, in em of the body text.
+ * `task` fits `- [ ]` to the checkbox's box (a wider one reaches left), `quote` moves the
+ * hidden `> `s into the margin, as far as there is room (`--nx-room`). `width` is the marker's own,
+ * in em of the body text. A heading's `# ` has no box: it shows as text and moves the heading over.
  */
-const markerBox = (kind: 'bullet' | 'task' | 'out', width: string) =>
+const markerBox = (kind: 'bullet' | 'task' | 'quote', width: string) =>
   Decoration.mark({ class: `nx-mark nx-marker--${kind}`, attributes: { style: `--nx-mark-w: ${width}` } });
 
 /* ---------- hanging indent of list items ---------- */
@@ -164,8 +165,9 @@ class TextWidths {
 
 /** Keeps tabs in front of a list marker their full width: with the hanging indent, the line's tab stops count from its text. */
 const ownTabStops = Decoration.mark({ class: 'nx-tabs' });
-/** A list item's text: the only part of its line that wraps. */
-const itemText = Decoration.mark({ class: 'nx-li-text' });
+/** A line that starts with a marker, and its text after it: the only part that wraps (`.nx-lead`). */
+const leadLine = Decoration.line({ class: 'nx-lead' });
+const leadText = Decoration.mark({ class: 'nx-lead-text' });
 
 /**
  * The box in front of a list item's text: a numbered marker as typed, or a bullet or checkbox,
@@ -178,29 +180,25 @@ type Marker = 'text' | 'bullet' | 'check';
  * width of the text in front of it besides the marker's box, which CSS adds (`.nx-li`). The box
  * is the same with the cursor on the line or off it, so neither the text nor its wrapped lines move.
  */
-function listIndent(doc: Text, widths: TextWidths, mark: SyntaxNode, task: SyntaxNode | null, marker: Marker): Range<Decoration>[] {
+function listIndent(doc: Text, widths: TextWidths, mark: SyntaxNode, task: SyntaxNode | null, marker: Marker, start: number): Range<Decoration>[] {
   const l = doc.lineAt(mark.from);
-  const lead = doc.sliceString(l.from, mark.from);
-  // In a quote, or a second marker on the line (`- - item`): the line is not the item's alone.
-  if (!/^[ \t]*$/.test(lead)) return [];
-  const end = task?.to ?? mark.to;
-  const rest = doc.sliceString(end, l.to);
-  const start = end + rest.length - rest.trimStart().length; // of the item's text
+  const typed = doc.sliceString(l.from, mark.from);
+  // A second marker on the line (`- - item`): the line is not the item's alone.
+  if (!/^[ \t>]*$/.test(typed)) return [];
+  const lead = typed.replace(/> ?/g, ''); // hidden, or in the margin
   const width = (from: number, to: number) => widths.of(doc.sliceString(from, Math.max(from, to)));
   const hang =
     marker === 'bullet'
-      ? width(l.from, mark.from) + width(mark.to, start)
+      ? widths.of(lead) + width(mark.to, start)
       : marker === 'check' && task
-        ? width(l.from, mark.from) + width(task.to, start) // `- [ ]` is the checkbox's box
-        : width(l.from, start);
+        ? widths.of(lead) + width(task.to, start) // `- [ ]` is the checkbox's box
+        : widths.of(lead + doc.sliceString(mark.from, start));
   const indent = Decoration.line({
     class: marker === 'text' ? 'nx-li' : `nx-li nx-li--${marker}`,
     attributes: { style: `--nx-hang: ${hang.toFixed(2)}px` },
   }).range(l.from);
   const decos = [indent];
-  if (lead.includes('\t')) decos.push(ownTabStops.range(l.from, mark.from));
-  // The line wraps only in the item's text (`.nx-li`): a long first word would leave the marker alone on its line.
-  if (start < l.to) decos.push(itemText.range(start, l.to));
+  if (typed === lead && lead.includes('\t')) decos.push(ownTabStops.range(l.from, mark.from));
   return decos;
 }
 
@@ -227,10 +225,24 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
   const decos: Range<Decoration>[] = [];
   const active = activeLines(view, showActive);
   const isActive = (pos: number) => active.has(doc.lineAt(pos).number);
+  /** By line start: where the text after the line's leading markers begins, */
+  const leads = new Map<number, number>();
+  /** how many quotes deep the line is, */
+  const depths = new Map<number, number>();
+  /** and its leading `> `s, on the cursor's line. */
+  const quoteMarks = new Map<number, { from: number; to: number; text: string }>();
+  const seenQuotes = new Set<number>(); // a node is entered once per visible range
+  const spacesAfter = (pos: number) => /^[ \t]*/.exec(doc.sliceString(pos, doc.lineAt(pos).to))![0].length;
+  const addLead = (from: number, to: number) => {
+    const start = doc.lineAt(from).from;
+    const at = leads.get(start) ?? start;
+    if (to > at && !doc.sliceString(at, from).trim()) leads.set(start, to);
+  };
   // Hidden off the cursor's line; on it, the highlighter dims them.
   const conceal = (from: number, to: number) => {
     // A view plugin may not hide a line break.
     const end = Math.min(to, doc.lineAt(from).to);
+    addLead(from, end);
     if (end > from && !isActive(from)) decos.push(hidden.range(from, end));
   };
 
@@ -245,13 +257,7 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
           decos.push(line(`nx-hline nx-hline${level}`).range(doc.lineAt(node.from).from));
         } else if (name === 'HeaderMark') {
           if (!node.node.parent?.name.startsWith('ATX')) return;
-          const after = doc.sliceString(node.to, node.to + 1) === ' ' ? 1 : 0;
-          conceal(node.from, node.to + after);
-          // The opening `#`s go in the margin, so the heading's text stays where it is off the line.
-          const l = doc.lineAt(node.from);
-          if (isActive(node.from) && /^ {0,3}$/.test(doc.sliceString(l.from, node.from))) {
-            decos.push(markerBox('out', widths.em(doc.sliceString(node.from, node.to + after))).range(node.from, node.to + after));
-          }
+          conceal(node.from, node.to + spacesAfter(node.to));
         } else if (name === 'EmphasisMark' || name === 'StrikethroughMark') {
           conceal(node.from, node.to);
         } else if (name === 'CodeMark') {
@@ -271,19 +277,22 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
             decos.push((isActive(node.from) ? href : openHref).range(node.from, node.to));
           }
         } else if (name === 'Blockquote') {
+          if (seenQuotes.has(node.from)) return;
+          seenQuotes.add(node.from);
           for (let pos = node.from; pos <= node.to; ) {
             const l = doc.lineAt(pos);
-            decos.push(line('nx-quote').range(l.from));
+            depths.set(l.from, (depths.get(l.from) ?? 0) + 1);
             pos = l.to + 1;
           }
         } else if (name === 'QuoteMark') {
           const after = doc.sliceString(node.to, node.to + 1) === ' ' ? 1 : 0;
           conceal(node.from, node.to + after);
-          // The line's first `>` takes every `> ` it hides into the quote's padding, so the text stays put.
+          // The line's leading `> `s go into the quote's padding, so the text stays put.
           const l = doc.lineAt(node.from);
-          if (isActive(node.from) && !doc.sliceString(l.from, node.from).includes('>')) {
-            const hiddenMarks = /^(?:>[ ]?[ \t]*)*/.exec(doc.sliceString(node.from, l.to))![0].match(/>[ ]?/g) ?? [];
-            decos.push(markerBox('out', widths.em(hiddenMarks.join(''))).range(node.from, node.to));
+          if (isActive(node.from) && /^[ \t>]*$/.test(doc.sliceString(l.from, node.from))) {
+            const first = quoteMarks.get(l.from);
+            const text = (first?.text ?? '') + doc.sliceString(node.from, node.to + after);
+            quoteMarks.set(l.from, { from: first?.from ?? node.from, to: node.to + after, text });
           }
         } else if (name === 'FencedCode') {
           const first = doc.lineAt(node.from).number;
@@ -317,7 +326,10 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
             if (active) decos.push(markerBox('bullet', widths.em(doc.sliceString(node.from, node.to))).range(node.from, node.to));
             else decos.push(Decoration.replace({ widget: new BulletWidget() }).range(node.from, node.to));
           } else if (active) decos.push(dimMark.range(node.from, node.to));
-          decos.push(...listIndent(doc, widths, node.node, task, marker));
+          const end = task?.to ?? node.to;
+          const start = end + spacesAfter(end); // of the item's text
+          addLead(node.from, start);
+          decos.push(...listIndent(doc, widths, node.node, task, marker, start));
         } else if (name === 'TaskMarker') {
           const checked = /x/i.test(doc.sliceString(node.from, node.to));
           const task = node.node.parent;
@@ -325,6 +337,17 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
         }
       },
     });
+  }
+  for (const [start, depth] of depths) {
+    decos.push(Decoration.line({ class: 'nx-quote', attributes: { style: `--nx-depth: ${depth}` } }).range(start));
+  }
+  for (const { from, to, text } of quoteMarks.values()) decos.push(markerBox('quote', widths.em(text)).range(from, to));
+  // Such a line wraps only in its text: a long first word would leave the markers, or nothing, alone on the first line.
+  for (const [start, at] of leads) {
+    if ((depths.get(start) ?? 0) > 10) continue; // more `> `s than fit on a line: they wrap too
+    const { to } = doc.lineAt(start);
+    decos.push(leadLine.range(start));
+    if (at < to) decos.push(leadText.range(at, to));
   }
   return Decoration.set(decos, true);
 }

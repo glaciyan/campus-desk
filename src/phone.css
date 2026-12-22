@@ -646,7 +646,8 @@
   }
 
   .note {
-    padding: 12px 20px 30vh;
+    --note-pad: 20px;
+    padding: 12px var(--note-pad) 30vh;
   }
 
   .note__title {

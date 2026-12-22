@@ -150,7 +150,7 @@ describe('live Markdown styling', () => {
     expect(line(0).querySelector('.nx-marker--bullet')?.textContent).toBe('-');
     expect(lineClasses(view)[0]).toBe(offLine[0]);
     // Only the item's text wraps, so a long first word can't leave the marker alone on its line.
-    expect(line(0).querySelector('.nx-li-text')?.textContent).toBe('apples');
+    expect(line(0).querySelector('.nx-lead-text')?.textContent).toBe('apples');
 
     // A task's `- [ ]` takes the checkbox's box.
     select(view, lineOf(1) + 8);
@@ -158,14 +158,58 @@ describe('live Markdown styling', () => {
     expect(line(1).querySelector('.nx-marker--task')?.textContent).toBe('- [ ]');
     expect(lineClasses(view)[1]).toBe(offLine[1]);
 
-    // `# ` and `> ` go into the margin.
+    // A heading's `# ` is plain text in front of it; `> ` goes into the margin.
     select(view, lineOf(2) + 4);
-    expect(line(2).querySelector('.nx-marker--out')?.textContent).toBe('# ');
+    expect(line(2).textContent).toBe('# Title');
+    expect(line(2).querySelector('[class*="nx-marker"]')).toBeNull();
     select(view, lineOf(3) + 4);
-    expect(line(3).querySelector('.nx-marker--out')?.textContent).toBe('>');
+    expect(line(3).querySelector('.nx-marker--quote')?.textContent).toBe('> ');
     select(view, lineOf(4) + 6);
-    expect(line(4).querySelector('.nx-marker--out')?.textContent).toBe('>');
+    expect(line(4).querySelector('.nx-marker--quote')?.textContent).toBe('> ');
     expect(line(4).querySelector('.nx-marker--bullet')?.textContent).toBe('-');
+  });
+
+  it('hides all the space after a heading’s hashes', () => {
+    const { view } = editor('##   Spaced\n#\tTabbed\nend');
+    select(view, view.state.doc.length);
+    expect([...view.contentDOM.querySelectorAll('.cm-line')].map((l) => l.textContent)).toEqual(['Spaced', 'Tabbed', 'end']);
+  });
+
+  it('gives every level of a quote its bar, and its markers one box in the margin', () => {
+    const { view } = editor('> one\n> > two\n>>> three\n\n- > in an item');
+    view.focus();
+    const line = (n: number) => view.contentDOM.querySelectorAll<HTMLElement>('.cm-line')[n];
+    const depth = (n: number) => line(n).style.getPropertyValue('--nx-depth');
+    expect([0, 1, 2, 3, 4].map(depth)).toEqual(['1', '2', '3', '', '1']);
+    select(view, view.state.doc.line(2).to);
+    expect([...line(1).querySelectorAll('.nx-marker--quote')].map((m) => m.textContent)).toEqual(['> > ']);
+    // Behind a bullet there is no margin to move into: it would cover the bullet.
+    select(view, view.state.doc.length);
+    expect(line(4).textContent).toBe('- > in an item');
+    expect(line(4).querySelector('.nx-marker--quote')).toBeNull();
+  });
+
+  it('hangs a quoted list item’s wrapped lines under its text', () => {
+    const { view } = editor('> - bullet\n> - [ ] task\n> 1. number');
+    expect(lineClasses(view)[0]).toMatch(/nx-li nx-li--bullet/);
+    expect(lineClasses(view)[1]).toMatch(/nx-li nx-li--check/);
+    expect(lineClasses(view)[2]).toMatch(/nx-li/);
+  });
+
+  it('wraps a line that starts with markers only in its text, on the cursor’s line and off it', () => {
+    const { view } = editor('# Title\n> quoted\n**bold** rest\n- **item**\nplain **bold**');
+    view.focus();
+    const leadText = (n: number) => {
+      const line = view.contentDOM.querySelectorAll('.cm-line')[n];
+      expect(line.classList.contains('nx-lead')).toBe(line.querySelector('.nx-lead-text') !== null);
+      return line.querySelector('.nx-lead-text')?.textContent;
+    };
+    select(view, view.state.doc.length);
+    expect([0, 1, 2, 3, 4].map(leadText)).toEqual(['Title', 'quoted', 'bold rest', 'item', undefined]);
+    select(view, 3);
+    expect(leadText(0)).toBe('Title');
+    select(view, view.state.doc.line(3).to);
+    expect(leadText(2)).toBe('bold** rest');
   });
 
   it('shows the markers on the line with the cursor while focused', () => {
