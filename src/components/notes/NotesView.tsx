@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { t, useLang } from '../../i18n';
-import { isUntitled, noteDay, noteLabel, untitledLabel } from '../../lib/notes';
+import { isEmptyNote, isUntitled, noteDay, noteLabel, untitledLabel } from '../../lib/notes';
 import { requestFlush } from '../../lib/saveBeat';
 import { cx } from '../../lib/cx';
 import { storageGet, storageGetJson, storageSet, storageSetJson } from '../../lib/storage';
@@ -91,6 +91,8 @@ interface Props {
   onRelevant: (id: string, on: boolean) => void;
   /** For good. */
   onDelete: (ids: string[]) => void;
+  /** Phone only, where the open note covers the list: the way back to it. */
+  onBack?: () => void;
 }
 
 /**
@@ -124,7 +126,7 @@ function useReorderMotion(list: RefObject<HTMLElement | null>, order: string) {
 }
 
 /** The active semester's notes: the grouped list, and the open note beside it. */
-export default function NotesView({ notes, courses, open, onOpen, onNew, onChange, onTrash, onRestore, onRelevant, onDelete }: Props) {
+export default function NotesView({ notes, courses, open, onOpen, onNew, onChange, onTrash, onRestore, onRelevant, onDelete, onBack }: Props) {
   const lang = useLang();
   const [sort, setSort] = useState<Sort>(() => readChoice(SORT_KEY, ['created', 'edited']));
   const [grouping, setGrouping] = useState<Grouping>(() => readChoice(GROUPING_KEY, ['course', 'recent', 'none']));
@@ -329,6 +331,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
         {open && note ? (
           <article className="note" key={note.id}>
             <header className="note__head">
+              {onBack && <IconButton icon="chevron-left" size={22} label={t('notes.back')} className="note__back" onClick={onBack} />}
               <input
                 className="note__title"
                 aria-label={t('notes.titleLabel')}
@@ -383,7 +386,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                 </button>
               </div>
             )}
-            <NoteEditor key={lang} ref={editor} body={note.body} request={open} onFind={setFind} onChange={(body) => onChange(note.id, { body })} />
+            <NoteEditor key={lang} ref={editor} body={note.body} request={open} quiet={!!onBack && !isEmptyNote(note)} onFind={setFind} onChange={(body) => onChange(note.id, { body })} />
           </article>
         ) : (
           <div className="notes__blank">

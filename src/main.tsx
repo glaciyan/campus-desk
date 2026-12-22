@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/figtree';
 import App from './App';
 import './index.css';
+import './phone.css';
 import { applyPalette } from './lib/useTheme';
 
 // Dev builds run from the Vite dev server; make that visible in the tab.

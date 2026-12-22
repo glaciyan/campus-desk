@@ -108,11 +108,18 @@ Sending every undated task, and every one due more than two weeks out, from
 To do to the Backlog in one step.
 
 **Agenda**:
-The sidebar list of overdue tasks, tasks due today and Doing Today tasks.
+The sidebar list of overdue tasks, tasks due today and Doing Today tasks. On
+the phone version it is a view of its own and continues with every later
+deadline.
 _Avoid_: Today panel
 
 **Calendar view**:
 The view that places tasks on the days of their deadlines.
+
+**Phone version**:
+The layout small touch screens get instead of the sidebar and board: Agenda,
+Tasks, Notes and Mensa as tabs, one list at a time.
+_Avoid_: Mobile app
 
 ## Search bar
 

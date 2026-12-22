@@ -12,14 +12,15 @@ import seed from './messages/seed';
 import settings from './messages/settings';
 import sheet from './messages/sheet';
 import shell from './messages/shell';
-// Type only: the guide's text ships in the guide's own chunk (see registerMessages).
+// Types only: these texts ship in the chunks that show them (see registerMessages).
 import type guide from './messages/guide';
+import type phone from './messages/phone';
 
 /** Every area's messages, merged. A new `messages/<area>.ts` is added to both objects. */
 const EN = { ...common.en, ...gate.en, ...help.en, ...jobs.en, ...mensa.en, ...notes.en, ...prompt.en, ...search.en, ...seed.en, ...settings.en, ...sheet.en, ...shell.en };
 const DE = { ...common.de, ...gate.de, ...help.de, ...jobs.de, ...mensa.de, ...notes.de, ...prompt.de, ...search.de, ...seed.de, ...settings.de, ...sheet.de, ...shell.de };
 
-export type MessageKey = keyof typeof EN | keyof typeof guide.en;
+export type MessageKey = keyof typeof EN | keyof typeof guide.en | keyof typeof phone.en;
 
 export const CATALOGS: Record<Lang, Record<string, Msg>> = { en: EN, de: DE };
 

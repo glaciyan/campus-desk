@@ -51,6 +51,7 @@ export default defineMessages(
     'workspace.semesterContentsNotes': '{courses}, {tasks}, {notes}',
     'workspace.courseTasksNotes': 'and its {tasks}; {notes} became general',
     'workspace.courseNotes': '{notes} became general',
+    'workspace.taskDone': 'Done',
     'workspace.restored': 'Restored an older version',
     'workspace.restoredNote': 'Undo goes back to what you had',
   },
@@ -103,6 +104,7 @@ export default defineMessages(
     'workspace.semesterContentsNotes': '{courses}, {tasks}, {notes}',
     'workspace.courseTasksNotes': 'und {tasks}; {notes} jetzt allgemein',
     'workspace.courseNotes': '{notes} jetzt allgemein',
+    'workspace.taskDone': 'Erledigt',
     'workspace.restored': 'Ältere Version wiederhergestellt',
     'workspace.restoredNote': 'Rückgängig stellt den vorherigen Stand wieder her',
   }

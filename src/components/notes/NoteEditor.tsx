@@ -31,6 +31,8 @@ interface Props {
   request: OpenNote;
   /** Null: the note shows no search (any more). */
   onFind: (find: NoteFind | null) => void;
+  /** Opens without the cursor in the text (on a phone, focus brings up the keyboard). */
+  quiet?: boolean;
   ref?: Ref<NoteEditorHandle>;
 }
 
@@ -38,7 +40,7 @@ interface Props {
 const normalize = (body: string) => body.replace(/\r\n?/g, '\n');
 
 /** A note's Markdown body. Keyed by the note (and the language) by its parent. */
-export default function NoteEditor({ body, onChange, request, onFind, ref }: Props) {
+export default function NoteEditor({ body, onChange, request, onFind, quiet, ref }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const change = useRef(onChange);
@@ -149,7 +151,7 @@ export default function NoteEditor({ body, onChange, request, onFind, ref }: Pro
     host.current?.closest('.notes__pane')?.scrollTo({ top: 0 });
     const at = land(view, request.find);
     finding.current = request.find && at !== null ? { query: request.find, at } : null;
-    view.focus();
+    if (!quiet) view.focus();
     if (finding.current) fadeFlash();
     recount();
     // eslint-disable-next-line react-hooks/exhaustive-deps
