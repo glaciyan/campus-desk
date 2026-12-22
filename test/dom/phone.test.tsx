@@ -157,7 +157,7 @@ describe('the app on a phone', () => {
     await tab(user, 'Tasks');
     await user.click(screen.getByRole('button', { name: /^Doing Today/ }));
     await user.click(screen.getByRole('button', { name: 'New task' }));
-    // The search bar's `task` command, all by tapping: Next is Tab, Create is Enter.
+    // The search bar's `task` command, all by tapping: the arrow is Tab, the check mark Enter.
     await waitFor(() => expect(document.activeElement?.className).toBe('finder__editor'));
     const bar = document.querySelector('.finder__editor')!;
     bar.querySelector('.finder__input')!.textContent = 'Call the lab';
@@ -165,7 +165,7 @@ describe('the app on a phone', () => {
     await user.click(screen.getByRole('button', { name: 'next' }));
     await user.click(screen.getByRole('button', { name: /^Databases/ }));
     await user.click(screen.getByRole('button', { name: new RegExp(`^${dateLabel(inDays(1))}`) }));
-    await user.click(screen.getByText('create'));
+    await user.click(screen.getByRole('img', { name: 'create' }));
     expect(titles()).toEqual(['Implement B-tree', 'Call the lab']);
     await waitForStored((data) =>
       expect(data.tasks.find((t) => t.title === 'Call the lab')).toMatchObject({ status: 'in_progress', courseId: 'c_db', deadline: inDays(1) })
@@ -193,7 +193,7 @@ describe('the app on a phone', () => {
     const user = await start();
     await tab(user, 'Notes');
     await user.click(await screen.findByRole('button', { name: 'New note' }));
-    await user.click(await screen.findByText('create'));
+    await user.click(await screen.findByRole('img', { name: 'create' }));
     await user.type(await screen.findByLabelText('Title'), 'Lecture 9');
     await act(async () => void window.dispatchEvent(new PopStateEvent('popstate', { state: null })));
     await waitFor(() => expect(document.querySelector('.note')).toBeNull());

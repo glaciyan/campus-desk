@@ -212,7 +212,9 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
             </span>
             {item.meta && <span className="finder__meta">{item.meta}</span>}
             {touch && group.id === 'run' && item.onSelect && item.chip ? (
-              <span className="finder__run">{item.chip}</span>
+              <span className="finder__run" role="img" aria-label={item.chip}>
+                <Icon name="check" size={20} />
+              </span>
             ) : (
               !item.disabled && <Icon name={item.onSelect && !item.clickFills ? 'corner-down-left' : 'chevron-right'} size={13} />
             )}
@@ -258,6 +260,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
           <button
             type="button"
             className="finder__next"
+            aria-label={t('search.next')}
             // Keeps the focus, and with it the keyboard, in the bar.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
@@ -265,7 +268,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
               inputRef.current?.focus();
             }}
           >
-            {t('search.next')}
+            <Icon name="arrow-right" size={18} />
           </button>
         )}
         {tokens.length ? (

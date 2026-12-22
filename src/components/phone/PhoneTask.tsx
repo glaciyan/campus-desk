@@ -56,12 +56,12 @@ export default function PhoneTask({ task, course, onOpen, onCheck, onMove }: Pro
       </button>
       {task.status === 'todo' && (
         <button type="button" className="ptask__move" aria-label={t('phone.pickLabel', { title: task.title })} onClick={() => onMove(task, 'in_progress')}>
-          {t('phone.pick')}
+          <Icon name="arrow-right" size={17} />
         </button>
       )}
       {task.status === 'backlog' && (
         <button type="button" className="ptask__move" aria-label={t('card.moveToTodo', { title: task.title })} onClick={() => onMove(task, 'todo')}>
-          {t('card.toTodo')}
+          <Icon name="arrow-right" size={17} />
         </button>
       )}
     </li>

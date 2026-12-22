@@ -21,7 +21,6 @@ export default defineMessages(
 
     'phone.check': 'Mark “{title}” as done',
     'phone.uncheck': 'Move “{title}” back to To do',
-    'phone.pick': 'Today',
     'phone.pickLabel': 'Do “{title}” today',
 
     'phone.newTask': 'New task',
@@ -49,7 +48,6 @@ export default defineMessages(
 
     'phone.check': '„{title}“ als erledigt markieren',
     'phone.uncheck': '„{title}“ zurück nach To-do verschieben',
-    'phone.pick': 'Heute',
     'phone.pickLabel': '„{title}“ heute erledigen',
 
     'phone.newTask': 'Neue Aufgabe',

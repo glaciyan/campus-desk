@@ -309,14 +309,16 @@
 
   .ptask .ptask__move {
     flex: none;
-    height: 34px;
-    margin: 0 12px 0 0;
-    padding: 0 11px;
-    border-radius: var(--radius);
-    background: var(--hover);
-    color: var(--muted);
-    font-size: var(--fs-13);
-    font-weight: 600;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+    color: var(--faint);
+  }
+
+  .ptask__move:active {
+    color: var(--accent);
   }
 
   /* ---------- dialogs ---------- */
@@ -547,34 +549,33 @@
     display: none;
   }
 
-  /* What Tab does. */
-  .finder__next {
+  /* What Tab does (Next) and what Enter does: icons, so the width goes to the text. */
+  .finder__next,
+  .finder__run {
     flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
     height: 32px;
-    padding: 0 12px;
+    padding: 0;
     border: none;
     border-radius: var(--radius);
     background: var(--accent-soft);
     color: var(--accent);
-    font-size: var(--fs-13);
-    font-weight: 600;
   }
 
-  .finder__next::first-letter,
-  .finder__run::first-letter {
-    text-transform: uppercase;
-  }
-
-  /* What Enter does. */
   .finder__run {
-    flex: none;
-    display: inline-block;
-    padding: 9px 12px;
-    border-radius: var(--radius);
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
     background: var(--accent-solid);
     color: var(--on-accent);
-    font-size: var(--fs-14);
-    font-weight: 600;
+  }
+
+  /* The command's pill and the preview's heading already say what these icons do. */
+  .finder__bar:has(.finder__chip--command) .finder__lead,
+  .finder__item:has(.finder__run) .finder__icon {
+    display: none;
   }
 
   /* Expanded, the island needs no room for its lobes: it gets the width. */

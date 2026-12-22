@@ -96,11 +96,11 @@ keeps the full one.
 - Tabs at the bottom: Agenda (overdue, today, tomorrow, next 7 days, later),
   Tasks (one status at a time), Notes, Mensa, and More (theme, settings,
   history, account, lock).
-- Tap a task's circle to finish it (with Undo), **Today** to pick it for
-  Doing Today, or the task itself to open the Large Task full screen.
+- Tap a task's circle to finish it (with Undo), the arrow to pick it for
+  Doing Today (or pull it from the Backlog), or the task itself to open the Large Task full screen.
 - **+** opens the search bar on `task` (or `note`), like the desktop's "Add
-  task". A button in the bar does what Tab does (Next), suggestions are tapped,
-  and the preview has a Create button. The island works as on the
+  task". The arrow in the bar does what Tab does, suggestions are tapped, and
+  the preview's check mark creates it. The island works as on the
   desktop.
 - Left to the desktop: dragging cards, the month grid, and the columns' bulk
   actions (sort, declutter, archive).
