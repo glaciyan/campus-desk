@@ -24,6 +24,8 @@ interface Props {
   actions: SearchActions;
   app: SearchAppState;
   onOpenSettings: () => void;
+  /** Instead of the usual hint at commands and keys (the phone's bar is short). */
+  placeholder?: string;
 }
 
 function isTyping(target: EventTarget | null): boolean {
@@ -42,7 +44,7 @@ function isTyping(target: EventTarget | null): boolean {
  *
  * Cmd/Ctrl+K or "/" focuses it from anywhere.
  */
-export default function SearchBar({ links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, onOpenSettings }: Props) {
+export default function SearchBar({ links, semesters, activeSemesterId, tasks, notes, courseById, actions, app, onOpenSettings, placeholder }: Props) {
   const [tokens, setRawTokens] = useState<Token[]>([]);
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -229,7 +231,7 @@ export default function SearchBar({ links, semesters, activeSemesterId, tasks, n
         <RichInput
           ref={inputRef}
           tokens={tokens}
-          placeholder={t('search.placeholder')}
+          placeholder={placeholder ?? t('search.placeholder')}
           ghostRest={ghostRest}
           tabHint={!!row?.fill && !answer}
           hint={hint}

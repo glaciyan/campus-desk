@@ -54,6 +54,7 @@ Deploy, secrets and preview setup: README "Deploy".
 src/
   App.tsx            gate: accounts, passwords, unlock/lock (sync: lib/useVaultSync)
   types.ts seed.ts   AppData model; demo data
+  phone.css          everything the phone version styles, inside one media query
   components/
     Workspace.tsx    the app once unlocked; applies ALL data mutations, searchActions
     Board/Column/TaskCard   dnd-kit board, collapsible + compact columns
@@ -71,6 +72,8 @@ src/
     Select/DatePicker/ColorPicker/VolumeSlider/Switch   custom controls
     Modal IconButton HoldButton Field Popover Dot CoursePill   shared parts
     notes/           NotesView, NoteEditor, NotePreview, liveMarkdown (CodeMirror, lazy)
+    phone/           the phone version: PhoneShell (tabs, Agenda, Tasks lists,
+                     More), PhoneTask, AddTask
     Markdown.tsx     inline markdown (React nodes only)
     Icons.tsx        inline SVG icons (add to PATHS)
   search/            index.ts (SOURCES, useSearch, pinned course, ghosts), types.ts,
@@ -92,6 +95,7 @@ src/
     remote.ts        /api client (401/409/offline errors)
     sync.ts          id-keyed diff/apply/overlap, history descriptions
     tasks.ts subtasks.ts   createTask() defaults; subtask helpers
+    agenda.ts phone.ts  the phone's Agenda groups; its query, keyboard, back button
     notes.ts saveBeat.ts   createNote(), labels; flush requests
     dateParse.ts dates.ts duration.ts sort.ts
     importParse.ts exportTasks.ts importPrompt.ts
@@ -185,6 +189,14 @@ Read the guide before changing its area:
   (course colors, positions, progress).
   Descriptions render via `Markdown.tsx` (React nodes); its links stop
   propagation.
+- **Phone version.** `PHONE_QUERY` (`lib/phone.ts`: small *and* touch, so a
+  narrow desktop window never matches) makes `Workspace` render `PhoneShell`
+  (lazy) instead of the sidebar, top bar and board. Same data, mutations,
+  dialogs, `SearchBar` and island. `View` is shared: `calendar` is the phone's
+  Agenda (its first screen), `kanban` its Tasks lists. Phone styles go only in
+  `src/phone.css`, never in `index.css`; fields there are 16px (iOS zooms into
+  smaller ones). Every new dialog also goes in Workspace's `closeDialog`, or
+  the phone's back button leaves the app instead of closing it.
 - **Feedback** goes through the island: every status, notice, progress or
   undo is a job (`docs/agents/island.md`).
 - **Text** is a message in both languages (`docs/agents/i18n.md`).

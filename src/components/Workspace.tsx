@@ -9,12 +9,14 @@ import type { ColumnAction } from './Column';
 import Sidebar from './Sidebar';
 import SidebarHandle from './SidebarHandle';
 import { loadSidebarPrefs, NARROW_QUERY, saveSidebarPrefs, useMediaQuery } from '../lib/sidebarPrefs';
+import { PHONE_QUERY } from '../lib/phone';
 import { dialogOpen } from '../lib/layers';
 import TopBar from './TopBar';
 // Panes that are not on screen at boot load on demand, keeping the initial
 // bundle free of the board-adjacent UI. The lazy chunks load once, then every
 // open is instant. Shared pieces (Select, DatePicker, ...) stay in the main
 // chunk because SearchBar uses them too.
+const PhoneShell = lazy(() => import('./phone/PhoneShell'));
 const CalendarView = lazy(() => import('./CalendarView'));
 const NotesView = lazy(() => import('./notes/NotesView'));
 const MensaView = lazy(() => import('./MensaView'));
@@ -169,6 +171,8 @@ export default function Workspace({
   // Narrow screens always get the icon rail, with nothing to drag or toggle.
   const narrow = useMediaQuery(NARROW_QUERY);
   const sidebarRail = sidebarCollapsed || narrow;
+  // Phones get their own layout (components/phone) around the same data, dialogs and search.
+  const phone = useMediaQuery(PHONE_QUERY);
   const toggleSidebar = () => setSidebarCollapsed((c) => !c);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -182,7 +186,7 @@ export default function Workspace({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const [view, showView] = useState<View>('kanban');
+  const [view, showView] = useState<View>(phone ? 'calendar' : 'kanban');
   const [openedNote, setOpenedNote] = useState<OpenNote | null>(null);
   const [mensaDate, setMensaDate] = useState<string | null>(null);
   // The task open in the sheet, by id, so the sheet always shows the live task.
@@ -274,11 +278,11 @@ export default function Workspace({
       status: status === 'todo' ? undefined : status,
     });
 
-  /** From the search bar, where the new card may be off screen: the island says where it went. */
-  const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>) => {
+  /** From the search bar, where the new card may be off screen: the island says where it went (unless it is in sight). */
+  const createQuickTask = (fields: Pick<Task, 'title' | 'courseId' | 'deadline'> & Partial<Pick<Task, 'status'>>, inSight = false) => {
     const task = createTask(fields);
     update((d) => ops.appendTask(d, task));
-    notifyTaskCreated(task, courseById.get(task.courseId) ?? null, openTask);
+    if (!inSight) notifyTaskCreated(task, courseById.get(task.courseId) ?? null, openTask);
   };
 
   // --- note operations ---
@@ -310,7 +314,7 @@ export default function Workspace({
 
   const searchActions: SearchActions = {
     openTask,
-    createTask: createQuickTask,
+    createTask: (fields) => createQuickTask(fields),
     updateTask: (id, patch) => {
       const task = data.tasks.find((t) => t.id === id);
       if (task) saveTask({ ...task, ...patch });
@@ -348,6 +352,9 @@ export default function Workspace({
       startJob(focusJob, focusState(taskId, work, pause, courseById.get(task.courseId)?.color ?? FOCUS_PURPLE), { replace: true });
     },
   };
+
+  /** The phone's "New note": straight into a blank one. */
+  const createBlankNote = () => searchActions.createNote({ title: '', courseId: '' });
 
   // --- island (src/jobs) ---
 
@@ -454,6 +461,13 @@ export default function Workspace({
     if (task.status === 'done' && prev?.status !== 'done') fireConfettiAtCard(task.id);
   };
 
+  /** The phone's checkbox. One tap is easily a slip, so the island offers Undo. */
+  const checkTask = (task: Task) => {
+    if (task.status === 'done') return saveTask({ ...task, status: 'todo' });
+    undoable((d) => ops.patchTasks(d, new Set([task.id]), { status: 'done' }), { icon: 'check', heading: t('workspace.taskDone'), message: task.title });
+    fireConfettiAtCard(task.id);
+  };
+
   // The task whose delete button was held to the end, now being asked why.
   const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
   const deletingTask = data.tasks.find((t) => t.id === deletingTaskId);
@@ -530,6 +544,62 @@ export default function Workspace({
     });
   };
 
+  // --- what the desktop and phone layouts share ---
+
+  const searchBar = (
+    <SearchBar
+      links={links}
+      semesters={data.semesters}
+      activeSemesterId={data.activeSemesterId}
+      tasks={semesterTasks}
+      notes={searchNotes}
+      courseById={courseById}
+      actions={searchActions}
+      app={{ view, theme, sidebarCollapsed: sidebarRail, sidebarToggles: !narrow && !phone }}
+      onOpenSettings={() => setSettingsOpen(true)}
+      placeholder={phone ? t('search.placeholderPhone') : undefined}
+    />
+  );
+
+  const notesView = (
+    <Suspense fallback={null}>
+      <NotesView
+        notes={semesterNotes}
+        courses={activeSemesterCourses}
+        open={openedNote}
+        onOpen={openNote}
+        onNew={phone ? createBlankNote : openNewNote}
+        onChange={updateNote}
+        onTrash={trashNote}
+        onRestore={restoreNote}
+        onRelevant={markNoteRelevant}
+        onDelete={deleteNotes}
+        onBack={phone ? () => showNote(null) : undefined}
+      />
+    </Suspense>
+  );
+
+  const mensaView = (
+    <Suspense fallback={null}>
+      <MensaView selected={mensaDate} onSelect={setMensaDate} />
+    </Suspense>
+  );
+
+  // Closes the topmost open dialog, for the phone's back button.
+  const closeDialog = deletingTask
+    ? () => setDeletingTaskId(null)
+    : sheetTask
+      ? () => setSheetTaskId(null)
+      : guideOpen
+        ? () => setGuideOpen(false)
+        : settingsOpen
+          ? () => setSettingsOpen(false)
+          : securityOpen
+            ? () => setSecurityOpen(false)
+            : historyOpen
+              ? () => setHistoryOpen(false)
+              : null;
+
   return (
     <JobAppContext.Provider value={jobApp}>
       <div
@@ -537,84 +607,90 @@ export default function Workspace({
         className={`app${sidebarRail ? ' app--collapsed' : ''}`}
         style={{ '--sidebar-w': `${initialSidebarWidth}px` } as CSSProperties}
       >
-        <Sidebar
-          collapsed={sidebarRail}
-          onToggleCollapsed={narrow ? undefined : toggleSidebar}
-          view={view}
-          onViewChange={setView}
-          tasks={semesterTasks}
-          courseById={courseById}
-          onOpenTask={openTask}
-          onOpenMensa={searchActions.openMensa}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onOpenSecurity={() => setSecurityOpen(true)}
-          onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
-        />
-        {!narrow && <SidebarHandle appRef={appRef} collapsed={sidebarCollapsed} onCollapsedChange={setSidebarCollapsed} />}
-        <div className="app__body">
-          <TopBar
-            viewLabel={VIEW_LABELS[view]()}
-            semesterName={activeSemester?.name ?? ''}
-            search={
-              <SearchBar
-                links={links}
-                semesters={data.semesters}
-                activeSemesterId={data.activeSemesterId}
-                tasks={semesterTasks}
-                notes={searchNotes}
-                courseById={courseById}
-                actions={searchActions}
-                app={{ view, theme, sidebarCollapsed: sidebarRail, sidebarToggles: !narrow }}
-                onOpenSettings={() => setSettingsOpen(true)}
+        {phone ? (
+          <Suspense fallback={null}>
+            <PhoneShell
+              view={view}
+              onViewChange={setView}
+              semesterName={activeSemester?.name ?? ''}
+              tasks={semesterTasks}
+              courses={activeSemesterCourses}
+              courseById={courseById}
+              search={searchBar}
+              notes={notesView}
+              mensa={mensaView}
+              noteOpen={searchNotes.some((n) => n.id === openedNote?.id)}
+              onCloseNote={() => showNote(null)}
+              hasNotes={semesterNotes.length > 0}
+              onNewNote={createBlankNote}
+              onOpenTask={openTask}
+              onAddTask={createQuickTask}
+              onCheckTask={checkTask}
+              onMoveTask={(task, status) => moveTask(task.id, status)}
+              theme={theme}
+              onToggleTheme={onToggleTheme}
+              onLock={lock}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
+              onOpenSecurity={() => setSecurityOpen(true)}
+              closeDialog={closeDialog}
+            />
+          </Suspense>
+        ) : (
+          <>
+            <Sidebar
+              collapsed={sidebarRail}
+              onToggleCollapsed={narrow ? undefined : toggleSidebar}
+              view={view}
+              onViewChange={setView}
+              tasks={semesterTasks}
+              courseById={courseById}
+              onOpenTask={openTask}
+              onOpenMensa={searchActions.openMensa}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenSecurity={() => setSecurityOpen(true)}
+              onOpenHistory={history ? () => setHistoryOpen(true) : undefined}
+            />
+            {!narrow && <SidebarHandle appRef={appRef} collapsed={sidebarCollapsed} onCollapsedChange={setSidebarCollapsed} />}
+            <div className="app__body">
+              <TopBar
+                viewLabel={VIEW_LABELS[view]()}
+                semesterName={activeSemester?.name ?? ''}
+                search={searchBar}
               />
-            }
-          />
-          <main className="app__main">
-            {view === 'kanban' ? (
-              <Board
-                tasks={semesterTasks}
-                courseById={courseById}
-                onEdit={openTask}
-                onAddTask={openNewTask}
-                onDraggingChange={onDraggingChange}
-                onMove={moveTask}
-                onReorder={reorderTask}
-                onPull={pullTask}
-                columnActions={columnActions}
-              />
-            ) : view === 'notes' ? (
-              <Suspense fallback={null}>
-                <NotesView
-                  notes={semesterNotes}
-                  courses={activeSemesterCourses}
-                  open={openedNote}
-                  onOpen={openNote}
-                  onNew={openNewNote}
-                  onChange={updateNote}
-                  onTrash={trashNote}
-                  onRestore={restoreNote}
-                  onRelevant={markNoteRelevant}
-                  onDelete={deleteNotes}
-                />
-              </Suspense>
-            ) : view === 'mensa' ? (
-              <Suspense fallback={null}>
-                <MensaView selected={mensaDate} onSelect={setMensaDate} />
-              </Suspense>
-            ) : (
-              <Suspense fallback={null}>
-                <CalendarView
-                  tasks={semesterTasks}
-                  courseById={courseById}
-                  onEdit={openTask}
-                  onMoveDeadline={moveDeadline}
-                  onAddTask={(deadline) => openNewTask('todo', deadline)}
-                  onDraggingChange={onDraggingChange}
-                />
-              </Suspense>
-            )}
-          </main>
-        </div>
+              <main className="app__main">
+                {view === 'kanban' ? (
+                  <Board
+                    tasks={semesterTasks}
+                    courseById={courseById}
+                    onEdit={openTask}
+                    onAddTask={openNewTask}
+                    onDraggingChange={onDraggingChange}
+                    onMove={moveTask}
+                    onReorder={reorderTask}
+                    onPull={pullTask}
+                    columnActions={columnActions}
+                  />
+                ) : view === 'notes' ? (
+                  notesView
+                ) : view === 'mensa' ? (
+                  mensaView
+                ) : (
+                  <Suspense fallback={null}>
+                    <CalendarView
+                      tasks={semesterTasks}
+                      courseById={courseById}
+                      onEdit={openTask}
+                      onMoveDeadline={moveDeadline}
+                      onAddTask={(deadline) => openNewTask('todo', deadline)}
+                      onDraggingChange={onDraggingChange}
+                    />
+                  </Suspense>
+                )}
+              </main>
+            </div>
+          </>
+        )}
 
         {sheetTask && (
           <TaskSheet

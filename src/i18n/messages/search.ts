@@ -8,6 +8,7 @@ import { defineMessages } from '../define';
 export default defineMessages(
   {
     'search.aria': 'Search',
+    'search.placeholderPhone': 'Search tasks, notes, links',
     'search.placeholder': 'Search · task, done, move · @course · ? for help',
     'search.clear': 'Clear search',
     'search.nothing': 'Nothing matches “{query}”.',
@@ -159,6 +160,7 @@ export default defineMessages(
   },
   {
     'search.aria': 'Suche',
+    'search.placeholderPhone': 'Aufgaben, Notizen, Links',
     'search.placeholder': 'Suchen · aufgabe, erledigt, verschieben · @kurs · ? für Hilfe',
     'search.clear': 'Suche leeren',
     'search.nothing': 'Nichts passt zu „{query}“.',

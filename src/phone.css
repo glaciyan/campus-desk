@@ -1,0 +1,678 @@
+/* The phone version (components/phone), and what the shared dialogs, notes and
+   search change on it. Everything sits inside this one query (keep in sync with
+   PHONE_QUERY in lib/phone.ts), so nothing here can reach the desktop layout.
+   Fields are 16px: iOS zooms the page into anything smaller. */
+
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 480px) and (max-width: 960px) {
+  body {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  input,
+  textarea,
+  .field input,
+  .field textarea,
+  .linkman__input,
+  .linkman__input--mono,
+  .subtask__title,
+  .subtasks__add input {
+    font-size: 16px;
+  }
+
+  .app {
+    /* --app-h: what the on-screen keyboard leaves (useVisibleHeight). */
+    height: var(--app-h, 100dvh);
+  }
+
+  /* ---------- shell ---------- */
+
+  .phone {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    /* iOS only reports taps on what looks clickable; closing menus relies on them. */
+    cursor: pointer;
+  }
+
+  .phone__top {
+    display: block;
+    flex: none;
+    padding: 10px 12px;
+  }
+
+  .phone__main {
+    padding: 4px 12px 88px;
+    overscroll-behavior: contain;
+  }
+
+  .phone__main:has(.notes, .mensa) {
+    padding: 0;
+  }
+
+  .phone__title {
+    margin: 8px 4px 0;
+  }
+
+  .phone__title h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .phone__title p {
+    margin: 2px 0 0;
+    font-size: var(--fs-13);
+    color: var(--faint);
+  }
+
+  .phone__group h2 {
+    margin: 22px 4px 8px;
+    font-size: var(--fs-13);
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .phone__group[data-group='overdue'] h2 {
+    color: var(--red);
+  }
+
+  .phone__empty {
+    margin: 72px 24px 0;
+    text-align: center;
+    font-size: var(--fs-145);
+    line-height: 1.45;
+    color: var(--faint);
+  }
+
+  .phone__empty strong {
+    font-size: 17px;
+    color: var(--text);
+  }
+
+  .phone__empty p {
+    margin: 6px 0 0;
+  }
+
+  .phone__empty--notes {
+    position: absolute;
+    inset: 120px 0 auto;
+    margin: 0;
+  }
+
+  .phone__add {
+    position: absolute;
+    right: 16px;
+    bottom: 74px;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: var(--accent-solid);
+    color: var(--on-accent);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .phone__add:is(:hover, :active) {
+    background: var(--accent-solid-hover);
+    color: var(--on-accent);
+  }
+
+  .phone__tabs {
+    flex: none;
+    display: flex;
+    height: 58px;
+    background: var(--sidebar-bg);
+    border-top: 1px solid var(--sidebar-border);
+  }
+
+  [data-keyboard] :is(.phone__tabs, .phone__add) {
+    display: none;
+  }
+
+  .ptab {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--faint);
+    font-size: var(--fs-11);
+    font-weight: 600;
+  }
+
+  .ptab[aria-current] {
+    color: var(--accent);
+  }
+
+  /* ---------- chips (lists, course, deadline) ---------- */
+
+  .pchips {
+    display: flex;
+    gap: 8px;
+    margin: 0 -12px;
+    padding: 4px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .pchip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    margin: 0;
+    padding: 0 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+
+  .pchip--on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .pchip--course {
+    border-color: currentColor;
+    background: var(--course-tint);
+    color: var(--course-ink);
+  }
+
+  .pchip__count {
+    font-weight: 500;
+    opacity: 0.75;
+  }
+
+  .phone__lists {
+    position: sticky;
+    top: -4px;
+    z-index: 2;
+    margin-bottom: 8px;
+    background: var(--bg);
+  }
+
+  /* ---------- a task ---------- */
+
+  .ptasks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+
+  .ptask {
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+  }
+
+  .ptask + .ptask {
+    border-top: 1px solid var(--border);
+  }
+
+  .ptask button {
+    border: none;
+    background: none;
+  }
+
+  .ptask__check {
+    flex: none;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    padding: 0;
+  }
+
+  .ptask__check span {
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    border: 1.75px solid var(--border-strong);
+    border-radius: 50%;
+    color: var(--on-accent);
+  }
+
+  .ptask__check:active span {
+    border-color: var(--status-done);
+  }
+
+  .ptask--done .ptask__check span {
+    border-color: var(--green-solid);
+    background: var(--green-solid);
+  }
+
+  .ptask__open {
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 11px 12px 11px 0;
+    text-align: left;
+    color: var(--text);
+  }
+
+  .ptask__title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .ptask--done .ptask__title {
+    color: var(--faint);
+    text-decoration: line-through;
+  }
+
+  .ptask__meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--fs-13);
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .ptask__course {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .ptask__course > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ptask__due:is([data-deadline='soon'], [data-deadline='overdue']) {
+    color: var(--urgent);
+    font-weight: 600;
+  }
+
+  .ptask .ptask__move {
+    flex: none;
+    height: 34px;
+    margin: 0 12px 0 0;
+    padding: 0 11px;
+    border-radius: var(--radius);
+    background: var(--hover);
+    color: var(--muted);
+    font-size: var(--fs-13);
+    font-weight: 600;
+  }
+
+  /* ---------- dialogs ---------- */
+
+  .modal__backdrop {
+    height: var(--app-h, 100dvh);
+    bottom: auto;
+  }
+
+  .modal {
+    max-height: calc(var(--app-h, 100dvh) - 24px);
+  }
+
+  .modal__head .ghost-btn {
+    padding: 10px;
+    margin: -10px -8px -10px 0;
+  }
+
+  /* Hangs from the top, where the keyboard can't cover it. */
+  .modal__backdrop:has(> .padd) {
+    align-items: flex-start;
+  }
+
+  .modal.padd {
+    width: 100%;
+    padding: 16px 16px 18px;
+    border-width: 0 0 1px;
+    border-radius: 0 0 18px 18px;
+  }
+
+  .padd__title {
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--panel);
+    color: var(--text);
+  }
+
+  .padd__title:focus {
+    outline: none;
+    border-color: var(--focus-border);
+    box-shadow: var(--focus-ring);
+  }
+
+  .padd .pchips {
+    margin: 0 -16px;
+    padding: 5px 16px;
+  }
+
+  .padd__submit {
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin-top: 12px;
+    font-size: 16px;
+    justify-content: center;
+  }
+
+  .modal__backdrop:has(> .pmore) {
+    align-items: flex-end;
+  }
+
+  .modal.pmore {
+    width: 100%;
+    padding: 18px 12px 12px;
+    border-width: 1px 0 0;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .pmore .modal__head {
+    margin: 0 8px 8px;
+  }
+
+  .pmore__item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    height: 50px;
+    padding: 0 10px;
+    border: none;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text);
+    font-size: 16px;
+    text-align: left;
+  }
+
+  .pmore__item svg {
+    color: var(--faint);
+  }
+
+  .pmore__item:active {
+    background: var(--hover);
+  }
+
+  /* The Large Task fills the screen, its deadline at the bottom. */
+  .sheet {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    padding: 12px 16px 0;
+    border: none;
+    border-radius: 0;
+    animation: psheet-in 0.22s var(--note-ease);
+  }
+
+  .sheet__pill {
+    min-width: 0;
+    height: 36px;
+    font-size: var(--fs-13);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sheet__icon {
+    flex: none;
+    width: 42px;
+    height: 42px;
+  }
+
+  .sheet__desc {
+    font-size: 16px;
+  }
+
+  .sheet__title {
+    font-size: 24px;
+  }
+
+  .sheet__deadline {
+    margin: auto -16px 0;
+    padding: 16px;
+    font-size: 15px;
+  }
+
+  .subtask__check {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* No hover to reveal it. */
+  .subtask__remove {
+    opacity: 1;
+    padding: 8px;
+  }
+
+  @keyframes psheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+
+  /* Settings: full screen, its sections as a strip on top. */
+  .modal.linkman {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .linkman__side {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    max-height: none;
+    padding: 10px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .linkman__title,
+  .linkman__group-title:is(.linkman__side > *) {
+    display: none;
+  }
+
+  .linkman__group:is(.linkman__side > *) {
+    display: contents;
+  }
+
+  .linkman__side .nav-item {
+    flex: none;
+    width: auto;
+    height: 40px;
+  }
+
+  .linkman__side-add {
+    flex: none;
+    order: 1;
+    margin: 0;
+  }
+
+  .linkman__detail {
+    padding: 16px 16px 28px;
+  }
+
+  .linkman__row--action:has(.volume) {
+    flex-wrap: wrap;
+  }
+
+  .linkman__row-top .linkman__count {
+    display: none;
+  }
+
+  .linkman__add-fields {
+    flex-wrap: wrap;
+  }
+
+  .linkman__add-fields .linkman__input {
+    flex: 1 1 42%;
+  }
+
+  /* ---------- pickers ---------- */
+
+  .select__option {
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .datepicker__day {
+    min-height: 34px;
+  }
+
+  /* ---------- search ---------- */
+
+  .finder__bar {
+    height: 44px;
+  }
+
+  .finder__editor,
+  .finder__ghost {
+    font-size: 16px;
+  }
+
+  /* Expanded, the island needs no room for its lobes: it gets the width. */
+  .finder:has(.island--expanded) {
+    margin: 0 8px;
+  }
+
+  .island__task-row .island__message {
+    flex: 1;
+  }
+
+  .finder__item {
+    min-height: 48px;
+  }
+
+  .finder__results {
+    max-height: calc(var(--app-h, 100dvh) - 86px);
+    overscroll-behavior: contain;
+  }
+
+  /* Keys there are none of. */
+  .finder__foot,
+  .finder__kbd,
+  .finder__ghost kbd {
+    display: none;
+  }
+
+  /* ---------- notes: the open one covers the list ---------- */
+
+  .notes {
+    position: relative;
+    display: block;
+  }
+
+  .notes__list {
+    height: 100%;
+    border-right: none;
+  }
+
+  .notes__groups {
+    padding-bottom: 88px;
+  }
+
+  .notes__pane {
+    position: absolute;
+    inset: 0;
+    scroll-padding: 48px 0;
+  }
+
+  /* Hidden, not gone: it keeps its scroll position. */
+  .notes:has(.note) .notes__list,
+  .notes:not(:has(.note)) .notes__pane {
+    visibility: hidden;
+  }
+
+  /* The round + adds notes here. */
+  .notes__head .icon-btn {
+    display: none;
+  }
+
+  .notes__fold-all {
+    padding: 10px;
+  }
+
+  .note-row {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .note {
+    padding: 12px 20px 30vh;
+  }
+
+  .note__title {
+    font-size: 23px;
+    line-height: 40px;
+  }
+
+  .note__head .ghost-btn {
+    flex: none;
+    margin-top: 0;
+    padding: 9px;
+    opacity: 1;
+  }
+
+  .note__head .note__back {
+    margin-left: -14px;
+  }
+
+  .note__head .note__back:hover {
+    background: none;
+    color: var(--muted);
+  }
+
+  .note__meta {
+    margin: 6px 0 16px;
+    padding-bottom: 12px;
+  }
+
+  .note__find kbd {
+    display: none;
+  }
+
+  /* ---------- sign-in ---------- */
+
+  .gate {
+    align-items: safe center;
+    overflow-y: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet {
+      animation: none;
+    }
+  }
+}

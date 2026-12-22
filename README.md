@@ -88,6 +88,21 @@ accounts are device profiles and nothing is sent anywhere.
 - English and German (**Settings → General → Language**, also on the sign-in
   screen); see [Languages](#languages).
 
+**On a phone**
+
+Small touch screens get a simplified layout; a desktop window of any width
+keeps the full one.
+
+- Tabs at the bottom: Agenda (overdue, today, tomorrow, next 7 days, later),
+  Tasks (one status at a time), Notes, Mensa, and More (theme, settings,
+  history, account, lock).
+- Tap a task's circle to finish it (with Undo), **Today** to pick it for
+  Doing Today, or the task itself to open the Large Task full screen.
+- **+** adds a task with a tap each for course and deadline, or a note. The
+  search bar and the island work as on the desktop.
+- Left to the desktop: dragging cards, the month grid, and the columns' bulk
+  actions (sort, declutter, archive).
+
 **Accounts and sync**
 
 - Invite-only sign-up, one encrypted vault per account. The password never
