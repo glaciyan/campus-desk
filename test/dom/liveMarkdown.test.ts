@@ -158,9 +158,10 @@ describe('live Markdown styling', () => {
     expect(line(1).querySelector('.nx-marker--task')?.textContent).toBe('- [ ]');
     expect(lineClasses(view)[1]).toBe(offLine[1]);
 
-    // `# ` and `> ` go into the margin.
+    // A heading's `# ` is plain text in front of it; `> ` goes into the margin.
     select(view, lineOf(2) + 4);
-    expect(line(2).querySelector('.nx-marker--hash')?.textContent).toBe('# ');
+    expect(line(2).textContent).toBe('# Title');
+    expect(line(2).querySelector('[class*="nx-marker"]')).toBeNull();
     select(view, lineOf(3) + 4);
     expect(line(3).querySelector('.nx-marker--quote')?.textContent).toBe('> ');
     select(view, lineOf(4) + 6);

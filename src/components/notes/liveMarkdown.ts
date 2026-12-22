@@ -105,11 +105,11 @@ const line = (cls: string) => Decoration.line({ class: cls });
 /**
  * A marker shown as text on the cursor's line, in the same box as what stands there off it
  * (#35), so the text after it stays put: `bullet` centres the marker where the bullet is drawn,
- * `task` fits `- [ ]` to the checkbox's box (a wider one reaches left), `hash` and `quote` move a
- * hidden marker (`# `, `> `) into the margin, as far as there is room (`--nx-room`). `width` is the
- * marker's own, in em of the body text.
+ * `task` fits `- [ ]` to the checkbox's box (a wider one reaches left), `quote` moves the
+ * hidden `> `s into the margin, as far as there is room (`--nx-room`). `width` is the marker's own,
+ * in em of the body text. A heading's `# ` has no box: it shows as text and moves the heading over.
  */
-const markerBox = (kind: 'bullet' | 'task' | 'hash' | 'quote', width: string) =>
+const markerBox = (kind: 'bullet' | 'task' | 'quote', width: string) =>
   Decoration.mark({ class: `nx-mark nx-marker--${kind}`, attributes: { style: `--nx-mark-w: ${width}` } });
 
 /* ---------- hanging indent of list items ---------- */
@@ -257,13 +257,7 @@ function build(view: EditorView, showActive: boolean, widths: TextWidths): Decor
           decos.push(line(`nx-hline nx-hline${level}`).range(doc.lineAt(node.from).from));
         } else if (name === 'HeaderMark') {
           if (!node.node.parent?.name.startsWith('ATX')) return;
-          const after = spacesAfter(node.to);
-          conceal(node.from, node.to + after);
-          // The opening `#`s go in the margin, so the heading's text stays where it is off the line.
-          const l = doc.lineAt(node.from);
-          if (isActive(node.from) && /^ {0,3}$/.test(doc.sliceString(l.from, node.from))) {
-            decos.push(markerBox('hash', widths.em(doc.sliceString(node.from, node.to + after))).range(node.from, node.to + after));
-          }
+          conceal(node.from, node.to + spacesAfter(node.to));
         } else if (name === 'EmphasisMark' || name === 'StrikethroughMark') {
           conceal(node.from, node.to);
         } else if (name === 'CodeMark') {

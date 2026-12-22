@@ -5522,8 +5522,8 @@ button {
   padding: 0;
 }
 
-/* Lines wrap, so nothing scrolls sideways; a heading's `# ` on the cursor's line hangs in the
-   note's padding (.nx-marker--hash) instead of being cut off. */
+/* Lines wrap, so nothing scrolls sideways; a quote's `> `s on the cursor's line may hang in the
+   note's padding (.nx-marker--quote) instead of being cut off. */
 .notes .nx-editor .cm-editor .cm-scroller {
   overflow-x: visible;
 }
@@ -5565,10 +5565,9 @@ button {
 .nx-h2 { font-size: calc(var(--nx-h2) * 1em); font-weight: 700; letter-spacing: -0.01em; }
 .nx-h3 { font-size: calc(var(--nx-h3) * 1em); font-weight: 650; }
 .nx-hline { line-height: 1.35; }
-/* --nx-scale: the heading's size, for its marker in the margin (.nx-marker--hash). */
-.nx-hline1 { --nx-scale: var(--nx-h1); padding-top: 0.9em !important; padding-bottom: 0.15em !important; }
-.nx-hline2 { --nx-scale: var(--nx-h2); padding-top: 0.7em !important; padding-bottom: 0.1em !important; }
-.nx-hline3 { --nx-scale: var(--nx-h3); padding-top: 0.5em !important; }
+.nx-hline1 { padding-top: 0.9em !important; padding-bottom: 0.15em !important; }
+.nx-hline2 { padding-top: 0.7em !important; padding-bottom: 0.1em !important; }
+.nx-hline3 { padding-top: 0.5em !important; }
 .cm-line:first-child.nx-hline { padding-top: 0 !important; }
 
 .nx-strong { font-weight: 700; }
@@ -5707,22 +5706,13 @@ button {
   margin-left: calc((var(--nx-bullet) - var(--nx-mark-w)) / 2 - var(--nx-bullet-pull));
   margin-right: calc((var(--nx-bullet) - var(--nx-mark-w)) / 2);
 }
-/* `# ` and `> `, hidden off the line, hang in the margin (the note's padding, a quote's own). Where
-   that is too narrow for them, they start at its edge and move the text by the rest.
-   The hash's span wraps the heading's own, so it is in the body's font: --nx-hash is its size in
-   that, the heading's unless --nx-hash-size says otherwise (phone.css). */
-.nx-marker--hash {
-  --nx-hash: var(--nx-hash-size, var(--nx-scale, 1));
-  margin-left: calc(-1 * min(var(--nx-hash) * var(--nx-mark-w), var(--nx-room)));
-}
-.nx-marker--hash :is(.nx-h1, .nx-h2, .nx-h3) { font-size: calc(var(--nx-hash) * 1em); }
+/* `> `s, hidden off the line, hang in the quote's padding and the margin. Where that is too narrow
+   for them, they start at its edge and move the text by the rest. */
 .nx-marker--quote {
   margin-left: calc(-1 * min(var(--nx-mark-w), var(--nx-room) + var(--nx-quote-pad)));
   font-family: var(--sans); /* in a code block too */
 }
-/* As measured: the heading's weight and tracking would make `# ` wider or narrower. */
-.nx-marker--hash,
-.nx-marker--hash *,
+/* As measured: a heading's weight and tracking would make them wider or narrower. */
 .nx-marker--quote,
 .nx-marker--quote * { font-weight: 400; letter-spacing: normal; }
 
