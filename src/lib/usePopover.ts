@@ -22,14 +22,17 @@ export function usePopoverAnchor(open: boolean, close: () => void, width: number
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
+    const visual = window.visualViewport;
+    const vw = visual?.width ?? window.innerWidth;
+    const vh = visual?.height ?? window.innerHeight;
     let left = rect.left;
-    if (left + width > window.innerWidth - MARGIN) {
-      left = window.innerWidth - MARGIN - width;
+    if (left + width > vw - MARGIN) {
+      left = vw - MARGIN - width;
     }
     left = Math.max(MARGIN, left);
     const height = popoverRef.current?.offsetHeight ?? 320;
     let top = rect.bottom + 6;
-    if (top + height > window.innerHeight - MARGIN) {
+    if (top + height > vh - MARGIN) {
       top = Math.max(MARGIN, rect.top - 6 - height);
     }
     setPosition({ top, left });
@@ -53,10 +56,15 @@ export function usePopoverAnchor(open: boolean, close: () => void, width: number
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', updatePosition);
     window.addEventListener('scroll', updatePosition, true);
+    const visual = window.visualViewport;
+    visual?.addEventListener('resize', updatePosition);
+    visual?.addEventListener('scroll', updatePosition);
     return () => {
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
+      visual?.removeEventListener('resize', updatePosition);
+      visual?.removeEventListener('scroll', updatePosition);
     };
   }, [open, close, updatePosition]);
 
