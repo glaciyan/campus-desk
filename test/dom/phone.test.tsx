@@ -4,9 +4,11 @@
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ImportDialog from '../../src/components/ImportDialog';
 import { agendaGroups } from '../../src/lib/agenda';
 import { inDays } from '../../src/lib/dateParse';
 import { PHONE_QUERY, useBackToClose, useVisibleHeight } from '../../src/lib/phone';
+import { usePopoverAnchor } from '../../src/lib/usePopover';
 import { dateLabel } from '../../src/search/tokens';
 import { createTask } from '../../src/lib/tasks';
 import type { Status } from '../../src/types';
@@ -125,6 +127,98 @@ describe('useVisibleHeight', () => {
     expect(root.hasAttribute('data-keyboard')).toBe(false);
     client.mockRestore();
     vi.unstubAllGlobals();
+  });
+
+  it('resets scroll on visualViewport scroll when offsetTop > 0 and ignores pinch-zoom', () => {
+    const visual = Object.assign(new EventTarget(), { height: 700, scale: 1, offsetTop: 0 });
+    vi.stubGlobal('visualViewport', visual);
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const root = document.documentElement;
+    const client = vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(700);
+    function Probe() {
+      useVisibleHeight();
+      return null;
+    }
+    const view = render(<Probe />);
+    visual.offsetTop = 120;
+    visual.dispatchEvent(new Event('scroll'));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+    visual.scale = 1.5;
+    visual.height = 400;
+    visual.dispatchEvent(new Event('resize'));
+    expect(root.style.getPropertyValue('--app-h')).toBe('700px');
+    expect(root.hasAttribute('data-keyboard')).toBe(false);
+
+    view.unmount();
+    scrollTo.mockRestore();
+    client.mockRestore();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('usePopoverAnchor', () => {
+  it('flips upward when visualViewport height shrinks below the popover bottom', () => {
+    const visual = Object.assign(new EventTarget(), { width: 390, height: 800, scale: 1, offsetTop: 0 });
+    vi.stubGlobal('visualViewport', visual);
+    let lastPos: { top: number; left: number } | null = null;
+    function Probe() {
+      const anchor = usePopoverAnchor(true, () => {}, 200);
+      lastPos = anchor.position;
+      return (
+        <>
+          <button ref={anchor.triggerRef} type="button">
+            Open
+          </button>
+          <div ref={anchor.popoverRef} />
+        </>
+      );
+    }
+    const view = render(<Probe />);
+    const button = screen.getByRole('button', { name: 'Open' });
+    const popover = view.container.querySelector('div')!;
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
+      top: 320,
+      bottom: 360,
+      left: 20,
+      right: 120,
+      width: 100,
+      height: 40,
+      x: 20,
+      y: 320,
+      toJSON: () => ({}),
+    });
+    Object.defineProperty(popover, 'offsetHeight', { value: 200, configurable: true });
+
+    // Full height (800): fits below trigger (360 + 6 + 200 = 566 <= 792).
+    act(() => {
+      visual.dispatchEvent(new Event('resize'));
+    });
+    expect(lastPos).toEqual({ top: 366, left: 20 });
+
+    // Keyboard shrinks visualViewport to 420: flips above trigger (320 - 6 - 200 = 114).
+    visual.height = 420;
+    act(() => {
+      visual.dispatchEvent(new Event('resize'));
+    });
+    expect(lastPos).toEqual({ top: 114, left: 20 });
+
+    view.unmount();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('ImportDialog', () => {
+  it('skips autoFocus on phones and keeps it on desktop', () => {
+    asPhone();
+    const phoneView = render(<ImportDialog courses={[]} onImport={() => {}} />);
+    expect(document.activeElement).not.toBe(phoneView.container.querySelector('.import-textarea'));
+    phoneView.unmount();
+
+    window.matchMedia = plainMatchMedia;
+    const desktopView = render(<ImportDialog courses={[]} onImport={() => {}} />);
+    expect(document.activeElement).toBe(desktopView.container.querySelector('.import-textarea'));
+    desktopView.unmount();
   });
 });
 

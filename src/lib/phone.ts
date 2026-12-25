@@ -30,8 +30,10 @@ export function useVisibleHeight() {
     };
     measure();
     visual.addEventListener('resize', measure);
+    visual.addEventListener('scroll', measure);
     return () => {
       visual.removeEventListener('resize', measure);
+      visual.removeEventListener('scroll', measure);
       root.style.removeProperty('--app-h');
       root.removeAttribute('data-keyboard');
     };

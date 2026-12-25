@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { getLang, rich, t } from "../i18n";
 import { parseImport } from "../lib/importParse";
+import { PHONE_QUERY } from "../lib/phone";
 import type { Course } from "../types";
 
 interface Props {
@@ -40,7 +41,7 @@ export default function ImportDialog({ courses, onImport }: Props) {
       <textarea
         className="import-textarea"
         rows={9}
-        autoFocus
+        autoFocus={typeof matchMedia !== 'function' || !matchMedia(PHONE_QUERY).matches}
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={t("import.example")}

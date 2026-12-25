@@ -5360,6 +5360,13 @@ button {
   opacity: 1;
 }
 
+@media (hover: none) {
+  .note-row__action,
+  .note-row__actions .notes__hold {
+    opacity: 1;
+  }
+}
+
 .note-row__action:hover {
   background: var(--accent-soft);
 }
