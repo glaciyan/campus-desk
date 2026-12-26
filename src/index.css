@@ -799,6 +799,8 @@ button {
  * --hold-soft): the bar is a little less transparent than the track. The
  * label slides open with the overlay and fades in a beat later. Icon and label
  * stick to the left edge, away from the finger or cursor on the button.
+ * --grown is the open overlay, --filling adds the bar and the shake; after a
+ * quick click it opens without them (--hint) and says to hold the button.
  */
 .hold-btn {
   --hold-color: var(--accent);
@@ -873,7 +875,11 @@ button {
   transition: clip-path 0.25s ease;
 }
 
-.hold-overlay--grown .hold-overlay__fill {
+.hold-overlay--hint .hold-overlay__text {
+  max-width: 160px;
+}
+
+.hold-overlay--filling .hold-overlay__fill {
   clip-path: inset(0);
   transition: clip-path var(--hold-ms, 1200ms) linear;
 }
@@ -898,11 +904,15 @@ button {
 }
 
 .hold-overlay--grown {
+  transition: width 0.32s cubic-bezier(0.2, 0.9, 0.25, 1), --hold-progress 0.25s ease;
+}
+
+.hold-overlay--filling {
   --hold-progress: 1;
   transition: width 0.32s cubic-bezier(0.2, 0.9, 0.25, 1), --hold-progress var(--hold-ms, 1200ms) linear;
 }
 
-.hold-overlay--grown :is(svg, .hold-overlay__text) {
+.hold-overlay--filling :is(svg, .hold-overlay__text) {
   animation: hold-shake 0.26s linear infinite;
 }
 
@@ -935,12 +945,13 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .hold-overlay,
   .hold-overlay--grown,
+  .hold-overlay--filling,
   .hold-overlay__text,
   .hold-overlay--grown .hold-overlay__text {
     transition: none;
   }
 
-  .hold-overlay--grown :is(svg, .hold-overlay__text) {
+  .hold-overlay--filling :is(svg, .hold-overlay__text) {
     animation: none;
   }
 }

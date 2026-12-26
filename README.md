@@ -61,7 +61,7 @@ accounts are device profiles and nothing is sent anywhere.
   amber/red, also on the collapsed rail.
 - Large Task: clicking a card grows it into an editable version of itself;
   every part edits in place and saves at once. Delete is a hold-down button
-  that then asks for a reason, with no undo.
+  (a quick click only says so) that then asks for a reason, with no undo.
 - Tasks have a title, description (inline markdown: bold, italic, code,
   links), deadline, status and optional course. Overdue is red, due within 3
   days amber.
