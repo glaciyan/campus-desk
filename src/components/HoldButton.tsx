@@ -39,6 +39,8 @@ interface Anchor {
 
 /** The overlay is this many times as wide as the button. */
 const GROWTH = 4;
+/** But it grows by at least this many px, so the icon and text fit beside a small button instead of under the finger or cursor. */
+const MIN_GROWTH_PX = 88;
 /** How long the retreat takes before the overlay is removed (matches the CSS). */
 const RETREAT_MS = 260;
 
@@ -46,8 +48,8 @@ const RETREAT_MS = 260;
  * An icon button for an action that must be meant: it has to be held down.
  * The button itself never changes. While it is held, an overlay (a portal into
  * the body, so it covers whatever is around and nothing shifts) appears on
- * top of it, grows to the left to 4x its width and a bar fills it, with
- * `holdingText`. `onConfirm` runs only when the bar is full. Letting go,
+ * top of it, grows to the left to 4x its width (more for a small button) and a
+ * bar fills it, with `holdingText` at its left edge. `onConfirm` runs only when the bar is full. Letting go,
  * moving away or losing focus first cancels. The hold time is the CSS
  * transition on `.hold-overlay__fill` (`holdMs`); the shake follows the same
  * progress (`--hold-progress`, see index.css). Space/Enter held on the
@@ -155,7 +157,7 @@ export default function HoldButton({ icon, label, holdingText, onConfirm, tone =
                 height: anchor.height,
                 right: anchor.right,
                 '--hold-from': `${anchor.width}px`,
-                '--hold-to': `${anchor.width * GROWTH}px`,
+                '--hold-to': `${Math.max(anchor.width * GROWTH, anchor.width + MIN_GROWTH_PX)}px`,
                 '--hold-ms': `${holdMs}ms`,
                 '--hold-shake': `${shake}px`,
                 '--hold-tilt': `${shake * 2}deg`,
