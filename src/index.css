@@ -793,11 +793,12 @@ button {
  * HoldButton: a ghost button that has to be held. The button never changes
  * size; while held, .hold-overlay (a fixed element in the body, set on top of
  * the button, above dialogs) grows leftwards from its right edge to 4x the
- * button's width (--hold-from -> --hold-to) over its neighbours, and a bar fills
+ * button's width or a bit more (--hold-from -> --hold-to) over its neighbours, and a bar fills
  * it; the clip-path transition is the hold time (--hold-ms), letting go runs
  * it back faster. Hover, track and bar share one colour (--hold-color,
  * --hold-soft): the bar is a little less transparent than the track. The
- * label slides open with the overlay and fades in a beat later.
+ * label slides open with the overlay and fades in a beat later. Icon and label
+ * stick to the left edge, away from the finger or cursor on the button.
  */
 .hold-btn {
   --hold-color: var(--accent);
@@ -820,12 +821,15 @@ button {
 }
 
 .hold-overlay {
+  /* Centres the 16px icon in the button's own width, where the button has it. */
+  --hold-inset: calc((var(--hold-from) - 16px) / 2);
   position: fixed;
   z-index: 60;
   display: grid;
   grid-auto-flow: column;
-  justify-content: center;
+  justify-content: start;
   align-items: center;
+  padding-left: var(--hold-inset);
   width: var(--hold-from);
   overflow: hidden;
   /* Solid, so what it covers doesn't show through the soft tint. */
@@ -861,8 +865,9 @@ button {
   inset: 0;
   display: grid;
   grid-auto-flow: column;
-  justify-content: center;
+  justify-content: start;
   align-items: center;
+  padding-left: var(--hold-inset);
   background: color-mix(in srgb, var(--hold-color) 20%, transparent);
   clip-path: inset(0 100% 0 0);
   transition: clip-path 0.25s ease;
