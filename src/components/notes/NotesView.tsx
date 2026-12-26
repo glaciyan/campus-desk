@@ -296,6 +296,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                     className="notes__hold"
                     label={t('notes.emptyTrash')}
                     holdingText={t('sheet.deleting')}
+                    hintText={t('sheet.holdToDelete')}
                     onConfirm={() => onDelete(trash.map((n) => n.id))}
                   />
                 )}
@@ -315,6 +316,7 @@ export default function NotesView({ notes, courses, open, onOpen, onNew, onChang
                           className="notes__hold"
                           label={t('notes.delete')}
                           holdingText={t('sheet.deleting')}
+                          hintText={t('sheet.holdToDelete')}
                           onConfirm={() => onDelete([n.id])}
                         />
                       </span>

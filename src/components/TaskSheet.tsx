@@ -168,7 +168,7 @@ export default function TaskSheet({ task, courses, onSave, onDelete, onClose }: 
               ),
             }}
           />
-          <HoldButton className="sheet__icon" icon="trash" tone="danger" label={t('sheet.delete')} holdingText={t('sheet.deleting')} onConfirm={onDelete} />
+          <HoldButton className="sheet__icon" icon="trash" tone="danger" label={t('sheet.delete')} holdingText={t('sheet.deleting')} hintText={t('sheet.holdToDelete')} onConfirm={onDelete} />
           <IconButton className="sheet__icon" icon="x" label={t('common.close')} size={18} onClick={close} />
         </header>
 
